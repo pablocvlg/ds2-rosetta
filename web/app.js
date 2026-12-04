@@ -1064,7 +1064,7 @@ const LAYER_STYLE = {
   buses: { radius: 4, fillColor: "#b4532a" },
 };
 const CITY_LAYERS = { "Murska Sobota": ["air", "ms_bikes"], "Cluj-Napoca": ["parking", "cluj_bikes"] };
-const chart = { map: null, groups: {}, off: new Set(["areas"]), city: null, fitted: null, base: "map", tiles: {} };
+const chart = { map: null, groups: {}, off: new Set(), city: null, fitted: null, base: "map", tiles: {} };
 
 // The street map or aerial pictures, under the same data layers.
 const BASES = {
