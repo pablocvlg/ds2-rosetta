@@ -20,6 +20,7 @@ log = logging.getLogger(__name__)
 
 WORKERS = 4  # datasets pulled at the same time
 CARD_SECONDS = 60
+REFRESH_SECONDS = 60  # shortest time between two forced refreshes
 LIVE_BADGE = "LIVE · DS2 Connector"
 
 
@@ -34,6 +35,7 @@ class Library:
         self._store = store
         self._now = now or (lambda: datetime.now(UTC))
         self._guard = threading.Lock()
+        self._refreshed: datetime | None = None
         self._locks: dict[str, threading.Lock] = {}
         self._seen: dict[str, Entry] = {}
         self._cards: dict[str, tuple[Entry, datetime, dict]] = {}
@@ -85,8 +87,21 @@ class Library:
         return entry, table
 
     def refresh(self) -> dict:
-        """Pulls every dataset again now, whatever its time to live."""
+        """Pulls every dataset again now, whatever its time to live.
+
+        A request within REFRESH_SECONDS of the last one that pulled is ignored, so
+        nobody can hammer the Connector through it; "refreshed" says which happened.
+        """
         store = self.store
+        now = self._now()
+        with self._guard:  # claimed before pulling, so parallel requests pull once
+            last = self._refreshed
+            if last is not None and now - last < timedelta(seconds=REFRESH_SECONDS):
+                ignored = True
+            else:
+                ignored, self._refreshed = False, now
+        if ignored:
+            return {**self.datasets(load=False), "refreshed": False}
 
         def pull(dataset: Dataset) -> None:
             with self._lock(dataset.id):
@@ -96,7 +111,7 @@ class Library:
         if registry:
             with ThreadPoolExecutor(max_workers=WORKERS) as pool:
                 list(pool.map(pull, registry))
-        return self.datasets(load=False)
+        return {**self.datasets(load=False), "refreshed": True}
 
     def readiness(self) -> dict:
         """Whether the app can take questions. Pulls nothing and calls no one.

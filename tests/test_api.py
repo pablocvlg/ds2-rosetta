@@ -1,4 +1,5 @@
 from dataclasses import replace
+from datetime import timedelta
 
 from fastapi.testclient import TestClient
 
@@ -176,3 +177,24 @@ def test_refresh_pulls_again_and_one_failure_stays_alone():
     status = {d["id"]: d["status"] for d in body["datasets"]}
     assert status.pop("cluj-parking") == "unavailable" and set(status.values()) == {"ok"}
     assert client.get("/api/refresh").status_code != 200
+
+
+def test_refresh_ignores_a_request_within_60_seconds_of_the_last():
+    lib = insights_library()
+    clock = [lib.now()]
+    lib._now = lambda: clock[0]
+    pulled = []
+    real = lib.store._load
+    lib.store._load = lambda dataset: (pulled.append(dataset.id), real(dataset))[1]
+    client = TestClient(create_app(lib))
+
+    def refresh(after: int) -> tuple[bool, int]:
+        clock[0] += timedelta(seconds=after)
+        response = client.post("/api/refresh")
+        assert response.status_code == 200 and len(response.json()["datasets"]) == 15
+        return response.json()["refreshed"], len(pulled)
+
+    assert refresh(0) == (True, 15)
+    assert refresh(0) == (False, 15)
+    assert refresh(59) == (False, 15)
+    assert refresh(1) == (True, 30)  # an ignored request does not restart the wait
