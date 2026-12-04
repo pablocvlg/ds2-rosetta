@@ -81,3 +81,12 @@ def test_white_hero_text_has_enough_contrast_even_on_a_white_photo():
     assert 1.05 / (luminance + 0.05) >= 4.5
     assert "filter: saturate(var(--hero-saturate)) brightness(var(--hero-brightness))" in styles
     assert all((WEB_DIR / "img" / f"{n}.jpg").is_file() for n in ("murska-sobota", "cluj-napoca", "greece"))
+
+
+def test_one_pilot_focus_changed_only_by_the_strip_all_pilots_and_escape():
+    assert "LANGUAGE_PILOT" not in SCRIPT
+    assert SCRIPT.count("state.focus = ") == 1  # only setFocus writes it
+    assert 'event.key === "Escape"' in SCRIPT and "setFocus(null)" in SCRIPT and "setFocus(id)" in SCRIPT
+    assert '" focused" : " dimmed"' in SCRIPT
+    styles = (WEB_DIR / "styles.css").read_text(encoding="utf-8")
+    assert ".photo.dimmed { filter: grayscale(1)" in styles

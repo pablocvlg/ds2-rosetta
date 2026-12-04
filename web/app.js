@@ -6,7 +6,7 @@ const STRINGS = {
   en: {
     map: "Map", l_air: "Murska Sobota air sensors", l_ms_bikes: "Murska Sobota bike stations", l_parking: "Cluj-Napoca car parks", l_cluj_bikes: "ClujBike stations", l_buses: "Cluj-Napoca vehicles in service", levelOk: "PM10 below {who} µg/m³ (WHO guideline)", levelWarning: "PM10 from {who} to {eu} µg/m³", levelOver: "PM10 above {eu} µg/m³ (EU daily limit)", levelNone: "No reading in the last 24 hours, or not comparable", mapNote: "Air colours show each sensor’s latest single reading; the guideline and limit are for daily means. Only places with coordinates in the data are shown.", noCoords: "Greece: no coordinates in this data, so nothing is placed on the map.", withoutPosition: "without coordinates: {count}", pm10Latest: "Latest PM10", freeNow: "Free spaces", capacity: "Capacity", bikesHere: "Bikes", docksFree: "Free docks", route: "Route", age: "Reading from", fetchedAge: "Fetched (the data has no timestamp)", notReported: "not in the data",
     headline: "Headline figures", showMore: "Show more", freeSpaces: "Free car park spaces, Cluj-Napoca", meanIn: "Mean PM10, {city}", airTitle: "Daily PM10 in the two cities", airOver: "{city}: {eu} of {days} days above the EU limit, {who} above the WHO guideline.", euLine: "EU daily limit {value}", whoLine: "WHO 24-hour guideline {value}", hourTitle: "PM10 by hour of day, Murska Sobota", hourTake: "Highest around {peak} ({peakValue} µg/m³ on average), lowest around {low} ({lowValue}).", parkTitle: "Free spaces per car park, Cluj-Napoca", parkTake: "{free} free spaces in the {reporting} of {total} car parks that report; most at {name}.", notReporting: "Not reporting: {names}", noChart: "No data to draw this chart.", chartSource: "Source: {source}", hourAxis: "local time",
-    heroTitle: "The pilot data, explained", heroLead: "Ask in your own language. Every answer shows its sources.", greecePlace: "Precision agriculture, Greece", allPilots: "All three pilots",
+    heroTitle: "The pilot data, explained", heroLead: "Ask in your own language. Every answer shows its sources.", greecePlace: "Precision agriculture, Greece", allPilots: "All pilots",
     loadingCount: "Loading datasets: {done} of {total}", skip: "Continue without waiting", waiting: "loading",
     askAbout: "Ask about this dataset", allData: "Answers use all the datasets, whatever is selected.", aboutQuestion: "What can I learn from the dataset “{title}”, and can I trust it?",
     ask: "Ask", card: "Data card", connector: "DS2 Connector", datasets: "Datasets",
@@ -34,7 +34,7 @@ const STRINGS = {
   sl: {
     map: "Zemljevid", l_air: "Senzorji zraka, Murska Sobota", l_ms_bikes: "Postaje koles, Murska Sobota", l_parking: "Parkirišča, Cluj-Napoca", l_cluj_bikes: "Postaje ClujBike", l_buses: "Vozila v prometu, Cluj-Napoca", levelOk: "PM10 pod {who} µg/m³ (smernica SZO)", levelWarning: "PM10 od {who} do {eu} µg/m³", levelOver: "PM10 nad {eu} µg/m³ (dnevna meja EU)", levelNone: "Brez meritve v zadnjih 24 urah ali neprimerljivo", mapNote: "Barve zraka kažejo zadnjo posamezno meritev senzorja; smernica in meja veljata za dnevna povprečja. Prikazana so le mesta s koordinatami v podatkih.", noCoords: "Grčija: v teh podatkih ni koordinat, zato na zemljevidu ni ničesar.", withoutPosition: "brez koordinat: {count}", pm10Latest: "Zadnji PM10", freeNow: "Prosta mesta", capacity: "Zmogljivost", bikesHere: "Kolesa", docksFree: "Prosta priklopna mesta", route: "Linija", age: "Meritev", fetchedAge: "Pridobljeno (podatki nimajo časovnega žiga)", notReported: "ni v podatkih",
     headline: "Glavne številke", showMore: "Pokaži več", freeSpaces: "Prosta parkirna mesta, Cluj-Napoca", meanIn: "Povprečni PM10, {city}", airTitle: "Dnevni PM10 v obeh mestih", airOver: "{city}: {eu} od {days} dni nad mejo EU, {who} nad smernico SZO.", euLine: "Dnevna meja EU {value}", whoLine: "24-urna smernica SZO {value}", hourTitle: "PM10 po urah dneva, Murska Sobota", hourTake: "Najvišje okoli {peak} (povprečno {peakValue} µg/m³), najnižje okoli {low} ({lowValue}).", parkTitle: "Prosta mesta po parkiriščih, Cluj-Napoca", parkTake: "{free} prostih mest na {reporting} od {total} parkirišč, ki poročajo; največ na {name}.", notReporting: "Ne poročajo: {names}", noChart: "Ni podatkov za ta graf.", chartSource: "Vir: {source}", hourAxis: "lokalni čas",
-    heroTitle: "Podatki pilotov, razloženi", heroLead: "Vprašajte v svojem jeziku. Vsak odgovor navede vire.", greecePlace: "Precizno kmetijstvo, Grčija", allPilots: "Vsi trije piloti",
+    heroTitle: "Podatki pilotov, razloženi", heroLead: "Vprašajte v svojem jeziku. Vsak odgovor navede vire.", greecePlace: "Precizno kmetijstvo, Grčija", allPilots: "Vsi piloti",
     loadingCount: "Nalaganje naborov podatkov: {done} od {total}", skip: "Nadaljuj brez čakanja", waiting: "se nalaga",
     askAbout: "Vprašaj o tem naboru", allData: "Odgovori uporabljajo vse nabore podatkov, ne glede na izbiro.", aboutQuestion: "Kaj lahko izvem iz nabora podatkov »{title}« in ali mu lahko zaupam?",
     ask: "Vprašaj", card: "Podatkovna kartica", connector: "DS2 Connector", datasets: "Nabori podatkov",
@@ -62,7 +62,7 @@ const STRINGS = {
   ro: {
     map: "Hartă", l_air: "Senzori de aer, Murska Sobota", l_ms_bikes: "Stații de biciclete, Murska Sobota", l_parking: "Parcări, Cluj-Napoca", l_cluj_bikes: "Stații ClujBike", l_buses: "Vehicule în serviciu, Cluj-Napoca", levelOk: "PM10 sub {who} µg/m³ (ghidul OMS)", levelWarning: "PM10 între {who} și {eu} µg/m³", levelOver: "PM10 peste {eu} µg/m³ (limita zilnică UE)", levelNone: "Fără măsurătoare în ultimele 24 de ore sau necomparabil", mapNote: "Culorile pentru aer arată ultima măsurătoare a fiecărui senzor; ghidul și limita sunt pentru medii zilnice. Apar doar locurile cu coordonate în date.", noCoords: "Grecia: aceste date nu au coordonate, deci nimic nu apare pe hartă.", withoutPosition: "fără coordonate: {count}", pm10Latest: "Ultimul PM10", freeNow: "Locuri libere", capacity: "Capacitate", bikesHere: "Biciclete", docksFree: "Locuri de andocare libere", route: "Traseu", age: "Măsurat", fetchedAge: "Preluat (datele nu au marcă temporală)", notReported: "nu există în date",
     headline: "Cifre principale", showMore: "Arată mai mult", freeSpaces: "Locuri de parcare libere, Cluj-Napoca", meanIn: "PM10 mediu, {city}", airTitle: "PM10 zilnic în cele două orașe", airOver: "{city}: {eu} din {days} zile peste limita UE, {who} peste ghidul OMS.", euLine: "Limita zilnică UE {value}", whoLine: "Ghidul OMS pe 24 de ore {value}", hourTitle: "PM10 pe ore ale zilei, Murska Sobota", hourTake: "Maxim în jurul orei {peak} ({peakValue} µg/m³ în medie), minim în jurul orei {low} ({lowValue}).", parkTitle: "Locuri libere pe parcare, Cluj-Napoca", parkTake: "{free} locuri libere în {reporting} din {total} parcări care raportează; cele mai multe la {name}.", notReporting: "Nu raportează: {names}", noChart: "Nu există date pentru acest grafic.", chartSource: "Sursa: {source}", hourAxis: "ora locală",
-    heroTitle: "Datele piloților, explicate", heroLead: "Întrebați în limba dumneavoastră. Fiecare răspuns își arată sursele.", greecePlace: "Agricultură de precizie, Grecia", allPilots: "Toți cei trei piloți",
+    heroTitle: "Datele piloților, explicate", heroLead: "Întrebați în limba dumneavoastră. Fiecare răspuns își arată sursele.", greecePlace: "Agricultură de precizie, Grecia", allPilots: "Toți piloții",
     loadingCount: "Se încarcă seturile de date: {done} din {total}", skip: "Continuă fără să aștepți", waiting: "se încarcă",
     askAbout: "Întreabă despre acest set", allData: "Răspunsurile folosesc toate seturile de date, indiferent de selecție.", aboutQuestion: "Ce pot afla din setul de date „{title}” și pot avea încredere în el?",
     ask: "Întreabă", card: "Fișa datelor", connector: "DS2 Connector", datasets: "Seturi de date",
@@ -90,7 +90,7 @@ const STRINGS = {
   el: {
     map: "Χάρτης", l_air: "Αισθητήρες αέρα, Murska Sobota", l_ms_bikes: "Σταθμοί ποδηλάτων, Murska Sobota", l_parking: "Πάρκινγκ, Cluj-Napoca", l_cluj_bikes: "Σταθμοί ClujBike", l_buses: "Οχήματα σε υπηρεσία, Cluj-Napoca", levelOk: "PM10 κάτω από {who} µg/m³ (οδηγία ΠΟΥ)", levelWarning: "PM10 από {who} έως {eu} µg/m³", levelOver: "PM10 πάνω από {eu} µg/m³ (ημερήσιο όριο ΕΕ)", levelNone: "Καμία μέτρηση τις τελευταίες 24 ώρες ή μη συγκρίσιμη", mapNote: "Τα χρώματα του αέρα δείχνουν την τελευταία μέτρηση κάθε αισθητήρα· η οδηγία και το όριο αφορούν ημερήσιους μέσους. Εμφανίζονται μόνο σημεία με συντεταγμένες στα δεδομένα.", noCoords: "Ελλάδα: τα δεδομένα αυτά δεν έχουν συντεταγμένες, άρα τίποτα δεν τοποθετείται στον χάρτη.", withoutPosition: "χωρίς συντεταγμένες: {count}", pm10Latest: "Τελευταίο PM10", freeNow: "Ελεύθερες θέσεις", capacity: "Χωρητικότητα", bikesHere: "Ποδήλατα", docksFree: "Ελεύθερες υποδοχές", route: "Γραμμή", age: "Μέτρηση", fetchedAge: "Λήφθηκαν (τα δεδομένα δεν έχουν χρονοσφραγίδα)", notReported: "δεν υπάρχει στα δεδομένα",
     headline: "Βασικοί αριθμοί", showMore: "Περισσότερα", freeSpaces: "Ελεύθερες θέσεις στάθμευσης, Cluj-Napoca", meanIn: "Μέσο PM10, {city}", airTitle: "Ημερήσιο PM10 στις δύο πόλεις", airOver: "{city}: {eu} από {days} ημέρες πάνω από το όριο της ΕΕ, {who} πάνω από την οδηγία του ΠΟΥ.", euLine: "Ημερήσιο όριο ΕΕ {value}", whoLine: "24ωρη οδηγία ΠΟΥ {value}", hourTitle: "PM10 ανά ώρα της ημέρας, Murska Sobota", hourTake: "Υψηλότερο γύρω στις {peak} ({peakValue} µg/m³ κατά μέσο όρο), χαμηλότερο γύρω στις {low} ({lowValue}).", parkTitle: "Ελεύθερες θέσεις ανά πάρκινγκ, Cluj-Napoca", parkTake: "{free} ελεύθερες θέσεις σε {reporting} από {total} πάρκινγκ που αναφέρουν· οι περισσότερες στο {name}.", notReporting: "Δεν αναφέρουν: {names}", noChart: "Δεν υπάρχουν δεδομένα για αυτό το γράφημα.", chartSource: "Πηγή: {source}", hourAxis: "τοπική ώρα",
-    heroTitle: "Τα δεδομένα των πιλότων, με εξηγήσεις", heroLead: "Ρωτήστε στη γλώσσα σας. Κάθε απάντηση δείχνει τις πηγές της.", greecePlace: "Γεωργία ακριβείας, Ελλάδα", allPilots: "Και οι τρεις πιλότοι",
+    heroTitle: "Τα δεδομένα των πιλότων, με εξηγήσεις", heroLead: "Ρωτήστε στη γλώσσα σας. Κάθε απάντηση δείχνει τις πηγές της.", greecePlace: "Γεωργία ακριβείας, Ελλάδα", allPilots: "Όλοι οι πιλότοι",
     loadingCount: "Φόρτωση συνόλων δεδομένων: {done} από {total}", skip: "Συνέχεια χωρίς αναμονή", waiting: "φορτώνει",
     askAbout: "Ρωτήστε για αυτό το σύνολο", allData: "Οι απαντήσεις χρησιμοποιούν όλα τα σύνολα δεδομένων, ανεξάρτητα από την επιλογή.", aboutQuestion: "Τι μπορώ να μάθω από το σύνολο δεδομένων «{title}» και μπορώ να το εμπιστευτώ;",
     ask: "Ρωτήστε", card: "Κάρτα δεδομένων", connector: "DS2 Connector", datasets: "Σύνολα δεδομένων",
@@ -238,7 +238,6 @@ async function loadList(load) {
 
 async function openDataset(id) {
   state.selected = id;
-  state.focus = null;
   state.card = null;
   window.scrollTo(0, 0);
   showTab("card");
@@ -329,14 +328,20 @@ const HEROES = {
   ro: { file: "img/cluj-napoca.jpg", caption: () => "Cluj-Napoca" },
   gr: { file: "img/greece.jpg", caption: () => t("greecePlace") },
 };
-const LANGUAGE_PILOT = { sl: "si", ro: "ro", el: "gr" };
 const HERO_TABS = ["ask", "card"];
 
-// The pilot clicked in the strip, else the selected dataset's, else the language's; none means all three.
-function focusPilot() {
-  const selected = state.list?.datasets.find((d) => d.id === state.selected);
-  return state.focus ?? selected?.pilot ?? LANGUAGE_PILOT[state.lang] ?? null;
+// One pilot focus for the whole page (state.focus): "si", "ro", "gr", or null for all three.
+// Only the hero strip, its "All pilots" button and Escape change it.
+function setFocus(pilot) {
+  if (state.focus === pilot) return;
+  state.focus = pilot;
+  chart.city = null;
+  followFocus();
+  renderHero();
 }
+
+// The views that depend on the focus.
+function followFocus() {}
 
 // A missing photo leaves a plain coloured banner with the pilot's name, never a broken image.
 function photo(pilot) {
@@ -356,28 +361,22 @@ function renderHero() {
   const box = byId("hero");
   box.hidden = !HERO_TABS.includes(state.tab);
   box.classList.toggle("compact", state.tab === "card" || state.chat.length > 0);
-  const pilot = focusPilot();
-  const key = `${pilot}|${state.lang}|${state.focus}`;
+  const key = `${state.focus}|${state.lang}`;
   if (box.hidden || key === heroShown) return;
   heroShown = key;
   const words = el("div", { class: "words" }, el("h2", {}, t("heroTitle")), el("p", {}, t("heroLead")));
-  if (pilot) {
-    const back = state.focus && el("button", { type: "button", class: "hero-back" }, t("allPilots"));
-    back?.addEventListener("click", () => {
-      state.focus = null;
-      renderHero();
-    });
-    return box.replaceChildren(el("div", { class: "photo single " + pilot }, photo(pilot), words, caption(pilot), back));
-  }
+  const all = el("button", { type: "button", class: "all-pilots", "aria-pressed": String(!state.focus) }, t("allPilots"));
+  all.addEventListener("click", () => setFocus(null));
   const strip = ["si", "ro", "gr"].map((id) => {
-    const button = el("button", { type: "button", class: "photo" }, photo(id), caption(id));
-    button.addEventListener("click", () => {
-      state.focus = id;
-      renderHero();
-    });
+    const shade = state.focus ? (state.focus === id ? " focused" : " dimmed") : "";
+    const button = el("button", { type: "button", class: `photo ${id}${shade}`, "data-pilot": id,
+      "aria-pressed": String(state.focus === id) }, photo(id), caption(id));
+    button.addEventListener("click", () => setFocus(id));
     return button;
   });
-  box.replaceChildren(words, el("div", { class: "strip" }, ...strip));
+  const focused = document.activeElement?.dataset?.pilot;
+  box.replaceChildren(words, el("div", { class: "strip" }, all, ...strip));
+  if (focused) box.querySelector(`[data-pilot="${focused}"]`)?.focus();
 }
 
 // --- Header and sidebar -----------------------------------------------------
@@ -1020,7 +1019,7 @@ function drawLayers() {
 
 // The view moves only when a city is first shown or chosen, never on a reload.
 function fitCity() {
-  const city = chart.city ?? (focusPilot() === "ro" ? "Cluj-Napoca" : "Murska Sobota");
+  const city = chart.city ?? (state.focus === "ro" ? "Cluj-Napoca" : "Murska Sobota");
   if (chart.fitted === city) return;
   const points = CITY_LAYERS[city].flatMap((name) => (state.map[name].facts.items ?? []).map((i) => [i.lat, i.lon]));
   if (!points.length) return;
@@ -1115,7 +1114,6 @@ function showTab(tab) {
 function setLanguage(lang) {
   if (!STRINGS[lang]) return;
   state.lang = lang;
-  state.focus = null;
   renderLoader();
   renderHeader();
   renderSidebar();
@@ -1158,6 +1156,9 @@ async function start() {
     await ask(asked);
   });
   byId("loader-skip").addEventListener("click", closeLoader);
+  window.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !loader.open) setFocus(null);
+  });
   window.addEventListener("hashchange", followAddress);
   renderHeader();
   renderSidebar();
