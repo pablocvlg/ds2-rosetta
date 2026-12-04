@@ -132,3 +132,8 @@ def test_data_owners_see_every_dataset_as_a_collapsed_row():
     body = SCRIPT[SCRIPT.index("function ownerRows("):SCRIPT.index("// --- Connector log")]
     assert "state.list?.datasets" in body and 'el("details"' in body and "open: openRows.has(row.id)" in body
     assert 'button("openAll", setAll(true))' in body and 'button("closeAll", setAll(false))' in body
+
+
+def test_every_way_of_loading_ends_in_a_prefetch():
+    body = SCRIPT[SCRIPT.index("async function loadEach()"):SCRIPT.index("// --- Hero")]
+    assert body.count("return prefetch();") == 2 and "closeLoader();" in body

@@ -299,7 +299,10 @@ function closeLoader() {
 
 // One request per dataset, so that a slow one holds up nothing but its own line.
 async function loadEach() {
-  if (!state.list) return loadList(true);
+  if (!state.list) {
+    await loadList(true);
+    return prefetch();
+  }
   if (state.list.datasets.every(answered)) {
     await loadList(true);
     return prefetch();
