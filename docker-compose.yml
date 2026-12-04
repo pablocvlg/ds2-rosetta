@@ -1,0 +1,29 @@
+# The mock DS2 Connector plus the agent in live mode against it. TEST DATA only.
+#   docker compose up --build     then open http://localhost:8080
+# Answers use the templates: no LLM key is passed in (see README.md).
+services:
+  mock:
+    build: .
+    image: rosetta:local
+    command: ["uvicorn", "mock.connector:app", "--host", "0.0.0.0", "--port", "19193"]
+    healthcheck: # the mock has no /healthz, so the image's check does not fit it
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:19193/openapi.json', timeout=4)"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  agent:
+    image: rosetta:local
+    depends_on:
+      mock:
+        condition: service_healthy
+    environment:
+      ROSETTA_MODE: live
+      ROSETTA_EDC_MANAGEMENT_URL: http://mock:19193/api/management
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - rosetta-data:/app/data # snapshots and the usage log
+
+volumes:
+  rosetta-data:

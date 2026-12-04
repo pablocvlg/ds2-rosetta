@@ -1,0 +1,13 @@
+# Keys: never in the build context, whatever the file is called.
+.env
+.env.*
+**/.env
+**/.env.*
+
+.venv
+data/
+.git
+tests
+.claude
+.pytest_cache
+**/__pycache__
