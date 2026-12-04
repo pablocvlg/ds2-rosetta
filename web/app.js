@@ -5,7 +5,7 @@
 const STRINGS = {
   en: {
     ask: "Ask", card: "Data card", connector: "DS2 Connector", datasets: "Datasets",
-    askSoon: "Asking questions is not built yet. Choose a dataset on the left to see its data card.",
+    question: "Type a question about the pilot data", send: "Ask", writtenBy: "Written by", template: "template", sources: "Sources", noSources: "none", notes: "Notes", suggested: "Suggested questions", thinking: "Thinking…",
     choose: "Choose a dataset on the left.", loading: "Loading…", failed: "Could not reach the app.",
     gr: "Greece · Precision Agriculture", si: "Slovenia · Green Deal, Murska Sobota", ro: "Romania · City Scape, Cluj-Napoca",
     ok: "ok", stale: "stale", unavailable: "unavailable", not_loaded: "not loaded", warning: "warning", poor: "poor", unknown: "unknown",
@@ -26,7 +26,7 @@ const STRINGS = {
   },
   sl: {
     ask: "Vprašaj", card: "Podatkovna kartica", connector: "DS2 Connector", datasets: "Nabori podatkov",
-    askSoon: "Zastavljanje vprašanj še ni na voljo. Izberite nabor podatkov na levi in odprite njegovo kartico.",
+    question: "Vpišite vprašanje o podatkih pilotov", send: "Vprašaj", writtenBy: "Napisal", template: "predloga", sources: "Viri", noSources: "brez", notes: "Opombe", suggested: "Predlagana vprašanja", thinking: "Razmišljam…",
     choose: "Izberite nabor podatkov na levi.", loading: "Nalaganje…", failed: "Aplikacija ni dosegljiva.",
     gr: "Grčija · Precizno kmetijstvo", si: "Slovenija · Zeleni dogovor, Murska Sobota", ro: "Romunija · City Scape, Cluj-Napoca",
     ok: "v redu", stale: "zastarelo", unavailable: "ni na voljo", not_loaded: "ni naloženo", warning: "opozorilo", poor: "slabo", unknown: "neznano",
@@ -47,7 +47,7 @@ const STRINGS = {
   },
   ro: {
     ask: "Întreabă", card: "Fișa datelor", connector: "DS2 Connector", datasets: "Seturi de date",
-    askSoon: "Întrebările nu sunt încă disponibile. Alegeți un set de date din stânga pentru a-i vedea fișa.",
+    question: "Scrieți o întrebare despre datele piloților", send: "Întreabă", writtenBy: "Scris de", template: "șablon", sources: "Surse", noSources: "niciuna", notes: "Note", suggested: "Întrebări sugerate", thinking: "Se gândește…",
     choose: "Alegeți un set de date din stânga.", loading: "Se încarcă…", failed: "Aplicația nu răspunde.",
     gr: "Grecia · Agricultură de precizie", si: "Slovenia · Pactul verde, Murska Sobota", ro: "România · City Scape, Cluj-Napoca",
     ok: "în regulă", stale: "învechit", unavailable: "indisponibil", not_loaded: "neîncărcat", warning: "atenție", poor: "slab", unknown: "necunoscut",
@@ -68,7 +68,7 @@ const STRINGS = {
   },
   el: {
     ask: "Ρωτήστε", card: "Κάρτα δεδομένων", connector: "DS2 Connector", datasets: "Σύνολα δεδομένων",
-    askSoon: "Οι ερωτήσεις δεν είναι ακόμη διαθέσιμες. Επιλέξτε ένα σύνολο δεδομένων αριστερά για να δείτε την κάρτα του.",
+    question: "Γράψτε μια ερώτηση για τα δεδομένα των πιλότων", send: "Ρωτήστε", writtenBy: "Συντάκτης", template: "πρότυπο", sources: "Πηγές", noSources: "καμία", notes: "Σημειώσεις", suggested: "Προτεινόμενες ερωτήσεις", thinking: "Σκέφτεται…",
     choose: "Επιλέξτε ένα σύνολο δεδομένων αριστερά.", loading: "Φόρτωση…", failed: "Η εφαρμογή δεν ανταποκρίνεται.",
     gr: "Ελλάδα · Γεωργία ακριβείας", si: "Σλοβενία · Πράσινη Συμφωνία, Murska Sobota", ro: "Ρουμανία · City Scape, Cluj-Napoca",
     ok: "εντάξει", stale: "παλιό", unavailable: "μη διαθέσιμο", not_loaded: "δεν φορτώθηκε", warning: "προσοχή", poor: "κακή", unknown: "άγνωστη",
@@ -88,11 +88,34 @@ const STRINGS = {
     newestFirst: "Οι νεότερες πρώτες. Διακριτικά και κλειδιά δεν καταγράφονται ποτέ.",
   },
 };
+// Three questions per pilot, word for word from tests/question_bank.yaml (the sl, ro and el ones are drafts).
+const SUGGESTIONS = {
+  en: {
+    gr: ["Did the fields that got more water yield more?", "What is the average soil moisture?", "Can I trust the soil and weather data?"],
+    si: ["Where was the air worst yesterday, and is traffic to blame?", "When is air pollution highest in Murska Sobota?", "Can I hire a bike in Murska Sobota?"],
+    ro: ["Where can I park and take a bike near the centre right now?", "Is traffic behind the air pollution in Cluj?", "How reliable is the parking data in Cluj?"],
+  },
+  sl: {
+    gr: ["So polja, ki so dobila več vode, dala večji pridelek?", "Kakšna je povprečna vlažnost tal?", "Ali lahko zaupam podatkom o tleh in vremenu?"],
+    si: ["Kje je bil zrak včeraj najslabši in ali je za to kriv promet?", "Kdaj je onesnaženost zraka v Murski Soboti največja?", "Ali si v Murski Soboti lahko izposodim kolo?"],
+    ro: ["Kje lahko zdaj parkiram in vzamem kolo blizu centra?", "Ali je promet vzrok za onesnažen zrak v Cluju?", "Kako zanesljivi so podatki o parkiriščih v Cluju?"],
+  },
+  ro: {
+    gr: ["Câmpurile care au primit mai multă apă au avut o recoltă mai mare?", "Care este umiditatea medie a solului?", "Pot avea încredere în datele despre sol și vreme?"],
+    si: ["Unde a fost aerul cel mai poluat ieri și este traficul de vină?", "Când este poluarea aerului cea mai mare în Murska Sobota?", "Pot închiria o bicicletă în Murska Sobota?"],
+    ro: ["Unde pot parca și lua o bicicletă aproape de centru chiar acum?", "Este traficul cauza poluării aerului în Cluj?", "Cât de fiabile sunt datele despre parcare din Cluj?"],
+  },
+  el: {
+    gr: ["Τα χωράφια που πήραν περισσότερο νερό απέδωσαν περισσότερο;", "Ποια είναι η μέση υγρασία του εδάφους;", "Μπορώ να εμπιστευτώ τα δεδομένα εδάφους και καιρού;"],
+    si: ["Πού ήταν χειρότερος ο αέρας χθες, και φταίει η κυκλοφορία;", "Πότε είναι μεγαλύτερη η ρύπανση του αέρα στη Murska Sobota;", "Μπορώ να νοικιάσω ποδήλατο στη Murska Sobota;"],
+    ro: ["Πού μπορώ να παρκάρω και να πάρω ποδήλατο κοντά στο κέντρο τώρα;", "Φταίει η κυκλοφορία για τη ρύπανση του αέρα στο Cluj;", "Πόσο αξιόπιστα είναι τα δεδομένα στάθμευσης στο Cluj;"],
+  },
+};
 const LOCALES = { en: "en-GB", sl: "sl-SI", ro: "ro-RO", el: "el-GR" };
 const PILOTS = ["gr", "si", "ro"];
 const TABS = ["ask", "card", "connector"];
 
-const state = { lang: "en", tab: "card", selected: null, list: null, card: null, log: null, listFailed: false };
+const state = { lang: "en", tab: "ask", selected: null, list: null, card: null, log: null, listFailed: false, chat: [], asking: false };
 
 const t = (key) => STRINGS[state.lang][key] ?? STRINGS.en[key] ?? key;
 const byId = (id) => document.getElementById(id);
@@ -403,6 +426,70 @@ function renderCard() {
   panel.replaceChildren(...parts.filter(Boolean));
 }
 
+// --- Ask --------------------------------------------------------------------
+
+async function ask(question) {
+  const text = question.trim();
+  if (!text || state.asking) return false;
+  state.asking = true;
+  const turn = { question: text, result: null };
+  state.chat.push(turn);
+  renderAsk();
+  try {
+    const response = await fetch("api/ask", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ question: text, lang: state.lang, tz: ZONE }),
+    });
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    turn.result = await response.json();
+  } catch {
+    turn.result = { failed: true };
+  }
+  state.asking = false;
+  renderAsk();
+  byId("chat").lastElementChild?.scrollIntoView({ block: "nearest" });
+  loadList(false);
+  return true;
+}
+
+// Every answer says who wrote it and what it rests on.
+function answerBlock(result) {
+  if (!result) return el("p", { class: "answer" }, t("thinking"));
+  if (result.failed) return el("p", { class: "answer" }, t("failed"));
+  const writer = result.written_by === "template" ? t("template") : result.written_by;
+  return el(
+    "div",
+    { class: "reply" },
+    el("div", { class: "chips" }, ...result.labels.map(badge)),
+    el("p", { class: "answer text", lang: LOCALES[result.lang] }, result.text),
+    el("p", { class: "from" }, result.sources_line || `${t("sources")}: ${t("noSources")}`),
+    el("p", { class: "from" }, `${t("writtenBy")}: ${writer}`),
+    result.notes.length ? el("p", { class: "from" }, `${t("notes")}: `, el("span", { lang: "en-GB" }, result.notes.join(" "))) : null,
+  );
+}
+
+function renderAsk() {
+  const input = byId("question");
+  input.placeholder = t("question");
+  input.setAttribute("aria-label", t("question"));
+  byId("send").textContent = t("send");
+  byId("send").disabled = state.asking;
+  byId("chat").replaceChildren(
+    ...state.chat.map((turn) => el("li", {}, el("p", { class: "asked" }, turn.question), answerBlock(turn.result))),
+  );
+  const groups = PILOTS.map((pilot) => {
+    const buttons = SUGGESTIONS[state.lang][pilot].map((question) => {
+      const button = el("button", { type: "button", class: "suggestion", disabled: state.asking }, question);
+      button.addEventListener("click", () => ask(question));
+      return button;
+    });
+    return el("div", {}, el("h3", {}, t(pilot)), ...buttons);
+  });
+  byId("suggestions").setAttribute("aria-label", t("suggested"));
+  byId("suggestions").replaceChildren(...groups);
+}
+
 // --- Connector log ----------------------------------------------------------
 
 function renderLog() {
@@ -442,7 +529,7 @@ function showTab(tab) {
     byId("tab-" + name).setAttribute("aria-selected", String(name === tab));
     byId("panel-" + name).hidden = name !== tab;
   }
-  byId("panel-ask").replaceChildren(el("p", { class: "answer" }, t("askSoon")));
+  if (tab === "ask") renderAsk();
   if (tab === "card") renderCard();
   if (tab === "connector") {
     renderLog();
@@ -485,6 +572,14 @@ async function start() {
       else location.hash = target; // followAddress shows the tab
     });
   }
+  byId("ask-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const input = byId("question");
+    const asked = input.value;
+    if (state.asking || !asked.trim()) return;
+    input.value = "";
+    await ask(asked);
+  });
   window.addEventListener("hashchange", followAddress);
   renderHeader();
   renderSidebar();

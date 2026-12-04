@@ -1,3 +1,4 @@
+import json
 import re
 
 from fastapi.testclient import TestClient
@@ -31,7 +32,8 @@ def test_data_is_never_written_as_html():
 
 
 def test_every_language_has_every_string():
-    blocks = dict(re.findall(r"\n  (en|sl|ro|el): \{(.*?)\n  \},", SCRIPT, re.S))
+    strings = SCRIPT.split("const SUGGESTIONS")[0]
+    blocks = dict(re.findall(r"\n  (en|sl|ro|el): \{(.*?)\n  \},", strings, re.S))
     keys = {lang: set(re.findall(r"\b(\w+): \"", block)) for lang, block in blocks.items()}
     assert set(keys) == {"en", "sl", "ro", "el"} and len(keys["en"]) > 50
     for lang in ("sl", "ro", "el"):
@@ -43,3 +45,21 @@ def test_badge_text_matches_the_server():
     from rosetta.library import LIVE_BADGE
 
     assert LIVE_BADGE == "LIVE · DS2 Connector" and 'startsWith("LIVE")' in SCRIPT
+
+
+def test_ask_posts_with_a_relative_address_and_shows_writer_and_sources():
+    assert 'fetch("api/ask"' in SCRIPT and "tz: ZONE" in SCRIPT
+    for shown in ("result.written_by", "result.sources_line", "result.labels", "result.notes"):
+        assert shown in SCRIPT
+
+
+def test_three_suggestions_per_pilot_come_from_the_question_bank():
+    from rosetta.agent import eval as bank_eval
+
+    bank = bank_eval.load_bank()
+    found = re.findall(r"\n    (gr|si|ro): (\[\".*\"\]),", SCRIPT)
+    assert len(found) == 12
+    for number, (_, listed) in enumerate(found):
+        lang = ("en", "sl", "ro", "el")[number // 3]
+        questions = json.loads(listed)
+        assert len(questions) == 3 and set(questions) <= {item["text"][lang] for item in bank}

@@ -100,6 +100,24 @@ dd { margin: 0; overflow-wrap: anywhere; }
 
 .reload { margin: 0 0 0.75rem; padding: 0.35rem 0.9rem; background: var(--panel); border: 1px solid var(--accent); border-radius: 6px; color: var(--accent); }
 
+.suggestions { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0 0.75rem; }
+.suggestions h3 { margin: 0 0 0.4rem; font-size: 1rem; color: var(--muted); }
+.suggestion {
+  display: block; width: 100%; text-align: left; margin-bottom: 0.4rem; padding: 0.4rem 0.7rem;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 6px;
+}
+.suggestion:hover { border-color: var(--accent); }
+.chat { margin: 1rem 0; padding: 0; list-style: none; }
+.asked { margin: 1rem 0 0.4rem auto; width: fit-content; max-width: 80%; padding: 0.4rem 0.9rem; background: #e3eefb; border-radius: 8px; font-size: 1.125rem; }
+.reply { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 0.2rem 1rem; }
+.reply .chips:empty { display: none; }
+.text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.from { margin: 0.4rem 0; color: var(--muted); overflow-wrap: anywhere; }
+.ask-form { display: flex; gap: 0.5rem; }
+.ask-form input { flex: 1; min-width: 0; font: inherit; font-size: 1.125rem; padding: 0.5rem 0.8rem; border: 1px solid var(--line); border-radius: 6px; }
+.ask-form button { padding: 0.5rem 1.2rem; background: var(--accent); border: 0; border-radius: 6px; color: #fff; font-weight: 700; }
+button:disabled { opacity: 0.6; cursor: default; }
+
 @media (max-width: 800px) {
   body { height: auto; }
   .layout { display: block; }
