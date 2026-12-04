@@ -127,13 +127,11 @@ DATASET = _text("A dataset id from the list in the instructions.")
 SPECS = [
     _spec("list_datasets", "The datasets with their status, row counts and fetch times.",
           {"pilot": _text("si, ro or gr. Omit for all.", ("si", "ro", "gr"))}),
-    _spec("data_card", "What is in a dataset: fields, units, period, freshness, relations and quality. "
-                       "Not for the average, count, total, maximum or minimum of a measure: use query_dataset.",
+    _spec("data_card", "What is in a dataset: fields, units, period, freshness, relations and quality.",
           {"dataset_id": DATASET}, ("dataset_id",)),
     _spec("quality_check", "Whether a dataset can be trusted: its quality flags and overall rating.",
           {"dataset_id": DATASET}, ("dataset_id",)),
-    _spec("query_dataset", "Numbers about a measure: average, count, total, maximum or minimum, also per place or period. "
-                           "Not for what a dataset contains or whether to trust it: use data_card or quality_check.", {
+    _spec("query_dataset", "One figure or a short table from one dataset.", {
         "dataset_id": DATASET,
         "measure": _text("A field, or a measurement type. Not needed for count."),
         "aggregate": _text("How to summarise.", query.AGGREGATES),
