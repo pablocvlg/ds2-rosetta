@@ -6,6 +6,7 @@ const STRINGS = {
   en: {
     ask: "Ask", card: "Data card", connector: "DS2 Connector", datasets: "Datasets",
     question: "Type a question about the pilot data", send: "Ask", writtenBy: "Written by", template: "template", sources: "Sources", noSources: "none", notes: "Notes", suggested: "Suggested questions", thinking: "Thinking…",
+    compare: "Side by side", air: "Air (PM10)", bikes: "Bike hire", mean: "Mean PM10", highest: "Highest reading", overEu: "Days over the EU daily limit", overWho: "Days over the WHO 24-hour guideline", pattern: "Daily pattern", peakHours: "Highest hours", sensors: "Sensors reporting", readings: "Readings", leftOut: "Impossible readings left out", stations: "Stations", docks: "Docks", bikesNow: "Bikes available now", emptyStations: "Empty stations", dataAge: "Data age", noValue: "not in the data", of: "of",
     choose: "Choose a dataset on the left.", loading: "Loading…", failed: "Could not reach the app.",
     gr: "Greece · Precision Agriculture", si: "Slovenia · Green Deal, Murska Sobota", ro: "Romania · City Scape, Cluj-Napoca",
     ok: "ok", stale: "stale", unavailable: "unavailable", not_loaded: "not loaded", warning: "warning", poor: "poor", unknown: "unknown",
@@ -27,6 +28,7 @@ const STRINGS = {
   sl: {
     ask: "Vprašaj", card: "Podatkovna kartica", connector: "DS2 Connector", datasets: "Nabori podatkov",
     question: "Vpišite vprašanje o podatkih pilotov", send: "Vprašaj", writtenBy: "Napisal", template: "predloga", sources: "Viri", noSources: "brez", notes: "Opombe", suggested: "Predlagana vprašanja", thinking: "Razmišljam…",
+    compare: "Vzporedno", air: "Zrak (PM10)", bikes: "Izposoja koles", mean: "Povprečni PM10", highest: "Najvišja meritev", overEu: "Dnevi nad dnevno mejo EU", overWho: "Dnevi nad 24-urno smernico SZO", pattern: "Dnevni vzorec", peakHours: "Najvišje ure", sensors: "Senzorji s podatki", readings: "Meritve", leftOut: "Izločene nemogoče meritve", stations: "Postaje", docks: "Priklopna mesta", bikesNow: "Razpoložljiva kolesa zdaj", emptyStations: "Prazne postaje", dataAge: "Starost podatkov", noValue: "ni v podatkih", of: "od",
     choose: "Izberite nabor podatkov na levi.", loading: "Nalaganje…", failed: "Aplikacija ni dosegljiva.",
     gr: "Grčija · Precizno kmetijstvo", si: "Slovenija · Zeleni dogovor, Murska Sobota", ro: "Romunija · City Scape, Cluj-Napoca",
     ok: "v redu", stale: "zastarelo", unavailable: "ni na voljo", not_loaded: "ni naloženo", warning: "opozorilo", poor: "slabo", unknown: "neznano",
@@ -48,6 +50,7 @@ const STRINGS = {
   ro: {
     ask: "Întreabă", card: "Fișa datelor", connector: "DS2 Connector", datasets: "Seturi de date",
     question: "Scrieți o întrebare despre datele piloților", send: "Întreabă", writtenBy: "Scris de", template: "șablon", sources: "Surse", noSources: "niciuna", notes: "Note", suggested: "Întrebări sugerate", thinking: "Se gândește…",
+    compare: "Comparație", air: "Aer (PM10)", bikes: "Închiriere de biciclete", mean: "PM10 mediu", highest: "Cea mai mare valoare", overEu: "Zile peste limita zilnică UE", overWho: "Zile peste ghidul OMS pe 24 de ore", pattern: "Tipar zilnic", peakHours: "Orele cu valori maxime", sensors: "Senzori care transmit", readings: "Măsurători", leftOut: "Valori imposibile excluse", stations: "Stații", docks: "Locuri de andocare", bikesNow: "Biciclete disponibile acum", emptyStations: "Stații goale", dataAge: "Vechimea datelor", noValue: "nu există în date", of: "din",
     choose: "Alegeți un set de date din stânga.", loading: "Se încarcă…", failed: "Aplicația nu răspunde.",
     gr: "Grecia · Agricultură de precizie", si: "Slovenia · Pactul verde, Murska Sobota", ro: "România · City Scape, Cluj-Napoca",
     ok: "în regulă", stale: "învechit", unavailable: "indisponibil", not_loaded: "neîncărcat", warning: "atenție", poor: "slab", unknown: "necunoscut",
@@ -69,6 +72,7 @@ const STRINGS = {
   el: {
     ask: "Ρωτήστε", card: "Κάρτα δεδομένων", connector: "DS2 Connector", datasets: "Σύνολα δεδομένων",
     question: "Γράψτε μια ερώτηση για τα δεδομένα των πιλότων", send: "Ρωτήστε", writtenBy: "Συντάκτης", template: "πρότυπο", sources: "Πηγές", noSources: "καμία", notes: "Σημειώσεις", suggested: "Προτεινόμενες ερωτήσεις", thinking: "Σκέφτεται…",
+    compare: "Δίπλα δίπλα", air: "Αέρας (PM10)", bikes: "Ενοικίαση ποδηλάτων", mean: "Μέσο PM10", highest: "Υψηλότερη μέτρηση", overEu: "Ημέρες πάνω από το ημερήσιο όριο της ΕΕ", overWho: "Ημέρες πάνω από την 24ωρη οδηγία του ΠΟΥ", pattern: "Ημερήσιο μοτίβο", peakHours: "Ώρες με τις υψηλότερες τιμές", sensors: "Αισθητήρες με δεδομένα", readings: "Μετρήσεις", leftOut: "Αδύνατες μετρήσεις που εξαιρέθηκαν", stations: "Σταθμοί", docks: "Θέσεις", bikesNow: "Διαθέσιμα ποδήλατα τώρα", emptyStations: "Άδειοι σταθμοί", dataAge: "Ηλικία δεδομένων", noValue: "δεν υπάρχει στα δεδομένα", of: "από",
     choose: "Επιλέξτε ένα σύνολο δεδομένων αριστερά.", loading: "Φόρτωση…", failed: "Η εφαρμογή δεν ανταποκρίνεται.",
     gr: "Ελλάδα · Γεωργία ακριβείας", si: "Σλοβενία · Πράσινη Συμφωνία, Murska Sobota", ro: "Ρουμανία · City Scape, Cluj-Napoca",
     ok: "εντάξει", stale: "παλιό", unavailable: "μη διαθέσιμο", not_loaded: "δεν φορτώθηκε", warning: "προσοχή", poor: "κακή", unknown: "άγνωστη",
@@ -113,9 +117,9 @@ const SUGGESTIONS = {
 };
 const LOCALES = { en: "en-GB", sl: "sl-SI", ro: "ro-RO", el: "el-GR" };
 const PILOTS = ["gr", "si", "ro"];
-const TABS = ["ask", "card", "connector"];
+const TABS = ["ask", "card", "compare", "connector"];
 
-const state = { lang: "en", tab: "ask", selected: null, list: null, card: null, log: null, listFailed: false, chat: [], asking: false };
+const state = { lang: "en", tab: "ask", selected: null, list: null, card: null, log: null, listFailed: false, chat: [], asking: false, compare: null };
 
 const t = (key) => STRINGS[state.lang][key] ?? STRINGS.en[key] ?? key;
 const byId = (id) => document.getElementById(id);
@@ -490,6 +494,101 @@ function renderAsk() {
   byId("suggestions").replaceChildren(...groups);
 }
 
+// --- Side by side -----------------------------------------------------------
+
+async function loadCompare() {
+  const fetched = async (url) => {
+    try {
+      return await getJson(url);
+    } catch {
+      return { failed: true };
+    }
+  };
+  const [air, bikes] = await Promise.all([fetched("api/compare/air"), fetched("api/compare/bikes")]);
+  state.compare = { air, bikes };
+  renderCompare();
+  loadList(false);
+}
+
+const english = (tag, attributes, text) => el(tag, { ...attributes, lang: "en-GB" }, text);
+const shown = (value, unit = "") => (value === null || value === undefined ? t("noValue") : `${number(value)} ${unit}`.trim());
+
+function sourceLines(sources) {
+  const items = sources.map((source) => {
+    const details = [];
+    if (source.status !== "ok") details.push(t(source.status));
+    if (source.agreement_id) details.push(`${t("agreement")} ${source.agreement_id}`);
+    if (source.fetched_at) details.push(`${t("fetched")} ${when(source.fetched_at)}`);
+    details.push(...source.labels);
+    return el("li", {}, `${source.dataset_id} (${details.join(", ")})`);
+  });
+  return el("div", { class: "from" }, `${t("sources")}:`, el("ul", {}, ...items));
+}
+
+function cityColumn(city, pairs) {
+  if (!city.available) return el("div", { class: "city" }, el("h4", {}, city.city), english("p", { class: "answer" }, city.note));
+  return el("div", { class: "city" }, el("h4", {}, city.city), definitions(pairs(city)));
+}
+
+function airPairs(city) {
+  const pm = city.pm10;
+  const days = (count) => `${number(count)} ${t("of")} ${number(pm.days_with_data)}`;
+  const pairs = [
+    [t("period"), english("span", {}, city.period_text)],
+    [t("mean"), shown(pm.mean, "µg/m³")],
+    [t("highest"), shown(pm.max, "µg/m³")],
+  ];
+  if ("days_over_eu_daily_limit" in pm) pairs.push([t("overEu"), days(pm.days_over_eu_daily_limit)]);
+  if ("days_over_who_24h_guideline" in pm) pairs.push([t("overWho"), days(pm.days_over_who_24h_guideline)]);
+  pairs.push(
+    [t("pattern"), english("span", {}, city.pattern)],
+    [t("peakHours"), city.peak_hours_text ?? t("noValue")],
+    [t("sensors"), number(city.sensors_reporting)],
+    [t("readings"), number(city.readings)],
+    [t("leftOut"), number(city.impossible_readings_left_out)],
+  );
+  return pairs;
+}
+
+const bikePairs = (city) => [
+  [t("stations"), shown(city.stations)],
+  [t("docks"), shown(city.docks)],
+  [t("bikesNow"), shown(city.bikes_available)],
+  [t("emptyStations"), shown(city.empty_stations_total)],
+  [t("dataAge"), city.data_age ? duration(city.data_age.seconds) : t("noValue")],
+];
+
+function comparison(heading, result, pairs) {
+  const out = [el("h3", {}, heading)];
+  if (result.failed) return [...out, el("p", { class: "answer" }, t("failed"))];
+  const facts = result.facts;
+  out.push(el("div", { class: "chips" }, ...result.labels.map(badge)));
+  if (!facts.cities) out.push(english("p", { class: "answer" }, facts.error));
+  else {
+    const notes = [facts.period_note, ...facts.cities.map((c) => c.unit_note || (c.available ? c.note : ""))];
+    const findings = [...(facts.differences ?? []), ...(facts.notes ?? [])];
+    out.push(
+      el("div", { class: "cities" }, ...facts.cities.map((city) => cityColumn(city, pairs))),
+      ...findings.map((line) => english("p", { class: "answer" }, line)),
+      ...[...new Set([...notes, ...(facts.caveats ?? [])])].filter((n) => n && !findings.includes(n))
+        .map((line) => english("p", { class: "subtitle" }, line)),
+    );
+  }
+  out.push(sourceLines(result.sources));
+  return out;
+}
+
+function renderCompare() {
+  const panel = byId("panel-compare");
+  const data = state.compare;
+  if (!data) return panel.replaceChildren(el("p", { class: "answer" }, t("loading")));
+  panel.replaceChildren(
+    ...(state.lang !== "en" ? [el("p", { class: "subtitle" }, t("inEnglish"))] : []),
+    ...comparison(t("air"), data.air, airPairs),
+    ...comparison(t("bikes"), data.bikes, bikePairs),
+  );
+}
+
 // --- Connector log ----------------------------------------------------------
 
 function renderLog() {
@@ -531,6 +630,10 @@ function showTab(tab) {
   }
   if (tab === "ask") renderAsk();
   if (tab === "card") renderCard();
+  if (tab === "compare") {
+    renderCompare();
+    loadCompare();
+  }
   if (tab === "connector") {
     renderLog();
     loadLog();
@@ -545,7 +648,7 @@ function setLanguage(lang) {
   showTab(state.tab);
 }
 
-// The address can name what to show: #card=<id>, #connector or #ask; ?lang=el.
+// The address can name what to show: #card=<id>, #ask, #compare or #connector; ?lang=el.
 function followAddress() {
   const [tab, id] = location.hash.slice(1).split("=");
   if (tab === "card" && id) {

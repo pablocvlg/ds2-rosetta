@@ -16,13 +16,13 @@ def test_files_are_served():
 
 
 def test_page_has_the_tabs_and_languages():
-    for tab in ("ask", "card", "connector"):
+    for tab in ("ask", "card", "compare", "connector"):
         assert f'id="tab-{tab}"' in PAGE and f'id="panel-{tab}"' in PAGE
     assert re.findall(r'data-lang="(\w+)"', PAGE) == ["en", "sl", "ro", "el"]
 
 
 def test_api_addresses_are_relative():
-    assert '"api/datasets' in SCRIPT and '"api/connector/log"' in SCRIPT
+    assert '"api/datasets' in SCRIPT and '"api/connector/log"' in SCRIPT and '"api/compare/air"' in SCRIPT and '"api/compare/bikes"' in SCRIPT
     assert not re.search(r"""["'`]/api""", SCRIPT)
 
 

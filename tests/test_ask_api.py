@@ -35,3 +35,21 @@ def test_ask_with_every_dataset_unavailable():
                      "Which datasets do you have?"):
         response = client.post("/api/ask", json={"question": question})
         assert response.status_code == 200 and response.json()["answer"]
+
+
+def test_side_by_side_is_labelled_and_not_counted_as_use():
+    client = TestClient(create_app(library()))
+    air, bikes = client.get("/api/compare/air").json(), client.get("/api/compare/bikes").json()
+    for result in (air, bikes):
+        assert result["status"] == "ok" and result["labels"] == ["TEST DATA"]
+        assert [c["city"] for c in result["facts"]["cities"]] == ["Murska Sobota", "Cluj-Napoca"]
+    assert client.get("/api/compare/air", params={"period": "nonsense"}).json()["status"] == "error"
+    assert client.get("/api/usage").json()["answers_logged"] == 0
+
+
+def test_side_by_side_with_data_unavailable():
+    client = TestClient(create_app(library(broken=[d.id for d in REGISTRY])))
+    for name in ("air", "bikes"):
+        result = client.get(f"/api/compare/{name}").json()
+        assert result["status"] == "unavailable"
+        assert not any(c["available"] for c in result["facts"]["cities"])

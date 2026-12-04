@@ -2,10 +2,11 @@
 
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from rosetta.agent import tools
 from rosetta.agent.chat import Agent
 from rosetta.library import Library
 
@@ -43,6 +44,15 @@ def create_app(library: Library | None = None, agent: Agent | None = None) -> Fa
     @app.get("/api/connector/log")
     def connector_log() -> dict:
         return library.connector_log()
+
+    # Looking at a view is not a question, so these are not written to the usage log.
+    @app.get("/api/compare/air")
+    def compare_air(period: str | None = Query(default=None, max_length=64)) -> dict:
+        return tools.run(library, agent.usage, "compare_air", {"period": period})
+
+    @app.get("/api/compare/bikes")
+    def compare_bikes() -> dict:
+        return tools.run(library, agent.usage, "compare_bikes", {})
 
     @app.post("/api/ask")
     def ask(body: Question) -> dict:
