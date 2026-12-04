@@ -90,3 +90,7 @@ def test_one_pilot_focus_changed_only_by_the_strip_all_pilots_and_escape():
     assert '" focused" : " dimmed"' in SCRIPT
     styles = (WEB_DIR / "styles.css").read_text(encoding="utf-8")
     assert ".photo.dimmed { filter: grayscale(1)" in styles
+
+
+def test_suggestions_follow_the_focus():
+    assert "PILOTS.filter((pilot) => !state.focus || pilot === state.focus).map" in SCRIPT

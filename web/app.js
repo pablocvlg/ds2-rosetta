@@ -341,7 +341,9 @@ function setFocus(pilot) {
 }
 
 // The views that depend on the focus.
-function followFocus() {}
+function followFocus() {
+  renderAsk();
+}
 
 // A missing photo leaves a plain coloured banner with the pilot's name, never a broken image.
 function photo(pilot) {
@@ -671,7 +673,8 @@ function renderAsk() {
   byId("chat").replaceChildren(
     ...state.chat.toReversed().map((turn) => el("li", {}, el("p", { class: "asked" }, turn.question), answerBlock(turn.result))),
   );
-  const groups = PILOTS.map((pilot) => {
+  // The focused pilot's questions, or every pilot's. Asking itself always covers all datasets.
+  const groups = PILOTS.filter((pilot) => !state.focus || pilot === state.focus).map((pilot) => {
     const buttons = SUGGESTIONS[state.lang][pilot].map((question) => {
       const button = el("button", { type: "button", class: "suggestion", disabled: state.asking }, question);
       button.addEventListener("click", () => ask(question));
