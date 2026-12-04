@@ -276,10 +276,14 @@ NO_AREA = (2025, "SYN-F30")  # this row has no area
 INCOMPLETE = (2025, "SYN-F31")  # this season's irrigation record is incomplete
 
 
+def _short_name(field_id: str) -> str:
+    return f"SYN-PL{field_id.removeprefix('SYN-F')}.1"
+
+
 def _field_row(year: int, f: dict, crop_yield: float) -> dict:
     """The keys that the yield and irrigation rows share."""
     area = None if (year, f["field_id"]) == NO_AREA else f["area"]
-    return {"fieldId": f["field_id"], "fieldUuid": f"syn-uuid-{f['field_id']}", "year": year,
+    return {"fieldId": f["field_id"], "fieldUuid": _short_name(f["field_id"]), "year": year,
             "dbProject": f["project"], "crop": GREEK_CROPS[f["crop"]], "normalizedCrop": f["crop"],
             "varieties": "SYN variety", "product": "SYN product", "areaStremma": area,
             "areaSource": "declared" if area else None, "polygonAreaStremma": round(f["area"] * 1.02, 1),
@@ -350,7 +354,7 @@ def soil_meta(rows: list[dict], total: int, offset: int, limit: int) -> dict:
     """The envelope's meta. `rows` are all of the rows, for the period."""
     names = [*SOIL_MEASURES, *METEO_MEASURES]
     sources = [
-        {"field_id": f["field_id"], "field_uuid": f"syn-uuid-{f['field_id']}",
+        {"field_id": f["field_id"], "field_uuid": _short_name(f["field_id"]),
          "agro": {"device": f"SYN-A{i}", "node": i}, "meteo": {"device": "SYN-M", "node": _meteo_node(i)},
          "availableMeasurements": names,
          "prefecture": None if i == 5 else {"slug": f["prefecture"].lower(), "name": f["prefecture"]}}

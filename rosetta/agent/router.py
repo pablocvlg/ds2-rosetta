@@ -195,7 +195,7 @@ def route(question: str, lang: str = "en") -> tuple[str | None, dict]:
         return "explain_air", {"city": where, **with_period}
     if PARKING.search(folded) or BIKE.search(folded):
         if where == "murska-sobota":
-            return "compare_bikes", {}
+            return "compare_bikes", {"city": "murska-sobota"}
         return "mobility_now", {}
     if WATER.search(folded) and not (SOIL.search(folded) and not re.search(r"\b20[0-3][0-9]\b", folded)):
         crop = next((name for name, pattern in CROPS.items() if pattern.search(folded)), None)

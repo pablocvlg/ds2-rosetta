@@ -3,7 +3,7 @@
 import functools
 import logging
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 from statistics import StatisticsError, correlation
 from zoneinfo import ZoneInfo
@@ -31,6 +31,7 @@ class Loaded:
     dataset: object  # catalog.registry.Dataset, or None for an unknown id
     entry: object  # store.Entry, or None
     table: Table | None  # None when the data is unavailable
+    names: dict = field(default_factory=dict)  # {id: shown name}, where ids are not for reading
 
     @property
     def ok(self) -> bool:

@@ -49,6 +49,17 @@ def _water(facts: dict) -> str:
 def _explain_air(facts: dict) -> str:
     if not facts["available"]:
         return facts["note"]
+    if facts.get("values_are"):
+        cause, pm10 = facts["likely_cause"], facts["pm10"]
+        return _join(
+            f"{facts['city']}, {facts['period_text']}: {facts['values_are']}. Mean PM10 {pm10['mean']} µg/m³, "
+            f"highest {pm10['max']} µg/m³.",
+            f"The EU daily limit is {facts['limits_ug_m3']['pm10_eu_daily_mean']} µg/m³; days over it: "
+            f"{pm10['days_over_eu_daily_limit']} of {pm10['days_with_data']}."
+            if "days_over_eu_daily_limit" in pm10 else "",
+            f"{cause['text']} Confidence: {cause['confidence']} (based on {cause['based_on']}).",
+            cause["caveat"], facts["unit_note"], *facts["notes"],
+        )
     worst, cause, pm10 = facts["worst_place"], facts["likely_cause"], facts["pm10"]
     place = ", ".join(p for p in (worst.get("district"), worst.get("street")) if p)
     lines = [
@@ -169,11 +180,13 @@ def _usage(facts: dict) -> str:
     used = [d for d in facts["datasets"] if d["questions"]]
     if not used:
         return "No question has used this data yet." if facts["dataset_asked"] else "No question has used any data yet."
-    lines = []
-    for item in used[:5]:
+    lines = [f"Dataset uses logged: {facts['dataset_uses_total']} (one answer counts once for each dataset it used)."]
+    for item in used[:MAX_LISTED]:
         languages = ", ".join(f"{k} {v}" for k, v in item["languages"].items())
         lines.append(f"{item['dataset_id']}: used in {item['questions']} answers, last on {item.get('last_used_text') or _when(item['last_used'])}; "
                      f"languages: {languages}; tools: {', '.join(item['tools'])}.")
+        if item.get("agreements_note"):
+            lines.append(item["agreements_note"])
         lines += [f"  Asked: {q}" for q in item["latest_questions"]]
     if not facts["questions_stored"]:
         lines.append("Question texts are not stored.")

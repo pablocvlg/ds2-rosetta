@@ -127,6 +127,11 @@ def vehicle_notes(dataset: Dataset, entry: Entry) -> list[str]:
     return out
 
 
+def suspect_sentence(name: str, count: int) -> str:
+    return (f"{name}: {count} readings repeat the same high value at the same hour on consecutive days (possibly a "
+            "running total, not confirmed); they are left out of maxima and totals.")
+
+
 def data_notes(dataset: Dataset, entry: Entry) -> list[str]:
     """Counts a reader of this dataset needs, for the roles the registry names."""
     roles, records, out = dataset.roles, entry.records, []
@@ -252,6 +257,18 @@ def build_card(dataset: Dataset, entry: Entry, now: datetime | None = None) -> d
         caveats=[*card["caveats"], *data_notes(dataset, entry)],
     )
     _shared_once(dataset, entry, table, card["fields"])
+    rare = card["quality"].get("optional_rarely_filled")
+    if rare:
+        card["caveats"] = [*card["caveats"], f"Optional, rarely filled: {', '.join(rare)}."]
+    for item in card["fields"]:
+        least = profile.field_context(dataset, item["name"]).get("suspect_repeat_from")
+        suspect = quality.suspect_repeats(table, item["name"], least) if least else set()
+        if suspect:
+            kept = [v for i, v in enumerate(table.columns[item["name"]].cells)
+                    if i not in suspect and isinstance(v, (int, float))]
+            item["max"] = profile.rounded(max(kept)) if kept else None
+            card["caveats"] = [*card["caveats"], suspect_sentence(item["name"], len(suspect))]
+            card["quality"]["overall"] = "warning" if card["quality"]["overall"] == "ok" else card["quality"]["overall"]
     if dataset.roles.get("units_to_confirm"):
         for item in card["fields"]:
             if item["type"] in ("number", "integer") and not item["unit"]:

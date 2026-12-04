@@ -83,7 +83,7 @@ def test_planted_causes():
     cluj = explain_air(library(), "cluj")["facts"]  # one value a day: no daily pattern to read
     assert cluj["likely_cause"]["category"] == "unclear" and cluj["likely_cause"]["confidence"] == "low"
     assert "does not point" in cluj["likely_cause"]["text"] and cluj["peak_hours_text"] is None
-    assert cluj["traffic"] is None and cluj["worst_place"]["district"] is None
+    assert cluj["traffic"] is None and cluj["worst_place"] is None and cluj["values_are"] == "one city-wide value per day"
     assert any(e["indicator"] == "traffic counts" and "no traffic counts" in e["finding"]
                for e in cluj["likely_cause"]["evidence"])
     assert [s["dataset_id"] for s in explain_air(library(), "cluj")["sources"]] == [CLUJ]

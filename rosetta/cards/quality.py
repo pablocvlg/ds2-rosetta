@@ -5,7 +5,7 @@ so they work on any source. The registry's fields can add min, max and expected.
 """
 
 from collections import Counter
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from statistics import median, quantiles
 
 from rosetta.catalog.registry import Dataset
@@ -20,6 +20,7 @@ OUTLIER_Z = 6.0  # robust z-score
 OUTLIER_MIN_VALUES = 12
 POOR_BAD_ROWS = 0.05  # share of rows with impossible or duplicate data
 POOR_EMPTY_MEASURE = 0.5
+RARE_SHARE = 0.2  # a field outside the core, filled in less than this, is just optional
 LISTED = 5  # entities named in a flag
 EXAMPLES = 3
 
@@ -114,6 +115,11 @@ class _Check:
         self.entity = profile.entity_keys(table)
         self.variable = table.cells(self.roles.variable)
         self.flags: list[dict] = []
+        self.rare: list[str] = []
+        # Time, entity, location and the main measures: the registry's roles and described fields.
+        roles = table.roles
+        self.core = {roles.time, roles.entity, roles.latitude, roles.longitude, roles.geometry, roles.value,
+                     roles.variable, *dataset.fields, *(v for v in dataset.roles.values() if isinstance(v, str))}
         self.bad_rows: set[int] = set()
         self.impossible_cells: set[tuple[str, int]] = set()
 
@@ -366,6 +372,10 @@ class _Check:
 
     def missing(self) -> None:
         columns = self.table.columns
+        # If every measure is that sparse, they are the data's point, not extras.
+        measures = [m for m in self.roles.measures if m in columns]
+        if all(columns[m].filled < RARE_SHARE * self.table.rows for m in measures):
+            self.core.update(measures)
         for name, context in self.dataset.fields.items():
             if not isinstance(context, dict) or not context.get("expected"):
                 continue
@@ -390,19 +400,45 @@ class _Check:
                 message = f"{name} is empty in every record."
             else:
                 message = f"{name} is empty or unreadable in {empty} of {self.table.rows} records ({share}%)."
+            if name not in self.core and column.filled < RARE_SHARE * self.table.rows and not column.unreadable:
+                self.rare.append(name)  # optional by nature: not a flag, and not in the rating
+                continue
             severity = "warning" if share >= 5 else "info"
             self.flags.append(_flag("missing", severity, name, empty, message))
 
     def overall(self) -> str:
         if not self.table.rows:
             return "poor"
-        measures = [self.table.columns[m] for m in self.roles.measures if m in self.table.columns]
+        measures = [self.table.columns[m] for m in self.roles.measures
+                    if m in self.table.columns and m not in self.rare]
         mostly_empty = bool(measures) and (
             sum(c.filled for c in measures) < len(measures) * self.table.rows * (1 - POOR_EMPTY_MEASURE)
         )
         if len(self.bad_rows) > self.table.rows * POOR_BAD_ROWS or mostly_empty:
             return "poor"
         return "warning" if self.flags else "ok"
+
+
+def suspect_repeats(table: Table, name: str, least: float) -> set[int]:
+    """Rows where an entity's same high value comes back at the same hour on consecutive days."""
+    column = table.columns.get(name)
+    if column is None or table.roles.time_type != "datetime":
+        return set()
+    times, entities = profile.times(table), profile.entity_keys(table)
+    found: dict[tuple, dict] = {}
+    for row, value in enumerate(column.cells):
+        moment = times[row]
+        if moment is None or not isinstance(value, (int, float)) or isinstance(value, bool) or value < least:
+            continue
+        utc = moment.astimezone(UTC)
+        found.setdefault((entities[row], utc.hour, value), {}).setdefault(utc.date(), []).append(row)
+    out: set[int] = set()
+    for days in found.values():
+        for day, rows in days.items():
+            following = days.get(day + timedelta(days=1))
+            if following:
+                out.update(rows, following)
+    return out
 
 
 def check(dataset: Dataset, table: Table) -> dict:
@@ -419,4 +455,4 @@ def check(dataset: Dataset, table: Table) -> dict:
         run.missing()
     order = {kind: i for i, kind in enumerate(FLAG_TYPES)}
     run.flags.sort(key=lambda f: (f["severity"] != "warning", order[f["type"]]))
-    return {"overall": run.overall(), "flags": run.flags}
+    return {"overall": run.overall(), "flags": run.flags, "optional_rarely_filled": run.rare}

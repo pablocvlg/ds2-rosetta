@@ -25,7 +25,6 @@ PLANTED = {
     # One Greek row has no area, and one season is incomplete.
     ("gr-crop-yield", "missing", "areaStremma"), ("gr-crop-yield", "missing", "areaSource"),
     ("gr-irrigation", "missing", "areaStremma"), ("gr-irrigation", "missing", "areaSource"),
-    ("gr-irrigation", "missing", "reason"),
     ("gr-air-quality-v2", "missing", "pm10"),  # some readings are -9999
     # One car park is not reporting.
     ("cluj-parking", "missing", "locuri_libere"),
@@ -262,7 +261,8 @@ def test_events_and_depths_are_not_duplicates():
 def test_one_sparse_column_does_not_make_the_data_poor():
     records = hourly(40, pm10=lambda h: 10 + h % 9, pm25=lambda h: 5 + h % 7,
                      rain=lambda h: 1 if h == 3 else None)
-    assert made(records)["quality"]["overall"] == "warning"
+    found = made(records)["quality"]  # filled once: optional, so it neither flags nor lowers the rating
+    assert found["overall"] == "ok" and found["optional_rarely_filled"] == ["rain"]
     records = hourly(40, pm10=lambda h: 10 if h < 5 else None)
     assert made(records)["quality"]["overall"] == "poor"
 

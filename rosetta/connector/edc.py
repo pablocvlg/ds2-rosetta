@@ -509,7 +509,7 @@ class Connector:
         estimated; one page more is read, and the rows are then cut by their time.
         """
         size = paging.get("size") or 1000
-        hours = dataset.window.get("hours", 48)
+        hours = dataset.window.get("hours")  # None: all of the default window
         items_field = paging.get("items_field", "data")
         provenance = Provenance(dataset.id, dataset.asset_id, None, None, datetime.now(UTC))
 
@@ -530,7 +530,7 @@ class Connector:
         total = meta.get(paging.get("total_field", "total"))
         if not isinstance(total, int):
             raise ConnectorError("the answer's meta has no total")
-        offset = parse.tail_offset(meta, total, hours, size)
+        offset = parse.tail_offset(meta, total, hours, size) if hours else 0
         limit = paging.get("max_pages", DEFAULT_MAX_PAGES)
         if total - offset > limit * size:
             offset = total - limit * size
@@ -547,7 +547,9 @@ class Connector:
             offset += len(rows)
             provenance.pages += 1
         provenance.meta = meta
-        records = parse.spread(parse.newest_hours(records, dataset.roles, hours), dataset.roles)
+        if hours:
+            records = parse.newest_hours(records, dataset.roles, hours)
+        records = parse.spread(records, dataset.roles)
         provenance.rows = len(records)
         provenance.fetched_at = datetime.now(UTC)
         return Pull(records, provenance)

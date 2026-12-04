@@ -4,11 +4,14 @@ from datetime import UTC
 
 from rosetta.agent import wording
 from rosetta.clock import local_text
+from rosetta.connector.edc import ConnectorError
 from rosetta.insights import agri, air, mobility, query
+from rosetta.insights.names import field_names, rename
 from rosetta.insights.common import Session, ToolError, tool
 
 MAX_CARD_FIELDS = 30
 MAX_CARD_FLAGS = 15
+DIRECT_NOTE = ("The data was accessed through DS2 Portal transfers; agreement ids are not exposed in this mode.")
 
 
 def _known(session: Session, dataset_id: str):
@@ -83,11 +86,21 @@ def dataset_usage(session: Session, dataset_id: str | None = None, usage=None, z
     if dataset_id and session.library.store.registry.get(dataset_id) is None:
         raise ToolError(f"Unknown dataset {dataset_id!r}.")
     summary = usage.summary(dataset_id or None)
+    # The one headline: what the per-dataset counts add up to.
+    del summary["answers_logged"]
+    settings = session.library.settings
+    connector = session.library.store.connector if settings.mode == "live" else None
     for item in summary["datasets"]:
         try:
             item["last_used_text"] = local_text(item["last_used"], zone)
         except (TypeError, ValueError):  # no time, or a damaged log line
             item["last_used_text"] = None
+        try:
+            by_hand = bool(connector and connector.direct_entry(item["dataset_id"]))
+        except ConnectorError:
+            by_hand = False
+        if by_hand and not item["agreements"]:
+            item["agreements_note"] = DIRECT_NOTE
     return {"dataset_asked": dataset_id or None, **summary}
 
 
@@ -137,7 +150,8 @@ SPECS = [
            "year": {"type": "integer", "description": "Omit for all years."}}),
     _spec("mobility_now", "Cluj-Napoca now: car parks near a point, with the nearest bike stations.",
           {"near": _text("'latitude,longitude'. Omit for the city centre.")}),
-    _spec("compare_bikes", "Bike hire in Murska Sobota and Cluj-Napoca side by side.", {}),
+    _spec("compare_bikes", "Bike hire in Murska Sobota and Cluj-Napoca side by side.",
+          {"city": _text("Only for a question about Murska Sobota alone; omit to compare.", ("murska-sobota",))}),
     _spec("dataset_usage", "For data owners: how a dataset was used by this agent.",
           {"dataset_id": _text("Omit for every dataset.")}),
 ]
@@ -167,7 +181,10 @@ def run(library, usage, name: str, arguments, zone=UTC) -> dict:
         kwargs["zone"] = zone
     try:
         result = function(library, **kwargs)
-        return {**result, "facts": wording.tidy(result["facts"])}
+        facts = wording.tidy(result["facts"])
+        if any(s["dataset_id"].startswith("gr-") and s["dataset_id"] != "gr-air-quality-v2" for s in result["sources"]):
+            facts = rename(facts, field_names(library))
+        return {**result, "facts": facts}
     except TypeError:  # a required argument is missing
         return _failed(name, "A required argument is missing.")
 

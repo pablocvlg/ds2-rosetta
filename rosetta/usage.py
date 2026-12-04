@@ -68,7 +68,8 @@ class UsageLog:
                 "questions": len(own),
                 "last_used": max((e.get("time", "") for e in own), default=None),
                 "languages": dict(Counter(e.get("lang", "") for e in own)),
-                "tools": dict(Counter(t for e in own for t in e.get("tools", []))),
+                # One count per answer, so that each breakdown adds up to "questions".
+                "tools": dict(Counter(" + ".join(sorted(set(e.get("tools") or []))) or "none" for e in own)),
                 "fields": dict(Counter(f for e in own for f in (e.get("fields") or {}).get(name, []))),
                 "agreements": sorted({a for e in own if (a := (e.get("agreements") or {}).get(name))}),
                 "latest_questions": [],
@@ -78,4 +79,4 @@ class UsageLog:
                 item["latest_questions"] = asked[-LATEST_QUESTIONS:][::-1]
             datasets.append(item)
         datasets.sort(key=lambda d: (-d["questions"], d["dataset_id"]))
-        return {"answers_logged": len(entries), "questions_stored": self.keep_questions, "datasets": datasets}
+        return {"answers_logged": len(entries), "dataset_uses_total": sum(d["questions"] for d in datasets), "questions_stored": self.keep_questions, "datasets": datasets}

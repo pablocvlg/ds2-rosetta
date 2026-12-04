@@ -61,6 +61,7 @@ TOGETHER = 0.7  # median correlation between sensors, once the daily cycle is re
 COUNT_WORDS = {"vehicles", "vehicle", "count", "counts", "volume", "traffic", "vozil", "vozila", "stevilo", "število"}
 NOT_A_COUNT = {"id", "speed", "type", "class", "lane", "direction", "percent", "occupancy"}
 LISTED = 20
+CITY_WIDE = "one city-wide value per day"
 
 
 # --- Reading the series ------------------------------------------------------
@@ -328,6 +329,8 @@ def city_facts(city: dict, pm10: Series, pm25: Series | None, points: list[Point
         "pm25": None,
         **daily_pattern(points),
     }
+    if {p.entity for p in points} == {"-1"}:
+        out["values_are"] = CITY_WIDE
     if pm25:
         days = {p.moment.date() for p in points}
         inside = [p for p in pm25.points if p.moment.date() in days]
@@ -984,7 +987,7 @@ def explain_air(session: Session, city: str, period: str | None = None) -> dict:
         notes.append("The Greek figures are for their own period, not the air now.")
     if all(sensors[e].position is None for e in by_sensor):
         notes.append("The data gives no sensor positions.")
-    return {
+    out = {
         "city": place["name"],
         "available": True,
         "period_asked": period or None,
@@ -1007,3 +1010,15 @@ def explain_air(session: Session, city: str, period: str | None = None) -> dict:
         "coverage": coverage(points, sensors, listed, _usual_step(pm10.points)),
         "notes": notes,
     }
+    if readings.dataset.roles.get("city_wide_daily") and set(by_sensor) <= {"-1"}:
+        # Not a sensor: there is no worst place, and no sensors to count.
+        out["notes"] = [n for n in out["notes"] if "sensor" not in n]
+        out.update(values_are=CITY_WIDE, worst_place=None, sensors=[], sensors_with_too_few_readings=[])
+        out["coverage"] = {k: v for k, v in out["coverage"].items() if "sensor" not in k and k != "longest_gaps"}
+        del out["pm10"]["max_sensor"]
+        out["pm10"].pop("max_sensor_name", None)
+        out["pm10"].pop("max_place", None)
+        for item in out["likely_cause"]["evidence"]:
+            if item["indicator"] == "sensors together":
+                item["finding"] = f"The data is {CITY_WIDE}, so places cannot be compared."
+    return out

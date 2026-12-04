@@ -45,7 +45,7 @@ def _context_used(result: dict, text: str) -> list[dict]:
         places = [facts.get("worst_place") or {}, *facts.get("sensors", []), facts["pm10"].get("max_place") or {}]
         district = _mentions(text, *(p.get("district") for p in places))
         street = _mentions(text, *(p.get("street") for p in places))
-        counter = (facts["worst_place"].get("nearest_traffic_counter") or {}).get("name")
+        counter = ((facts["worst_place"] or {}).get("nearest_traffic_counter") or {}).get("name")
         traffic = bool(router.TRAFFIC.search(folded)) or _mentions(text, counter)
         if not district:
             drop.add("moms-city-districts")

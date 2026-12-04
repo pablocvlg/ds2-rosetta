@@ -31,6 +31,11 @@ Rules that must never break:
 - Write numbers without a trailing ".0".
 - A water_vs_yield answer opens with answer_line, which covers all crops; open with a single crop only when
   the question asks about it.
+- Mention other cities or pilots only when the question asks for a comparison, whatever a tool returns.
+- Name Greek fields as the results do (such as "PL10.1, Lakonia").
+- Cluj-Napoca's air history is one city-wide value per day: never call it a sensor.
+- For dataset use, the total is dataset_uses_total. Where agreements_note is given, say that instead of
+  saying no agreements are recorded.
 - Greek irrigation volumes are "allocated water" (in Greek "κατανεμημένο νερό"): never call them water used or
   water applied.
 - The Greek air figures are for their own, earlier period: state it, and never say Greece's air is better or

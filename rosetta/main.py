@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 
 from rosetta.agent import tools, wording
 from rosetta.agent.chat import Agent
+from rosetta.insights.names import field_names, rename
 from rosetta.library import Library
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
@@ -51,6 +52,10 @@ def create_app(library: Library | None = None, agent: Agent | None = None) -> Fa
         if found is None:
             raise HTTPException(404, "unknown dataset")
         # The same number format as the answers; the card's own wording stays.
+        if dataset_id in ("gr-crop-yield", "gr-irrigation", "gr-soil-weather"):
+            names = field_names(library)
+            found = {**found, "quality": rename(found["quality"], names), "fields": [
+                {**f, "examples": rename(f["examples"], names)} for f in found["fields"]]}
         return {**found, "caveats": [wording.numbers(c) for c in found["caveats"]], "quality": {
             **found["quality"],
             "flags": [{**f, "message": wording.numbers(f["message"])} for f in found["quality"]["flags"]]}}

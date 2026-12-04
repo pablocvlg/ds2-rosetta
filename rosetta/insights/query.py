@@ -8,8 +8,9 @@ once, and physically impossible values are left out; both are reported.
 import operator
 from datetime import datetime
 
-from rosetta.cards import profile, quality
+from rosetta.cards import profile, quality, suspect_sentence
 from rosetta.insights import agri, geo
+from rosetta.insights.names import field_names
 from rosetta.ingest import parse
 from rosetta.insights.common import Loaded, Session, ToolError, key_text, name_field, parse_period, tool
 
@@ -79,6 +80,9 @@ def _value_for(loaded: Loaded, column: str, text):
         if number is None:
             raise ToolError(f"{column} holds numbers; {text!r} is not one.")
         return number
+    if column == loaded.table.roles.entity:  # asked by the name a Greek field is shown under
+        known = {label.lower(): key for key, label in loaded.names.items()}
+        text = known.get(str(text).strip().lower(), text)
     if kind == "boolean":
         return str(text).strip().lower() in ("true", "yes", "1")
     return key_text(text).lower()
@@ -209,6 +213,8 @@ def query_dataset(
     column, kind = _measure(loaded, measure) if measure not in (None, "") else (None, None)
     if column is None and aggregate != "count":
         raise ToolError(f"Say which field to take the {aggregate} of. The fields are: {_names(table.columns)}.")
+    if loaded.dataset.pilot == "gr":
+        loaded.names = field_names(session.library)
     conditions = _conditions(loaded, where)
     if column and column == table.roles.value and table.roles.variable and kind is None and aggregate != "count":
         kinds = {str(v) for v in table.columns[table.roles.variable].values}
@@ -263,6 +269,9 @@ def query_dataset(
         found = geo.location(loaded, row)
         return found is not None and geo.haversine_m(point, found) <= radius
 
+    least = profile.field_context(loaded.dataset, column or "").get("suspect_repeat_from")
+    suspect = quality.suspect_repeats(table, column, least) if least and aggregate in ("max", "sum") else set()
+    left_out = 0
     cells = {name: table.cells(name) for name in {c[0] for c in conditions}}
     low = high = None
     if column and table.columns[column].type in ("number", "integer"):
@@ -295,6 +304,9 @@ def query_dataset(
             continue
         seen.add(record)
         matched += 1
+        if row in suspect:
+            left_out += 1
+            continue
         if column is None:
             values = [row]
         else:
@@ -393,5 +405,6 @@ def query_dataset(
         "impossible_values_left_out": impossible,
         "note": "No records match." if not everything
         else f"Showing {top} of {total_groups} groups." if total_groups and total_groups > top else "",
-        "caveats": [str(c) for c in loaded.dataset.caveats],
+        "suspect_readings_left_out": left_out,
+        "caveats": [str(c) for c in loaded.dataset.caveats] + ([suspect_sentence(column, left_out)] if left_out else []),
     }

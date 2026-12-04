@@ -283,8 +283,22 @@ def _towns(loaded: Loaded) -> dict:
 
 
 @tool
-def compare_bikes(session: Session) -> dict:
-    """Stations, docks and available bikes in both cities. No per-resident figures."""
+def compare_bikes(session: Session, city: str | None = None) -> dict:
+    """Stations, docks and available bikes in both cities. No per-resident figures.
+
+    With `city` ("murska-sobota"), only that city: no comparison was asked for.
+    """
+    if city == "murska-sobota":
+        only = _bike_city("Murska Sobota", session.load(SI_BIKES), session)
+        lines = []
+        if only["available"]:
+            lines.append(f"Murska Sobota data: stations {only['stations']}, docks {only['docks']}.")
+            if "in_town" in only:
+                town, nearby = only["in_town"], only["nearby_towns"]
+                lines.append(f"In {town['name']}: stations {town['stations']}, docks {town['docks']}; in nearby "
+                             f"towns: stations {nearby['stations']}, docks {nearby['docks']}.")
+        return {"cities": [only], "differences": lines, "notes": [only["note"]] if only["note"] else [],
+                "caveats": [], "card_notes": []}
     a = _bike_city("Murska Sobota", session.load(SI_BIKES), session)
     b = _bike_city("Cluj-Napoca", session.load(CLUJ_BIKES), session)
     differences = []
