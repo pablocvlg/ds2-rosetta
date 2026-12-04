@@ -9,6 +9,7 @@ from rosetta.library import LIVE_BADGE, Library
 from rosetta.main import create_app
 from rosetta.store import Store
 from tests.connector_helpers import NOW, REGISTRY, Rig
+from tests.insights_helpers import library as insights_library
 
 
 def synthetic_client(**env) -> TestClient:
@@ -146,3 +147,32 @@ def test_missing_registry_still_starts(tmp_path):
     library = Library(get_settings({"ROSETTA_DATASETS_FILE": str(tmp_path / "none.yaml")}))
     client = TestClient(create_app(library))
     assert client.get("/api/datasets").json()["datasets"] == []
+
+
+def test_readyz_pulls_nothing_and_ignores_unavailable_data():
+    lib = insights_library(broken=[d.id for d in REGISTRY])
+    response = TestClient(create_app(lib)).get("/readyz")
+    assert response.status_code == 200
+    assert response.json() == {"ready": True, "mode": "synthetic", "datasets": 15}
+    assert not lib._seen
+
+
+def test_readyz_says_when_there_is_no_registry(tmp_path):
+    lib = Library(get_settings({"ROSETTA_DATASETS_FILE": str(tmp_path / "none.yaml")}))
+    client = TestClient(create_app(lib))
+    assert client.get("/readyz").status_code == 503 and client.get("/healthz").status_code == 200
+
+
+def test_refresh_pulls_again_and_one_failure_stays_alone():
+    lib = insights_library(broken=["cluj-parking"])
+    pulled = []
+    real = lib.store._load
+    lib.store._load = lambda dataset: (pulled.append(dataset.id), real(dataset))[1]
+    client = TestClient(create_app(lib))
+    client.get("/api/datasets")
+    assert len(pulled) == 15
+    body = client.post("/api/refresh").json()
+    assert len(pulled) == 30  # although nothing had expired
+    status = {d["id"]: d["status"] for d in body["datasets"]}
+    assert status.pop("cluj-parking") == "unavailable" and set(status.values()) == {"ok"}
+    assert client.get("/api/refresh").status_code != 200

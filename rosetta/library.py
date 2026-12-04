@@ -84,6 +84,34 @@ class Library:
         self._tables[dataset_id] = (entry, table)
         return entry, table
 
+    def refresh(self) -> dict:
+        """Pulls every dataset again now, whatever its time to live."""
+        store = self.store
+
+        def pull(dataset: Dataset) -> None:
+            with self._lock(dataset.id):
+                self._seen[dataset.id] = store.refresh(dataset.id)
+
+        registry = list(store.registry)
+        if registry:
+            with ThreadPoolExecutor(max_workers=WORKERS) as pool:
+                list(pool.map(pull, registry))
+        return self.datasets(load=False)
+
+    def readiness(self) -> dict:
+        """Whether the app can take questions. Pulls nothing and calls no one.
+
+        Unavailable datasets and a missing LLM key do not make it unready.
+        """
+        try:
+            count, mode = len(list(self.store.registry)), self.settings.mode
+        except Exception as error:  # a bad setting
+            log.warning("not ready (%s)", type(error).__name__)
+            return {"ready": False, "reason": "the settings cannot be read"}
+        if not count:
+            return {"ready": False, "reason": "the dataset registry is empty or cannot be read"}
+        return {"ready": True, "mode": mode, "datasets": count}
+
     def datasets(self, load: bool = True) -> dict:
         """Every dataset with its status. Without `load`, nothing is pulled."""
         registry = list(self.store.registry)

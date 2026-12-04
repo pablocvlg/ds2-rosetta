@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -29,6 +29,17 @@ def create_app(library: Library | None = None, agent: Agent | None = None) -> Fa
     def healthz() -> dict[str, str]:
         """Liveness only: never touches the data, the Connector or the LLM."""
         return {"status": "ok"}
+
+    @app.get("/readyz")
+    def readyz(response: Response) -> dict:
+        state = library.readiness()
+        if not state["ready"]:
+            response.status_code = 503
+        return state
+
+    @app.post("/api/refresh")
+    def refresh() -> dict:
+        return library.refresh()
 
     @app.get("/api/datasets")
     def datasets(load: bool = True) -> dict:
