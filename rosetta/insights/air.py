@@ -6,13 +6,14 @@ values, and a likely cause is only ever "most consistent with".
 
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import UTC, date, datetime, timedelta
 from statistics import median
 
 from rosetta.cards import profile, quality
+from rosetta.insights import geo
 from rosetta.insights.common import (
-    NUMBERS, Loaded, Period, Session, configured, day_text, joined, mean, parse_period, r1, range_text, tool,
-    tokens,
+    NUMBERS, Loaded, Period, Session, ToolError, cell, configured, day_text, find, joined, key_text, link_key, mean,
+    name_field, parse_period, r1, range_text, spearman, strength, tool, tokens,
 )
 
 CITIES = {
@@ -45,6 +46,16 @@ EVENING_HOURS = (19, 20, 21, 22)
 HOURS_NEEDED = 12  # distinct hours of the day before a daily pattern is judged
 COMPLETE_DAY = 0.75  # share of a typical day's hours that makes a day count
 CLEAR_PEAK = 0.15  # the daily swing, as a share of the mean, that counts as a peak
+
+CAUSE_DAYS = 28  # a shorter period borrows this many days to judge a likely cause
+SHORT_PERIOD_DAYS = 7
+COLD_DAYS_NEEDED = 9
+COLD_SPREAD = 2.0  # degrees between the coldest and the warmest third of days
+MATCHED_HOURS_NEEDED = 48
+TOGETHER = 0.7  # median correlation between sensors, once the daily cycle is removed
+COUNT_WORDS = {"vehicles", "vehicle", "count", "counts", "volume", "traffic", "vozil", "vozila", "stevilo", "število"}
+NOT_A_COUNT = {"id", "speed", "type", "class", "lane", "direction", "percent", "occupancy"}
+LISTED = 20
 
 
 # --- Reading the series ------------------------------------------------------
@@ -342,4 +353,432 @@ def compare_air(session: Session, period: str | None = None) -> dict:
         "cities": results,
         "differences": differences,
         "caveats": ["Each city's figures average its own sensors, placed differently, not the whole city."],
+    }
+
+
+# --- Places ------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Sensor:
+    name: str
+    position: tuple[float, float] | None
+
+
+def sensor_places(metadata: Loaded | None, readings: Loaded, points: list[Point]) -> tuple[dict, set]:
+    """({entity: Sensor}, the entities the sensor list names), joined to the readings."""
+    entities = {p.entity for p in points}
+    found: dict[str, Sensor] = {}
+    if metadata is not None and metadata.ok:
+        entity, name = metadata.table.roles.entity, name_field(metadata)
+        for row in range(metadata.table.rows):
+            key = key_text(cell(metadata, entity, row))
+            if key:
+                label = key_text(cell(metadata, name, row)) or key
+                found[link_key(key, entities)] = Sensor(label, geo.location(metadata, row))
+    listed = set(found)
+    # Where there is no list, or it gives no position, the readings may.
+    label = name_field(readings)
+    first_row = {}
+    for p in points:
+        first_row.setdefault(p.entity, p.row)
+    for entity, row in first_row.items():
+        known = found.get(entity)
+        if known is None:
+            found[entity] = Sensor(key_text(cell(readings, label, row)) or entity or "the sensor",
+                                   geo.location(readings, row))
+        elif known.position is None:
+            found[entity] = Sensor(known.name, geo.location(readings, row))
+    return found, listed
+
+
+def shapes(loaded: Loaded | None) -> list[tuple[str, dict]]:
+    """(name, geometry) of each district or street."""
+    if loaded is None or not loaded.ok or not loaded.table.roles.geometry:
+        return []
+    name = name_field(loaded)
+    out = []
+    for row in range(loaded.table.rows):
+        geometry, label = cell(loaded, loaded.table.roles.geometry, row), key_text(cell(loaded, name, row))
+        if isinstance(geometry, dict) and label:
+            out.append((label, geometry))
+    return out
+
+
+def where(position, districts: list, streets: list) -> dict:
+    out = {"district": None, "street": None, "street_distance_m": None}
+    if position is None:
+        return out
+    out["district"] = next((name for name, shape in districts if geo.contains(shape, position)), None)
+    near = [(d, name) for name, shape in streets if (d := geo.line_distance_m(position, shape)) is not None]
+    if near:
+        distance, out["street"] = min(near)
+        out["street_distance_m"] = round(distance)
+    return out
+
+
+# --- Traffic counts ----------------------------------------------------------
+
+
+def hourly_traffic(counts: Loaded) -> dict[datetime, float]:
+    """{UTC hour: vehicles per counter in that hour}."""
+    if not counts.ok or counts.table.roles.time_type != "datetime":
+        return {}
+    column = find(counts, "count", lambda w, j: bool(w & COUNT_WORDS) and not w & NOT_A_COUNT)
+    if column is None:
+        return {}
+    table = counts.table
+    times, counters, cells = profile.times(table), profile.entity_keys(table), table.cells(column)
+    totals, seen = defaultdict(float), set()
+    for row in range(table.rows):
+        value, moment = cells[row], times[row]
+        if moment is None or not isinstance(value, (int, float)) or value < 0:
+            continue
+        record = repr(sorted(table.records[row].items()))
+        if record in seen:  # a repeated row
+            continue
+        seen.add(record)
+        totals[counters[row], moment.replace(minute=0, second=0, microsecond=0)] += value
+    by_hour = defaultdict(list)
+    for (_, hour), total in totals.items():
+        by_hour[hour].append(total)
+    return {hour: mean(values) for hour, values in by_hour.items()}
+
+
+def _hourly_mean(points: list[Point]) -> dict[datetime, float]:
+    values = defaultdict(list)
+    for p in points:
+        values[p.moment.astimezone(UTC).replace(minute=0, second=0, microsecond=0)].append(p.value)
+    return {hour: mean(v) for hour, v in values.items()}
+
+
+def traffic_link(counts: Loaded, points: list[Point]) -> dict:
+    """Do the particle readings rise and fall with the traffic counts, hour by hour?"""
+    traffic = hourly_traffic(counts)
+    out = {"available": False, "correlation": None, "strength": None, "matched_hours": 0,
+           "traffic_peak_hours_text": None, "supports_traffic": None}
+    if not traffic:
+        return {**out, "finding": "The traffic counts are not available or have no recognisable count field."}
+    air = _hourly_mean(points)
+    hours = sorted(set(air) & set(traffic))
+    out["matched_hours"] = len(hours)
+    if len(hours) < MATCHED_HOURS_NEEDED:
+        return {**out, "finding": f"Only {len(hours)} hours have both air and traffic data, too few to compare."}
+    r = spearman([traffic[h] for h in hours], [air[h] for h in hours])
+    if r is None:
+        return {**out, "finding": "The traffic counts or the air readings do not change enough to compare."}
+    zone = points[0].moment.tzinfo
+    by_hour = defaultdict(list)
+    for hour in hours:
+        by_hour[hour.astimezone(zone).hour].append(traffic[hour])
+    hourly = {h: mean(v) for h, v in by_hour.items()}
+    low, high = min(hourly.values()), max(hourly.values())
+    busiest = sorted(h for h, v in hourly.items() if high > low and v >= low + 0.75 * (high - low))
+    size = strength(r)
+    if size == "none":
+        finding = f"PM10 does not rise and fall with the traffic counts (no clear link over {len(hours)} hours)."
+    elif r < 0:
+        finding = f"PM10 tends to be lower in hours with more traffic ({size} link over {len(hours)} hours)."
+    elif size == "weak":
+        finding = f"PM10 follows the traffic counts only weakly ({len(hours)} hours)."
+    else:
+        finding = f"PM10 tends to be higher in hours with more traffic ({size} link over {len(hours)} hours)."
+    supports = True if r >= 0.4 else False if r < 0.2 else None
+    return {**out, "available": True, "correlation": round(r, 2), "strength": size,
+            "traffic_peak_hours_text": hour_text(busiest) or None, "supports_traffic": supports, "finding": finding}
+
+
+# --- Likely cause ------------------------------------------------------------
+
+
+def _evidence(indicator: str, finding: str, supports: str | None = None, against: str | None = None) -> dict:
+    return {"indicator": indicator, "finding": finding, "supports": supports, "against": against}
+
+
+def _cold_days(points: list[Point], temperature: Series | None) -> dict:
+    name = "colder days"
+    if temperature is None:
+        return _evidence(name, "There are no temperature readings to compare cold and warm days.")
+    air = daily_means(points)
+    degrees = daily_means(temperature.points)
+    days = sorted(set(air) & set(degrees), key=lambda d: degrees[d])
+    if len(days) < COLD_DAYS_NEEDED:
+        return _evidence(name, "Too few days have both temperature and PM10 to compare cold and warm days.")
+    third = len(days) // 3
+    cold, warm = days[:third], days[-third:]
+    if mean(degrees[d] for d in warm) - mean(degrees[d] for d in cold) < COLD_SPREAD:
+        return _evidence(name, "The temperature differs too little between days to compare cold and warm ones.")
+    low, high = r1(mean(air[d] for d in cold)), r1(mean(air[d] for d in warm))
+    text = f"PM10 averaged {low} on the coldest third of days and {high} on the warmest third."
+    if low > high * 1.15:
+        return _evidence(name, text, supports="heating")
+    return _evidence(name, text, against="heating")
+
+
+def _weekends(points: list[Point], temperature: Series | None) -> dict:
+    name = "weekends"
+    daily = daily_means(points)
+    week = [v for d, v in daily.items() if d.weekday() < 5]
+    end = [v for d, v in daily.items() if d.weekday() >= 5]
+    if len(week) < 3 or len(end) < 2:
+        return _evidence(name, "Too few weekdays and weekend days to compare.")
+    weekday, weekend = mean(week), mean(end)
+    text = f"PM10 averaged {r1(weekend)} at weekends and {r1(weekday)} on weekdays."
+    if temperature is not None:
+        degrees = daily_means(temperature.points)
+        a = [v for d, v in degrees.items() if d in daily and d.weekday() < 5]
+        b = [v for d, v in degrees.items() if d in daily and d.weekday() >= 5]
+        if a and b and abs(mean(a) - mean(b)) >= 3:
+            return _evidence(name, text + " The weather also differed, so this does not tell much.")
+    if weekend < weekday * 0.85:
+        return _evidence(name, text, supports="traffic")
+    return _evidence(name, text, against="traffic")
+
+
+def sensors_together(points: list[Point]) -> float | None:
+    """The median correlation between sensors once each one's usual daily cycle is removed."""
+    cycle = defaultdict(list)
+    for p in points:
+        cycle[p.entity, p.moment.hour].append(p.value)
+    usual = {key: mean(values) for key, values in cycle.items()}
+    rest: dict[str, dict] = defaultdict(dict)
+    for p in points:
+        rest[p.entity][p.moment.astimezone(UTC)] = p.value - usual[p.entity, p.moment.hour]
+    names = sorted(rest)[:LISTED]
+    found = []
+    for i, a in enumerate(names):
+        for b in names[i + 1:]:
+            shared = sorted(set(rest[a]) & set(rest[b]))
+            if len(shared) >= 24:
+                r = spearman([rest[a][t] for t in shared], [rest[b][t] for t in shared])
+                if r is not None:
+                    found.append(r)
+    return median(found) if found else None
+
+
+def likely_cause(points: list[Point], temperature: Series | None, link: dict | None) -> dict:
+    """PLAN section 10. Only ever "most consistent with"; confidence is low or medium."""
+    pattern = daily_pattern(points)
+    evening, rush = pattern["evening_mean"], pattern["rush_hour_mean"]
+    times_text = (f"PM10 averaged {rush} at rush hours ({pattern['rush_hours_text']}) and {evening} in the "
+                  f"evening ({pattern['evening_hours_text']}).")
+    favours = {"evening peak": "heating", "rush-hour peaks": "traffic"}.get(pattern["pattern"])
+    evidence = [
+        _evidence("time of day", times_text if rush is not None and evening is not None
+                  else "The readings do not cover enough hours of the day.", supports=favours),
+        _cold_days(points, temperature),
+        _weekends(points, temperature),
+    ]
+    if link is None:
+        evidence.append(_evidence("traffic counts", "There are no traffic counts for this city."))
+    else:
+        verdict = link["supports_traffic"]
+        evidence.append(_evidence("traffic counts", link["finding"], supports="traffic" if verdict else None,
+                                  against="traffic" if verdict is False else None))
+    together = sensors_together(points)
+    if together is None:
+        evidence.append(_evidence("sensors together", "There are too few sensors to compare with each other."))
+    elif together >= TOGETHER:
+        evidence.append(_evidence("sensors together", "The sensors rise and fall together beyond their usual daily "
+                                  "cycle.", supports="regional"))
+    else:
+        evidence.append(_evidence("sensors together", "Beyond their usual daily cycle, the sensors do not clearly "
+                                  "rise and fall together."))
+
+    supports = {c: [e["indicator"] for e in evidence if e["supports"] == c] for c in ("heating", "traffic", "regional")}
+    against = {c: [e["indicator"] for e in evidence if e["against"] == c] for c in ("heating", "traffic", "regional")}
+    counts_follow = bool(link and link["supports_traffic"])
+    counts_differ = bool(link and link["supports_traffic"] is False)
+    if favours == "heating":
+        category = "heating"
+        medium = "colder days" in supports["heating"] and not counts_follow
+    elif favours == "traffic" and not counts_differ:
+        category = "traffic"
+        medium = len(supports["traffic"]) >= 2 and not against["traffic"]
+    elif supports["regional"]:
+        category, medium = "regional", False
+    else:
+        category, medium = "unclear", False
+
+    text = {
+        "heating": "Most consistent with home heating: PM10 is higher in the evening than at rush hours"
+                   + (", and higher on colder days." if "colder days" in supports["heating"] else "."),
+        "traffic": "Most consistent with road traffic: PM10 peaks at rush hours"
+                   + (" and is lower at weekends." if "weekends" in supports["traffic"] else "."),
+        "regional": "Most consistent with a wider source or the weather: the sensors rise and fall together.",
+        "unclear": "The data does not point to one likely cause.",
+    }[category]
+    return {
+        "category": category,
+        "text": text,
+        "confidence": "medium" if medium else "low",
+        "evidence": evidence,
+        "caveat": "This reads patterns in the readings; it does not prove what caused them.",
+    }
+
+
+# --- explain_air -------------------------------------------------------------
+
+
+def _city(name: str) -> dict:
+    text = " ".join(str(name or "").lower().replace("_", "-").split()).replace(" ", "-")
+    if text in ("murska-sobota", "murska", "sobota", "ms", "si", "moms"):
+        return CITIES["murska-sobota"]
+    if text in ("cluj", "cluj-napoca", "ro"):
+        return CITIES["cluj"]
+    raise ToolError(f"Unknown city {name!r}. Air data covers Murska Sobota and Cluj-Napoca.")
+
+
+def _usual_step(points: list[Point]) -> float | None:
+    times = defaultdict(set)
+    for p in points:
+        times[p.entity].add(p.moment.astimezone(UTC))
+    steps = []
+    for own in times.values():
+        ordered = sorted(own)
+        steps += [(b - a).total_seconds() for a, b in zip(ordered, ordered[1:])]
+    return median(steps) if steps else None
+
+
+def coverage(points: list[Point], sensors: dict, listed: set, step: float | None) -> dict:
+    reporting = {p.entity for p in points}
+    everyone = reporting | listed
+    first = min(p.moment.astimezone(UTC) for p in points)
+    last = max(p.moment.astimezone(UTC) for p in points)
+    gaps, share = [], None
+    if step:
+        expected = len(everyone) * (int((last - first).total_seconds() // step) + 1)
+        share = min(100, round(100 * len(points) / expected))
+        seen = defaultdict(list)
+        for p in points:
+            seen[p.entity].append(p.moment.astimezone(UTC))
+        zone = points[0].moment.tzinfo
+        for entity, moments in seen.items():
+            moments.sort()
+            edges = [first - timedelta(seconds=step)] + moments + [last + timedelta(seconds=step)]
+            for a, b in zip(edges, edges[1:]):
+                seconds = (b - a).total_seconds()
+                if seconds > quality.GAP_FACTOR * step:
+                    gaps.append((seconds - step, sensors[entity].name, a + timedelta(seconds=step), b, zone))
+    gaps.sort(key=lambda g: -g[0])
+    return {
+        "sensors_listed": len(listed) or None,
+        "sensors_reporting": len(reporting),
+        "silent_sensors": sorted(sensors[e].name for e in listed - reporting)[:LISTED],
+        "share_of_expected_readings_percent": share,
+        "longest_gaps": [
+            {"sensor": name, "length": profile.duration_text(seconds),
+             "from": profile.time_text(a.astimezone(zone)), "to": profile.time_text(b.astimezone(zone))}
+            for seconds, name, a, b, zone in gaps[:3]
+        ],
+    }
+
+
+@tool
+def explain_air(session: Session, city: str, period: str | None = None) -> dict:
+    """Where the air was worst, when it peaks, and what that is most consistent with."""
+    place = _city(city)
+    readings = session.load(place["readings"])
+    pm10 = series(readings, "pm10")
+    if pm10 is None:
+        note = f"No PM10 readings were found for {place['name']}." if readings.ok else \
+            f"The data of {place['name']} is not available."
+        return {"city": place["name"], "available": False, "note": note}
+    window = parse_period(period, session.now, readings.table.zone)
+    points = [p for p in pm10.points if window.holds(p.moment)]
+    if not points:
+        first, last = pm10.points[0].moment, pm10.points[-1].moment
+        return {"city": place["name"], "available": False, "period_asked": period,
+                "note": f"No PM10 readings in the period asked for. The data runs from {range_text(first, last)}."}
+
+    extra = {key: session.load(place[key]) for key in ("sensors", "districts", "streets", "counts", "counters")
+             if key in place}
+    sensors, listed = sensor_places(extra.get("sensors"), readings, pm10.points)
+    districts, streets = shapes(extra.get("districts")), shapes(extra.get("streets"))
+
+    limits = limits_for(readings)
+    comparable, unit_note = unit_status(pm10)
+    daily_limits = _daily_limits(limits, "pm10") if comparable else {}
+    by_sensor = defaultdict(list)
+    for p in points:
+        by_sensor[p.entity].append(p)
+    table = []
+    for entity, own in by_sensor.items():
+        summary = particle_summary(own, daily_limits)
+        del summary["max_sensor"]
+        sensor = sensors[entity]
+        table.append({"sensor": entity, "name": sensor.name, "readings": len(own), **summary,
+                      **where(sensor.position, districts, streets)})
+    table.sort(key=lambda s: (-s["mean"], s["name"]))
+    worst = table[0]
+
+    overall = particle_summary(points, daily_limits)
+    if overall["max_sensor"] is not None:
+        top = sensors[overall["max_sensor"]]
+        overall["max_sensor_name"] = top.name
+        overall["max_place"] = where(top.position, districts, streets)
+    if "days_over_eu_daily_limit" in overall:
+        per_sensor = [daily_means(own) for own in by_sensor.values()]
+        limit = daily_limits["days_over_eu_daily_limit"]
+        overall["days_any_sensor_over_eu_daily_limit"] = len(
+            {day for own in per_sensor for day, value in own.items() if value > limit})
+
+    # The likely cause needs weeks: a short period borrows the weeks up to its end.
+    days = {p.moment.date() for p in points}
+    basis = points
+    if len(days) < SHORT_PERIOD_DAYS:
+        since = max(days) - timedelta(days=CAUSE_DAYS - 1)
+        basis = [p for p in pm10.points if since <= p.moment.date() <= max(days)]
+    basis_days = {p.moment.date() for p in basis}
+    temperature = series(readings, "temperature")
+    if temperature:
+        temperature.points = [p for p in temperature.points if p.moment.date() in basis_days]
+        temperature = temperature if temperature.points else None
+    link = traffic_link(extra["counts"], basis) if "counts" in extra else None
+    cause = likely_cause(basis, temperature, link)
+    cause["based_on"] = range_text(min(basis_days), max(basis_days))
+
+    counter = None
+    counters = extra.get("counters")
+    position = sensors[worst["sensor"]].position
+    if counters is not None and counters.ok and position:
+        label, entity = name_field(counters), counters.table.roles.entity
+        near = [
+            (geo.haversine_m(position, found), key_text(cell(counters, label, row)) or key_text(cell(counters, entity, row)))
+            for row in range(counters.table.rows) if (found := geo.location(counters, row))
+        ]
+        if near:
+            distance, name = min(near)
+            counter = {"name": name, "distance_m": round(distance)}
+
+    pm25 = series(readings, "pm25")
+    pm25_points = [p for p in pm25.points if p.moment.date() in days] if pm25 else []
+    pattern = daily_pattern(basis)
+    notes = []
+    if "districts" in place and not districts:
+        notes.append("The districts are not available, so sensors are not placed in one.")
+    if "streets" in place and not streets:
+        notes.append("The streets are not available, so no nearest street is given.")
+    if all(sensors[e].position is None for e in by_sensor):
+        notes.append("The data gives no sensor positions.")
+    return {
+        "city": place["name"],
+        "available": True,
+        "period_asked": period or None,
+        "period_text": range_text(points[0].moment, points[-1].moment),
+        "limits_ug_m3": limits,
+        "unit_note": unit_note,
+        "pm10": overall,
+        "pm25": particle_summary(pm25_points, _daily_limits(limits, "pm25") if unit_status(pm25)[0] else {})
+        if pm25_points else None,
+        "worst_place": {**{k: worst[k] for k in ("name", "mean", "max", "district", "street", "street_distance_m")},
+                        "nearest_traffic_counter": counter},
+        "sensors": table[:LISTED],
+        "peak_hours": pattern["peak_hours"],
+        "peak_hours_text": pattern["peak_hours_text"],
+        "pattern": pattern["pattern"],
+        "likely_cause": cause,
+        "traffic": link,
+        "coverage": coverage(points, sensors, listed, _usual_step(pm10.points)),
+        "notes": notes,
     }
