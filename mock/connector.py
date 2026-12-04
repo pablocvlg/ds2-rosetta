@@ -288,6 +288,20 @@ def create_app(
             body = json.dumps(document, ensure_ascii=False).encode()
         return Response(body, headers={"content-type": content_type, TEST_DATA_HEADER: "true"})
 
+    def tail_pages(dataset: Dataset, request: Request) -> Response:
+        """offset and limit only: anything else is refused, as the real endpoint does."""
+        query = request.query_params
+        if set(query) - {"offset", "limit"}:
+            raise HTTPException(400, "unknown query parameter")
+        try:
+            offset, limit = max(0, int(query.get("offset", 0))), min(1000, max(1, int(query.get("limit", 1000))))
+        except ValueError:
+            raise HTTPException(400, "bad offset or limit") from None
+        rows = all_rows(dataset.id)
+        body = {"data": rows[offset:offset + limit], "meta": datasets.soil_meta(rows, len(rows), offset, limit)}
+        return Response(json.dumps(body, ensure_ascii=False),
+                        headers={"content-type": "application/json", TEST_DATA_HEADER: "true"})
+
     @app.get("/public")
     @app.get("/public/{rest:path}")
     def data_plane(request: Request, rest: str = ""):
@@ -306,6 +320,8 @@ def create_app(
             return looked_up(dataset, request)
         if dataset.paging and dataset.paging["style"] == "probe":
             return numbered_pages(dataset, request)
+        if dataset.paging and dataset.paging["style"] == "tail":
+            return tail_pages(dataset, request)
         if dataset.paging and dataset.paging["style"] == "page-total":
             return enveloped(dataset, dataset.paging, dataset.filters, request)
         rows = filtered(dataset, all_rows(dataset_id), request.query_params)
@@ -326,6 +342,8 @@ def create_app(
             raise HTTPException(500, "dataset broken")
         if dataset.lookup:
             return looked_up(dataset, request)
+        if dataset.direct_paging and dataset.direct_paging["style"] == "tail":
+            return tail_pages(dataset, request)
         if dataset.direct_paging is None:  # a plain list: query parameters are ignored
             body, content_type = datasets.render(dataset.id, all_rows(dataset.id))
             return Response(body, headers={"content-type": content_type, TEST_DATA_HEADER: "true"})

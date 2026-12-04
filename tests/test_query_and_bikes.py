@@ -76,12 +76,13 @@ def test_compare_bikes_with_availability_in_both_and_with_a_city_missing():
 
 
 def test_mean_by_group_over_a_period():
-    rows = [r for r in datasets.rows(SOIL, NOW)
-            if r["measurement_type"] == "soil_moisture" and r["timestamp"].startswith("2026-12-02T")]
-    facts = facts_of(SOIL, "soil_moisture", "mean", group_by="field_id", period="2026-12-01..2026-12-03",
-                     where={"field": "field_id", "op": "=", "value": rows[0]["field_id"].lower()})
-    assert [r["group"] for r in facts["rows"]] == [rows[0]["field_id"]]
-    assert facts["measure"] == "soil_moisture" and facts["values_used"] == 72 and facts["unit"] == "not stated"
+    rows = [r for r in datasets.rows(SOIL, NOW) if r["timestamp"].startswith("2026-12-03T")]
+    field = rows[0]["field_id"]
+    facts = facts_of(SOIL, "soil_moisture", "mean", group_by="field_id", period="2026-12-03",
+                     where={"field": "field_id", "op": "=", "value": field.lower()})
+    assert [r["group"] for r in facts["rows"]] == [field]
+    own = [r for r in rows if r["field_id"] == field]
+    assert facts["values_used"] == len(own) and facts["unit"] == "TO CONFIRM"
     assert facts["rows"][0]["value"] == facts["total"]["value"]
 
 
@@ -143,8 +144,8 @@ def test_unknown_things_are_rejected_with_the_real_names():
     assert "Unknown aggregate" in error_of(PARKING, "locuri_libere", "median")
     assert "Say which field" in error_of(PARKING)
     assert "Unknown dataset" in error_of("nope", "x")
-    assert "soil_moisture" in error_of(SOIL, "value", "mean")  # mixed measurements
-    assert "measurement types" in error_of(SOIL, "wind", "mean")
+    assert "soil_moisture" in error_of(SOIL, "value", "mean")  # no such field: the real ones are named
+    assert "WINDSPEEDKMH" in error_of(SOIL, "wind", "mean")
     assert "no time field" in error_of("moms-streets", aggregate="count", period="today")
     assert "whole number" in error_of(PARKING, "locuri_libere", top_n="all")
 

@@ -107,7 +107,7 @@ def _compare_bikes(facts: dict) -> str:
 def _query(facts: dict) -> str:
     if not facts["available"] or facts["total"] is None:
         return facts["note"]
-    unit = "" if facts["unit"] == "not stated" or facts["aggregate"] == "count" else facts["unit"]
+    unit = "" if facts["unit"] in ("not stated", "TO CONFIRM") or facts["aggregate"] == "count" else facts["unit"]
     conversion = facts["conversion"]
 
     def figure(item: dict) -> str:

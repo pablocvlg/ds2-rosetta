@@ -7,9 +7,10 @@ Timestamps become time-zone-aware datetimes in the dataset's zone, so that
 import csv
 import io
 import json
+import math
 import re
 from collections import deque
-from datetime import datetime
+from datetime import datetime, timedelta
 from email.message import Message
 from zoneinfo import ZoneInfo
 
@@ -209,6 +210,50 @@ def time_fields(roles: dict) -> tuple[str, ...]:
     if isinstance(value, str):
         return (value,)
     return tuple(value or ())
+
+
+def tail_offset(meta: dict, total: int, hours: int, margin: int) -> int:
+    """Where the newest `hours` start, from meta's period; `margin` rows more, to be safe."""
+    start, end = (parse_time(str(meta.get(k)), ZoneInfo("UTC")) for k in ("start", "end"))
+    if start is None or end is None or end <= start:
+        return 0
+    covered = (end - start).total_seconds() / 3600
+    wanted = math.ceil(total * min(1, hours / covered))
+    return max(0, total - wanted - margin)
+
+
+def newest_hours(records: list[dict], roles: dict, hours: int) -> list[dict]:
+    name = roles.get("time")
+    times = [r[name] for r in records if isinstance(r.get(name), datetime)]
+    if not times:
+        return records
+    since = max(times) - timedelta(hours=hours)
+    return [r for r in records if isinstance(r.get(name), datetime) and r[name] > since]
+
+
+def spread(records: list[dict], roles: dict) -> list[dict]:
+    """roles.spread names an object of measurements: each becomes a field of its own."""
+    name = roles.get("spread")
+    if not name:
+        return records
+    return [{**{k: v for k, v in r.items() if k != name}, **(r.get(name) or {})} for r in records]
+
+
+def meteo_sources(meta: dict | None) -> dict[str, str]:
+    """{field id: its meteo device and node}, from the source catalogue in meta."""
+    out = {}
+    entries = (meta or {}).get("sources")
+    for entry in entries.values() if isinstance(entries, dict) else entries or []:
+        if not isinstance(entry, dict):
+            continue
+        found = []
+        for key, value in entry.items():
+            if "meteo" in key.lower() and value is not None:
+                items = sorted(value.items()) if isinstance(value, dict) else [(key.lower(), value)]
+                found += [f"{k}={v}" for k, v in items]
+        if found and entry.get("field_id") is not None:
+            out[str(entry["field_id"])] = ";".join(sorted(found))
+    return out
 
 
 def drop_sentinels(records: list[dict], roles: dict) -> tuple[list[dict], dict | None]:

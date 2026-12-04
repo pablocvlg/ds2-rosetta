@@ -21,6 +21,10 @@ WIRED = list(REGISTRY)
 def served(dataset_id: str) -> list[dict]:
     """The rows a pull should bring: the whole mock dataset, or its recent window."""
     rows = datasets.rows(dataset_id, NOW)
+    if dataset_id == "gr-soil-weather":  # the newest hours only
+        newest = datetime.fromisoformat(rows[-1]["timestamp"].replace("Z", "+00:00"))
+        since = newest - timedelta(hours=REGISTRY.get(dataset_id).window["hours"])
+        return [r for r in rows if datetime.fromisoformat(r["timestamp"].replace("Z", "+00:00")) > since]
     days = REGISTRY.get(dataset_id).window.get("days")
     if REGISTRY.get(dataset_id).roles.get("missing_value") is not None:  # the newest days it holds
         last = max(r["date-time"][:10] for r in rows)

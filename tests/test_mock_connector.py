@@ -156,15 +156,12 @@ def test_offset_style_with_the_source_summary(flow):
         assert part["data"] == first["data"][100:150]
 
 
-def test_next_link_style(flow):
+def test_soil_envelope_takes_offset_and_limit_only(flow):
     url, token = flow.edr("gr-soil-weather")
-    seen = pages = 0
-    while url:
-        document = flow.data(url, token).json()
-        seen += len(document["results"])
-        url, pages = document["next"], pages + 1
-    assert pages > 1
-    assert seen == len(datasets.rows("gr-soil-weather", NOW))
+    total = len(datasets.rows("gr-soil-weather", NOW))
+    first = flow.data(url, token).json()
+    assert first["meta"]["total"] == total and first["meta"]["nextOffset"] == 1000 == len(first["data"])
+    assert flow.data(url, token, page=1).status_code == 400
 
 
 def test_filters(flow):
@@ -177,16 +174,6 @@ def test_filters(flow):
     ).json()["data"]
     assert rows
     assert {(r["year"], r["dbProject"]) for r in rows} == {(2024, "SYN-PRJ-1")}
-
-    soil = REGISTRY.get("gr-soil-weather")
-    endpoint, token = flow.edr(soil.id)
-    rows = flow.data(
-        endpoint, token,
-        **{soil.filters["measurement_type"]: "soil_moisture", soil.filters["start_date"]: "2026-12-01",
-           soil.filters["end_date"]: "2026-12-01"},
-    ).json()["results"]
-    assert len(rows) == 24 * 6
-    assert {r["timestamp"][:10] for r in rows} == {"2026-12-01"}
 
 
 def test_api_key():

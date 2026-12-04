@@ -36,14 +36,14 @@ def with_paging(dataset_id, **changes):
     return dataclasses.replace(dataset, paging={**dataset.paging, **changes})
 
 
-@pytest.mark.parametrize("dataset_id", ["gr-crop-yield", "gr-irrigation", "gr-soil-weather"])
+@pytest.mark.parametrize("dataset_id", ["gr-crop-yield", "gr-irrigation"])
 def test_paging_collects_every_page(dataset_id):
     pull = Rig().connector.pull(with_paging(dataset_id))
     assert pull.provenance.pages > 1 and not pull.provenance.truncated
     assert len(pull.records) == len(datasets.rows(dataset_id, NOW))
 
 
-@pytest.mark.parametrize("dataset_id", ["gr-crop-yield", "gr-irrigation", "gr-soil-weather"])
+@pytest.mark.parametrize("dataset_id", ["gr-crop-yield", "gr-irrigation"])
 def test_page_limit_is_reported(dataset_id):
     pull = Rig().connector.pull(with_paging(dataset_id, max_pages=1))
     assert pull.provenance.pages == 1
@@ -212,7 +212,8 @@ def test_next_link_to_another_host_is_not_followed():
         return real(method, url, **options)
 
     rig.http.request = request
-    pull = rig.pull("gr-soil-weather")
+    linked = dataclasses.replace(REGISTRY.get("gr-soil-weather"), paging={"style": "next", "next_field": "next"})
+    pull = rig.connector.pull(linked)
     assert len(seen) == 1
     assert pull.provenance.truncated
 

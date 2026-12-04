@@ -501,6 +501,57 @@ class Connector:
         provenance.fetched_at = datetime.now(UTC)
         return Pull(records, provenance)
 
+    def _pull_tail(self, dataset: Dataset, by_hand: Edr | None, path: str, paging: dict) -> Pull:
+        """The newest `window.hours` of an offset/limit endpoint that lists the oldest rows first.
+
+        Only offset and limit are sent: the endpoint refuses any other parameter. The first
+        answer's meta gives the total and the period, so the rows those hours take can be
+        estimated; one page more is read, and the rows are then cut by their time.
+        """
+        size = paging.get("size") or 1000
+        hours = dataset.window.get("hours", 48)
+        items_field = paging.get("items_field", "data")
+        provenance = Provenance(dataset.id, dataset.asset_id, None, None, datetime.now(UTC))
+
+        def page(offset: int) -> tuple[list, dict]:
+            query = {paging.get("offset_param", "offset"): str(offset), paging.get("limit_param", "limit"): str(size)}
+            response, url, edr = self._fetch(dataset, by_hand, path, query)
+            _, document = parse.load_document(response.content, response.headers.get("content-type", ""))
+            items = document.get(items_field) if isinstance(document, dict) else None
+            meta = document.get("meta") if isinstance(document, dict) else None
+            if not isinstance(items, list) or not isinstance(meta, dict):
+                raise ConnectorError(f"GET {urlsplit(url).path}: expected {items_field} and meta")
+            provenance.agreement_id, provenance.transfer_id = edr.agreement_id or None, edr.transfer_id or None
+            if response.headers.get(TEST_DATA_HEADER, "").lower() == "true":
+                provenance.test_data = True
+            return parse.records_from("json", items, dataset.timezone, parse.time_fields(dataset.roles)), meta
+
+        head, meta = page(0)
+        total = meta.get(paging.get("total_field", "total"))
+        if not isinstance(total, int):
+            raise ConnectorError("the answer's meta has no total")
+        offset = parse.tail_offset(meta, total, hours, size)
+        limit = paging.get("max_pages", DEFAULT_MAX_PAGES)
+        if total - offset > limit * size:
+            offset = total - limit * size
+            provenance.truncated = True
+            provenance.notes.append(f"only the newest {limit} pages were fetched")
+        records: list[dict] = []
+        while offset < total:
+            rows = head if offset == 0 else page(offset)[0]
+            if not rows:
+                provenance.truncated = True
+                provenance.notes.append("the pages ended before the stated total")
+                break
+            records += rows
+            offset += len(rows)
+            provenance.pages += 1
+        provenance.meta = meta
+        records = parse.spread(parse.newest_hours(records, dataset.roles, hours), dataset.roles)
+        provenance.rows = len(records)
+        provenance.fetched_at = datetime.now(UTC)
+        return Pull(records, provenance)
+
     def lookup(self, dataset: Dataset, value: str):
         """One lookup call: (the JSON answer, which may be None, and whether it is test data)."""
         entry = self.direct_entry(dataset.id)
@@ -528,6 +579,8 @@ class Connector:
         chosen = (dataset.direct_paging if entry else dataset.paging) or {}
         if chosen.get("style") == "probe":
             return self._pull_newest(dataset, by_hand, path, params)
+        if chosen.get("style") == "tail":
+            return self._pull_tail(dataset, by_hand, path, chosen)
 
         if dataset.window and not filters and "from_time" in names and names["from_time"] not in params:
             return self._pull_window(dataset, by_hand, path, params, names["from_time"])

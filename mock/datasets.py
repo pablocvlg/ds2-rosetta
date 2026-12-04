@@ -61,8 +61,12 @@ DISTRICT_IDS = (5410, 5411, 5412, 5413, 5414)
 STREET_IDS = tuple(range(25, 31))
 
 
+SETTLEMENT_IDS = tuple(range(1, 13))
+
+
 def _settlements(rng, now):
-    return [{"id": i, "naziv": f"SYN {n}"} for i, n in enumerate(["Središče", "Brezje", "Polana", "Lipa"], start=1)]
+    names = ["Bakovci", "Brezje", "Polana", "Lipa", "Središče", "Gaj", "Log", "Brod", "Polje", "Hrib", "Dol", "Vrh"]
+    return [{"id": i, "naziv": f"SYN {n}", "ulice": i <= 5} for i, n in zip(SETTLEMENT_IDS, names)]
 
 
 def _districts(rng, now):
@@ -155,7 +159,7 @@ def _get_geo(rng, now):
         rows.append({"entity_id": entity, "geometry": {"type": "Point", "coordinates": [lon, lat]}})
     for ids, found in ((DISTRICT_IDS, _district_shapes()), (STREET_IDS, _street_shapes())):
         rows += [{"entity_id": i, "geometry": shape} for i, shape in zip(ids, found)]
-    for number in SI_BIKE_IDS:
+    for number in (*SI_BIKE_IDS, *SETTLEMENT_IDS):
         lat, lon = _point(rng, MS_CENTRE)
         rows.append({"entity_id": number, "geometry": {"type": "Point", "coordinates": [lon, lat]}})
     return rows
@@ -305,22 +309,62 @@ def coverage(data: list[dict]) -> dict:
             "rowsWithAreaDiscrepancy": sum(r["areaDiscrepancy"] for r in data)}
 
 
+# Only RAINMM and WINDSPEEDKMH are known real names; the others are made up for the mock.
+SOIL_MEASURES = {"soil_moisture": (18, 32), "soil_temperature": (6, 12)}
+METEO_MEASURES = {"air_temperature": (4, 16), "RAINMM": (0, 2), "WINDSPEEDKMH": (0, 25)}
+SOIL_DAYS = 7
+
+
+def _soil_fields() -> list[dict]:
+    return _fields()[::5][:6]
+
+
+def _meteo_node(index: int) -> int:
+    return max(index, 1)  # the first two fields share one meteo node
+
+
 def _soil_weather(rng, now):
-    types = {"soil_moisture": (18, 32), "soil_temperature": (6, 12), "air_temperature": (4, 16)}
-    fields = _fields()[::5][:6]
-    hours = _hours(now, 14)
-    rows = [
-        {"timestamp": hour.strftime("%Y-%m-%dT%H:%M:%SZ"), "field_id": f["field_id"], "prefecture": f["prefecture"],
-         "measurement_type": name, "value": round(rng.uniform(low, high), 2)}
-        for hour in hours
-        for f in fields
-        for name, (low, high) in types.items()
-    ]
-    outlier_at = hours[-2 * 24].strftime("%Y-%m-%dT%H:%M:%SZ")
-    for row in rows:
-        if (row["timestamp"], row["field_id"], row["measurement_type"]) == (outlier_at, OUTLIER_FIELD, "air_temperature"):
-            row["value"] = OUTLIER_TEMPERATURE
+    """Hourly means, oldest first; timestamp is the UTC start of the hour."""
+    fields, hours = _soil_fields(), _hours(now, SOIL_DAYS)
+    outlier_at = hours[-24]
+    rows = []
+    for hour in hours:
+        meteo: dict = {}
+        for i, f in enumerate(fields):
+            node = _meteo_node(i)
+            if node not in meteo:
+                meteo[node] = {k: round(rng.uniform(*span), 2) for k, span in METEO_MEASURES.items()}
+            values = {**{k: round(rng.uniform(*span), 2) for k, span in SOIL_MEASURES.items()}, **meteo[node]}
+            if hour == outlier_at and f["field_id"] == OUTLIER_FIELD:
+                values["air_temperature"] = OUTLIER_TEMPERATURE
+            rows.append({"timestamp": hour.strftime("%Y-%m-%dT%H:%M:%SZ"), "field_id": f["field_id"],
+                         "measurements": values})
     return rows
+
+
+def soil_meta(rows: list[dict], total: int, offset: int, limit: int) -> dict:
+    """The envelope's meta. `rows` are all of the rows, for the period."""
+    names = [*SOIL_MEASURES, *METEO_MEASURES]
+    sources = [
+        {"field_id": f["field_id"], "field_uuid": f"syn-uuid-{f['field_id']}",
+         "agro": {"device": f"SYN-A{i}", "node": i}, "meteo": {"device": "SYN-M", "node": _meteo_node(i)},
+         "availableMeasurements": names,
+         "prefecture": None if i == 5 else {"slug": f["prefecture"].lower(), "name": f["prefecture"]}}
+        for i, f in enumerate(_soil_fields())
+    ]
+    following = offset + limit
+    return {
+        "start": rows[0]["timestamp"] if rows else None, "end": rows[-1]["timestamp"] if rows else None,
+        "interval": "1h", "aggregation": "mean", "timestampMeaning": "UTC start of the hour",
+        "total": total, "limit": limit, "offset": offset, "nextOffset": following if following < total else None,
+        "measurements": names, "sources": sources, "coverage": {}, "missingValues": "absent keys",
+        "units": "native source units",
+        "sharedSources": "fields assigned the same source share measurements; these are not independent sensors",
+    }
+
+
+def _soil_envelope(rows):
+    return _json({"data": rows, "meta": soil_meta(rows, len(rows), 0, 1000)})
 
 
 GREEK_STATIONS = ("kozani", "patra_2", "volos_1")
@@ -374,7 +418,7 @@ DATASETS = {
     "cluj-airquality-history": (_cluj_air, _json),
     "gr-crop-yield": (_crop_yield, _nested("data")),
     "gr-irrigation": (_irrigation, _nested("data")),
-    "gr-soil-weather": (_soil_weather, _nested("results")),
+    "gr-soil-weather": (_soil_weather, _soil_envelope),
     "gr-air-quality-v2": (_greek_air, _json),
 }
 

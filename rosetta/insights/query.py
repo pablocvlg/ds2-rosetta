@@ -10,6 +10,7 @@ from datetime import datetime
 
 from rosetta.cards import profile, quality
 from rosetta.insights import agri
+from rosetta.ingest import parse
 from rosetta.insights.common import Loaded, Session, ToolError, key_text, name_field, parse_period, tool
 
 AGGREGATES = ("latest", "mean", "min", "max", "sum", "count")
@@ -30,12 +31,18 @@ def _names(names) -> str:
     return ", ".join(names[:LISTED_NAMES]) + (", …" if len(names) > LISTED_NAMES else "")
 
 
+def _bare(name: str) -> str:
+    return "".join(ch for ch in name.lower() if ch.isalnum())
+
+
 def _field(loaded: Loaded, name) -> str:
     """The real field called `name` (case aside), or a rejection naming the real ones."""
     columns = loaded.table.columns
     if name in columns:
         return name
     found = [c for c in columns if c.lower() == str(name).strip().lower()]
+    if not found:  # 'soil_moisture' for 'SoilMoisture': the same words, never a similar one
+        found = [c for c in columns if _bare(c) == _bare(str(name))]
     if len(found) == 1:
         return found[0]
     raise ToolError(f"Unknown field {name!r}. The fields are: {_names(columns)}.")
@@ -228,6 +235,8 @@ def query_dataset(
         context = profile.field_context(loaded.dataset, series) or profile.field_context(loaded.dataset, column)
         low, high = quality.bounds(series, context)
     groups: dict[str, list] = {}
+    meta = loaded.entry.provenance.meta if loaded.entry.provenance else None
+    meteo, entities, counted, shared = parse.meteo_sources(meta), profile.entity_keys(table), set(), 0
     everything, matched, repeated, impossible, seen = [], 0, 0, 0, set()
     for row in range(table.rows):
         if kind is not None and str(table.cells(table.roles.variable)[row]) != kind:
@@ -251,16 +260,23 @@ def query_dataset(
                 values = possible
         if not values:
             continue
-        cases = [(v, moments[row], row) for v in values]
-        everything += cases
+        keys = []
         if part:
-            if moments[row] is None:
-                continue
-            groups.setdefault(TIME_PARTS[part](moments[row]), []).extend(cases)
+            keys = [TIME_PARTS[part](moments[row])] if moments[row] is not None else []
         elif group_column:
             key = table.cells(group_column)[row]
-            for each in key if isinstance(key, list) else [key]:
-                groups.setdefault("(empty)" if each is None else str(_plain(each)), []).extend(cases)
+            keys = ["(empty)" if each is None else str(_plain(each)) for each in (key if isinstance(key, list) else [key])]
+        if column is not None and entities[row] in meteo:
+            # Fields on one meteo source share its readings: each counts once (per group).
+            reading = (tuple(keys), meteo[entities[row]], moments[row], str(values))
+            if reading in counted:
+                shared += 1
+                continue
+            counted.add(reading)
+        cases = [(v, moments[row], row) for v in values]
+        everything += cases
+        for key in keys:
+            groups.setdefault(key, []).extend(cases)
 
     entity = table.roles.entity
     rows: list[dict] = []
@@ -308,7 +324,9 @@ def query_dataset(
         "dataset_id": dataset_id,
         "available": True,
         "measure": kind or column,
-        "unit": str(context.get("unit") or "") or "not stated",
+        "unit": str(context.get("unit") or "")
+        or ("TO CONFIRM" if loaded.dataset.roles.get("units_to_confirm") else "not stated"),
+        "shared_readings_counted_once": shared,
         "meaning": str(context.get("meaning") or ""),
         "aggregate": aggregate,
         "group_by": part or group_column,

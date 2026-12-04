@@ -33,13 +33,15 @@ def test_defaults_apply_to_every_dataset_and_can_be_overridden(tmp_path):
     for dataset in WIRED:
         if dataset.lookup or dataset.id in ("moms-settlements", "moms-city-districts", "moms-streets",
                                             "cluj-parking", "clujbike-stations",
-                                                "bike-hire-docking-stations",
+                                            "bike-hire-docking-stations",
                                             "cluj-airquality-history"):
             assert dataset.direct_paging is None
         else:
             offset = dataset.id in ("gr-crop-yield", "gr-irrigation")
             probe = dataset.id == "gr-air-quality-v2"
-            assert dataset.direct_paging["style"] == ("probe" if probe else "offset" if offset else "page-total")
+            tail = dataset.id == "gr-soil-weather"
+            assert dataset.direct_paging["style"] == (
+                "tail" if tail else "probe" if probe else "offset" if offset else "page-total")
         assert dataset.direct_filters["from_time"] == "fromTime"
         assert dataset.direct_filters["to_time"] == "toTime"
     path = tmp_path / "d.yaml"

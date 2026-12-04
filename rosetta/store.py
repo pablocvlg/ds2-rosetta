@@ -93,6 +93,9 @@ def synthetic_pull(dataset: Dataset, now: datetime) -> Pull:
     body, content_type = synthetic.render(dataset.id, synthetic.rows(dataset.id, now))
     records = parse.parse(body, content_type, dataset.timezone, parse.time_fields(dataset.roles))
     meta = None
+    if (dataset.paging or {}).get("style") == "tail":
+        meta = json.loads(body)["meta"]
+        records = parse.spread(parse.newest_hours(records, dataset.roles, dataset.window.get("hours", 48)), dataset.roles)
     if dataset.roles.get("missing_value") is not None:
         records, meta = parse.drop_sentinels(newest_days(records, dataset), dataset.roles)
     provenance = Provenance(

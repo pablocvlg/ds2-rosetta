@@ -94,8 +94,8 @@ def test_synthetic_mode_needs_no_connector_and_saves_nothing():
     for dataset in WIRED:
         entry = store.get(dataset.id)
         assert entry.status == "ok", entry.error
-        greek = dataset.id == "gr-air-quality-v2"
-        assert len(entry.records) == len(served(dataset.id) if greek else datasets.rows(dataset.id, NOW))
+        cut = dataset.id in ("gr-air-quality-v2", "gr-soil-weather")  # synthetic keeps the rest whole
+        assert len(entry.records) == len(served(dataset.id) if cut else datasets.rows(dataset.id, NOW))
         assert entry.provenance.source == "synthetic" and entry.provenance.test_data
     assert not (settings.data_dir / "snapshots").exists()
 

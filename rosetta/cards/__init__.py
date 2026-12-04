@@ -5,9 +5,11 @@ mock's field names. Every number in a card is computed by this package.
 """
 
 from datetime import UTC, datetime
+from statistics import median
 
 from rosetta.cards import profile, quality
 from rosetta.catalog.registry import Dataset
+from rosetta.ingest import parse
 from rosetta.store import Entry
 
 SOURCE_LABELS = {"synthetic": "synthetic test data", "connector": "DS2 Connector", "snapshot": "saved snapshot"}
@@ -57,6 +59,50 @@ def by_municipality(records: list[dict], name: str, separator: str) -> list[tupl
     return sorted(found.items(), key=lambda item: (-len(item[1]), item[0]))
 
 
+def source_notes(dataset: Dataset, entry: Entry) -> list[str]:
+    """For data with a catalogue of its sources in meta: fields, places and what is shared."""
+    meta = (entry.provenance.meta if entry.provenance else None) or {}
+    catalogue = meta.get("sources")
+    if not catalogue:
+        return []
+    listed = [s for s in (catalogue.values() if isinstance(catalogue, dict) else catalogue) if isinstance(s, dict)]
+    entity, time = dataset.roles.get("entity"), dataset.roles.get("time")
+    with_data = {str(r.get(entity)) for r in entry.records}
+    out = [f"Fields with data: {len(with_data)} of {len(listed)} in the source catalogue."]
+    places = [(s.get("prefecture") or {}).get("name") for s in listed]
+    names = sorted({p for p in places if p})
+    out.append(f"Prefectures: {', '.join(names) or 'none stated'}; fields with none stated: {places.count(None)}.")
+    present = sorted({k for r in entry.records for k, v in r.items() if k not in (entity, time) and v is not None})
+    out.append(f"Measurements present ({len(present)}): {', '.join(present)}.")
+    meteo = parse.meteo_sources(meta)
+    if meteo:
+        out.append(f"Distinct meteo sources: {len(set(meteo.values()))} for {len(meteo)} fields; "
+                   "statistics count a shared reading once.")
+    if meta.get("sharedSources"):
+        out.append(f"The source's note on shared sources: {meta['sharedSources']}")
+    if dataset.roles.get("units_to_confirm"):
+        stated = [f"{name} ({c['unit']})" for name, c in dataset.fields.items()
+                  if isinstance(c, dict) and c.get("unit")]
+        out.append(f"Units are known only where the name states them: {', '.join(stated)}. The rest are TO CONFIRM.")
+    return out
+
+
+def _shared_once(dataset: Dataset, entry: Entry, table, fields: list[dict]) -> None:
+    """The median of fields that share a meteo source, counting each shared reading once."""
+    meteo = parse.meteo_sources(entry.provenance.meta if entry.provenance else None)
+    if not meteo:
+        return
+    entities, times = profile.entity_keys(table), profile.times(table)
+    for item in fields:
+        column = table.columns[item["name"]]
+        if column.type not in ("number", "integer") or column.nested:
+            continue
+        seen = {(meteo.get(entities[i], entities[i]), times[i], v)
+                for i, v in enumerate(column.cells) if v is not None}
+        if seen:
+            item["median"] = profile.rounded(median(v for *_, v in seen))
+
+
 def data_notes(dataset: Dataset, entry: Entry) -> list[str]:
     """Counts a reader of this dataset needs, for the roles the registry names."""
     roles, records, out = dataset.roles, entry.records, []
@@ -82,6 +128,7 @@ def data_notes(dataset: Dataset, entry: Entry) -> list[str]:
         docks = [r[capacity] for r in records if isinstance(r.get(capacity), (int, float))]
         if docks:
             out.append(f"Docks in total: {int(sum(docks))}.")
+    out += source_notes(dataset, entry)
     share = (entry.provenance.meta or {}).get("no_reading_percent") if entry.provenance else None
     if share is not None:
         out.append(f"Readings with no value (-9999): {share}%.")
@@ -109,6 +156,28 @@ def add_shape_count(card: dict, dataset: Dataset, registry, get_entry) -> dict:
                 else f"Shapes from {other.title} are not available.")
         card["caveats"] = [*card["caveats"], text]
         card["shapes"] = {"count": count, "of": len(ids), "from": other.id}
+    return card
+
+
+def add_streets(card: dict, dataset: Dataset, get_entry) -> dict:
+    """For settlements: which have named streets, linked by the settlement's name."""
+    flag, link = dataset.roles.get("has_streets"), dataset.roles.get("streets")
+    if not flag or card["status"] == "unavailable":
+        return card
+    name = dataset.roles.get("name") or "naziv"
+    records = get_entry(dataset.id).records
+    having = sorted(str(r.get(name)) for r in records if r.get(flag) is True)
+    without = sorted(str(r.get(name)) for r in records if r.get(flag) is not True)
+    notes = [f"Settlements: {len(records)}. With named streets ({len(having)}): {', '.join(having) or 'none'}. "
+             f"Without ({len(without)}): {', '.join(without) or 'none'}."]
+    entry = get_entry(link["dataset"])
+    if entry.status == "unavailable":
+        notes.append("The streets are not available, so they cannot be linked.")
+    else:
+        names = {str(r.get(name)) for r in records}
+        linked = sum(str(r.get(link["field"])) in names for r in entry.records)
+        notes.append(f"Streets linked to a settlement by name: {linked} of {len(entry.records)}.")
+    card["caveats"] = [*card["caveats"], *notes]
     return card
 
 
@@ -157,4 +226,9 @@ def build_card(dataset: Dataset, entry: Entry, now: datetime | None = None) -> d
         quality=quality.check(dataset, table),
         caveats=[*card["caveats"], *data_notes(dataset, entry)],
     )
+    _shared_once(dataset, entry, table, card["fields"])
+    if dataset.roles.get("units_to_confirm"):
+        for item in card["fields"]:
+            if item["type"] in ("number", "integer") and not item["unit"]:
+                item["unit"] = "TO CONFIRM"
     return card

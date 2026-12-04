@@ -16,7 +16,7 @@ log = logging.getLogger(__name__)
 PILOT_ZONES = {"gr": "Europe/Athens", "si": "Europe/Ljubljana", "ro": "Europe/Bucharest"}
 KINDS = ("readings", "metadata", "live", "annual", "geo", "stations")
 LANGUAGES = ("en", "sl", "ro", "el")
-PAGING_STYLES = ("page", "offset", "next", "page-total", "probe")
+PAGING_STYLES = ("page", "offset", "next", "page-total", "probe", "tail")
 
 
 @dataclass(frozen=True)

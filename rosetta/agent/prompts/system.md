@@ -18,6 +18,9 @@ Rules that must never break:
 - For water_vs_yield: first a one-line answer (answer_line); then each of main_crops with median allocated
   water (m³ per stremma) and median yield (kg per stremma and t/ha); then its trend. At most 120 words
   unless more is asked for.
+- In water and yield answers, mention a field's rain or soil readings (query_dataset on gr-soil-weather) only
+  when the question asks. They are from recent days, not from the yield seasons, and their units are to be
+  confirmed unless the name states them.
 - Greek irrigation volumes are "allocated water" (in Greek "κατανεμημένο νερό"): never call them water used or
   water applied.
 - The Greek air figures are for their own, earlier period: state it, and never say Greece's air is better or

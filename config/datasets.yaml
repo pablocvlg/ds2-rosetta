@@ -31,13 +31,18 @@ datasets:
     timezone: Europe/Ljubljana
     access:
       asset_id: moms-settlements
-    # TO CONFIRM: assumed to be a plain list of {id, naziv}, like the districts.
+    # A plain list of {id, naziv, ulice}; ulice says whether it has named streets.
     direct:
       paging: null  # a plain list
     ttl_seconds: 3600
-    roles: {entity: id, name: naziv}
+    roles: {entity: id, name: naziv, has_streets: ulice,
+            streets: {dataset: moms-streets, field: naselje}}
+    relations:
+      - {field: naziv, to: moms-streets, to_field: naselje}
+      - {field: id, to: moms-get-geo, to_field: entity_id}
     fields:
       naziv: {meaning: Name}
+      ulice: {meaning: Whether it has named streets in the streets dataset}
 
   - id: moms-city-districts
     pilot: si
@@ -92,6 +97,7 @@ datasets:
           - {dataset: moms-city-districts, field: id}
           - {dataset: moms-streets, field: id}
           - {dataset: bike-hire-docking-stations, field: id}
+          - {dataset: moms-settlements, field: id}
     direct:
       paging: null
     ttl_seconds: 3600
@@ -352,15 +358,26 @@ datasets:
     default_lang: el
     timezone: Europe/Athens
     access:
-      # TO CONFIRM at 10:15: the real asset id.
+      # TO CONFIRM: the asset id (direct mode does not use it).
       asset_id: gr-soil-weather
-      # TO CONFIRM: filter parameter names.
-      filters: {prefecture: prefecture, field: field_id, start_date: startDate, end_date: endDate, measurement_type: measurement_type}
-      # TO CONFIRM: paging style and field names.
-      paging: {style: next, next_field: next, max_pages: 200}
+      # With no parameters: the last 7 days, hourly means, oldest first. Unknown parameters
+      # are refused (HTTP 400), so only offset and limit are sent.
+      paging: &soil_paging {style: tail, offset_param: offset, limit_param: limit, size: 1000, max_pages: 100, items_field: data, total_field: total}
+      window: {hours: 48}  # the newest hours that are fetched
+    direct:
+      paging: *soil_paging
     ttl_seconds: 3600
+    # timestamp is the UTC start of the hour. "measurements" holds a varying set of values.
+    roles: {time: timestamp, entity: field_id, spread: measurements, units_to_confirm: true}
+    # Units only where the name states them.
+    fields:
+      RAINMM: {meaning: Rain in the hour, unit: mm}
+      WINDSPEEDKMH: {meaning: Wind speed, unit: km/h}
+    caveats:
+      - Hourly means. Fields assigned the same source share measurements; these are not independent sensors.
     relations:
-      - {field: field_id, to: gr-crop-yield, to_field: fieldId, status: to confirm}
+      - {field: field_id, to: gr-crop-yield, to_field: fieldId}
+      - {field: field_id, to: gr-irrigation, to_field: fieldId}
 
   - id: gr-air-quality-v2
     pilot: gr

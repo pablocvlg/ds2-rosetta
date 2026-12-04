@@ -70,6 +70,9 @@ def hourly(count, **values):
     ]
 
 
+CUT = ("gr-air-quality-v2", "gr-soil-weather")  # only their newest rows are kept
+
+
 # --- Every mock dataset ------------------------------------------------------
 
 
@@ -77,7 +80,7 @@ def test_every_dataset_has_a_card(cards):
     assert set(cards) == set(datasets.DATASETS)
     for dataset_id, card in cards.items():
         assert card["status"] == "ok", dataset_id
-        assert card["rows"] == len(served(dataset_id) if dataset_id == "gr-air-quality-v2" else datasets.rows(dataset_id, NOW))
+        assert card["rows"] == len(served(dataset_id) if dataset_id in CUT else datasets.rows(dataset_id, NOW))
         assert card["fields"] and card["labels"] == ["TEST DATA"]
         assert card["quality"]["overall"] in ("ok", "warning", "poor")
         json.dumps(card, allow_nan=False)
