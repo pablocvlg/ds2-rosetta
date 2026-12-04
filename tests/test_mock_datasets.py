@@ -67,12 +67,12 @@ def test_silent_sensor_and_one_negative_value():
 
 def test_water_and_yield():
     yields = datasets.rows("gr-crop-yield", NOW)
-    irrigation = {(r["year"], r["field_id"]): r for r in datasets.rows("gr-irrigation", NOW)}
+    irrigation = {(r["year"], r["fieldId"]): r for r in datasets.rows("gr-irrigation", NOW)}
     fields = {}
     for row in yields:
-        water = irrigation[row["year"], row["field_id"]]["allocated_water_m3"] / row["field_area_stremma"]
-        crop = fields.setdefault(row["crop_type"], {})
-        crop.setdefault(row["field_id"], []).append((water, row["yield_per_stremma_kg"]))
+        water = irrigation[row["year"], row["fieldId"]]["seasonalTotals"]["volumeM3"] / row["polygonAreaStremma"]
+        crop = fields.setdefault(row["normalizedCrop"], {})
+        crop.setdefault(row["fieldId"], []).append((water, row["yieldKgPerStremma"]))
     assert {crop: len(v) for crop, v in fields.items()} == datasets.CROPS
     assert datasets.CROPS["wheat"] < 8
 

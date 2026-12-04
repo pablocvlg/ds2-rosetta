@@ -49,6 +49,28 @@ def fetched_freshness(dataset: Dataset, entry: Entry, now: datetime) -> dict | N
             "text": f"fetched {profile.duration_text(age)} ago (the data has no timestamp)"}
 
 
+def data_notes(dataset: Dataset, entry: Entry) -> list[str]:
+    """Counts a reader of this dataset needs, for the roles the registry names."""
+    roles, records, out = dataset.roles, entry.records, []
+    area, discrepancy, status = roles.get("area"), roles.get("discrepancy"), roles.get("status")
+    events = str(roles.get("events") or "").split("[")[0]
+    if area and any(area in r for r in records):
+        out.append(f"Rows with no area: {sum(r.get(area) is None for r in records)} of {len(records)}.")
+    if discrepancy and any(discrepancy in r for r in records):
+        out.append(f"Rows where the two areas disagree: {sum(r.get(discrepancy) is True for r in records)}.")
+    if status and any(status in r for r in records):
+        complete = sum(r.get(status) == "complete" for r in records)
+        out.append(f"Seasons complete: {complete}; incomplete: {sum(r.get(status) == 'incomplete' for r in records)}.")
+    if events and any(isinstance(r.get(events), list) for r in records):
+        out.append(f"Irrigation events: {sum(len(r.get(events) or []) for r in records)}.")
+    coverage = (entry.provenance.meta or {}).get("coverage") if entry.provenance else None
+    if isinstance(coverage, dict):
+        figures = [f"{k} {v}" for k, v in coverage.items() if isinstance(v, (int, float)) and not isinstance(v, bool)]
+        if figures:
+            out.append(f"The source's own coverage figures: {', '.join(figures)}.")
+    return out
+
+
 def add_shape_count(card: dict, dataset: Dataset, registry, get_entry) -> dict:
     """For a geo dataset whose shapes come from a lookup: how many of its items have one."""
     if dataset.kind != "geo" or card["status"] == "unavailable":
@@ -111,5 +133,6 @@ def build_card(dataset: Dataset, entry: Entry, now: datetime | None = None) -> d
         relations=profile.relations(dataset, table),
         conversions=profile.conversions(dataset, table),
         quality=quality.check(dataset, table),
+        caveats=[*card["caveats"], *data_notes(dataset, entry)],
     )
     return card

@@ -42,7 +42,7 @@ SHARED_ENDPOINT = {
 
 # Row field that each filter looks at.
 FILTER_FIELDS = {
-    "start_year": "year", "end_year": "year", "project": "db_project", "prefecture": "prefecture",
+    "start_year": "year", "end_year": "year", "project": "dbProject", "prefecture": "prefecture",
     "field": "field_id", "start_date": "timestamp", "end_date": "timestamp", "measurement_type": "measurement_type",
 }
 DEFAULT_PAGE_SIZE = {"page": 50, "offset": 50, "next": 1000}
@@ -246,8 +246,8 @@ def create_app(
                 raise HTTPException(400, f"bad value for {parameter}") from None
         return rows
 
-    def paged(dataset: Dataset, rows: list[dict], request: Request) -> Response:
-        paging = dataset.paging
+    def paged(dataset: Dataset, rows: list[dict], request: Request, paging: dict | None = None) -> Response:
+        paging = paging or dataset.paging
         style, query = paging["style"], request.query_params
         body, content_type = None, "application/json"
 
@@ -258,6 +258,14 @@ def create_app(
                 raise HTTPException(400, f"bad value for {name}") from None
 
         default_size = DEFAULT_PAGE_SIZE[style]
+        if style == "offset" and paging.get("items_field") == "data":  # {"data": [...], "meta": {...}}
+            start = number(paging.get("offset_param", "offset"), 0)
+            size = min(200, number(paging.get("limit_param", "limit"), default_size))
+            chunk = rows[start : start + size]
+            meta = {"total": len(rows), "limit": size, "offset": start, "returned": len(chunk),
+                    "coverage": datasets.coverage(rows)}
+            return Response(json.dumps({"data": chunk, "meta": meta}, ensure_ascii=False),
+                            headers={"content-type": "application/json", TEST_DATA_HEADER: "true"})
         if style == "page":
             first = paging.get("first_page", 1)
             page = number(paging.get("page_param", "page"), first)
@@ -319,6 +327,9 @@ def create_app(
         if dataset.direct_paging is None:  # a plain list: query parameters are ignored
             body, content_type = datasets.render(dataset.id, all_rows(dataset.id))
             return Response(body, headers={"content-type": content_type, TEST_DATA_HEADER: "true"})
+        if dataset.direct_paging["style"] == "offset":
+            rows = filtered(dataset, all_rows(dataset.id), request.query_params)
+            return paged(dataset, rows, request, dataset.direct_paging)
         return enveloped(dataset, dataset.direct_paging, dataset.direct_filters, request)
 
     def looked_up(dataset: Dataset, request: Request) -> Response:

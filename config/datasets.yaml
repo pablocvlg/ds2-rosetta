@@ -273,16 +273,24 @@ datasets:
     persona: Farmers and agronomists
     default_lang: el
     timezone: Europe/Athens
-    # The brief: yield per stremma, total yield in kg. TO CONFIRM against the real field.
-    roles: {yield_unit: kg/stremma}
     access:
-      # TO CONFIRM at 10:15: the real asset id.
+      # TO CONFIRM: the asset id (direct mode does not use it).
       asset_id: gr-crop-yield
-      # TO CONFIRM: filter parameter names (the brief names these three filters).
       filters: {start_year: startYear, end_year: endYear, project: db_project}
-      # TO CONFIRM: paging style and parameter names.
-      paging: {style: page, page_param: page, size_param: size, first_page: 1, size: 100, max_pages: 50}
+      paging: &yield_paging {style: offset, offset_param: offset, limit_param: limit, size: 200, max_pages: 50, items_field: data, total_field: total}
+    direct:
+      paging: *yield_paging
     ttl_seconds: 3600
+    # Joined to irrigation on fieldId and year (not on the project).
+    roles: {time: year, entity: fieldId, field: fieldId, use_project: false, crop: normalizedCrop, crop_local: crop,
+            area: areaStremma, yield_per_area: yieldKgPerStremma, total_yield: yieldKg, discrepancy: areaDiscrepancy}
+    fields:
+      crop: {meaning: Crop name in Greek}
+      normalizedCrop: {meaning: Crop name in English}
+      areaStremma: {meaning: Field area, unit: stremma}
+      yieldKgPerStremma: {meaning: Yield, unit: kg/stremma}
+      yieldKg: {meaning: Total yield, unit: kg}
+      areaDiscrepancy: {meaning: The two recorded areas of the field disagree}
     conversions:
       stremma_m2: 1000
       stremma_ha: 0.1
@@ -295,18 +303,24 @@ datasets:
     persona: Farmers and agronomists
     default_lang: el
     timezone: Europe/Athens
-    # The brief: allocated water in m³. TO CONFIRM against the real field.
-    roles: {water_unit: m³}
     access:
-      # TO CONFIRM at 10:15: the real asset id.
+      # TO CONFIRM: the asset id (direct mode does not use it).
       asset_id: gr-irrigation
-      # TO CONFIRM: filter parameter names (the brief names these three filters).
       filters: {start_year: startYear, end_year: endYear, project: db_project}
-      # TO CONFIRM: paging style and parameter names.
-      paging: {style: offset, offset_param: offset, limit_param: limit, size: 100, max_pages: 50}
+      paging: &water_paging {style: offset, offset_param: offset, limit_param: limit, size: 200, max_pages: 50, items_field: data, total_field: total}
+    direct:
+      paging: *water_paging
     ttl_seconds: 3600
+    roles: {time: year, entity: fieldId, field: fieldId, use_project: false, water: seasonalTotals.volumeM3,
+            water_unit: m³, status: status, events: "events[].volumeM3"}
+    fields:
+      status: {meaning: Whether the season's irrigation record is complete}
+      seasonalTotals.volumeM3: {meaning: "Allocated water for the season (κατανεμημένο νερό)", unit: m³}
+      "events[].volumeM3": {meaning: Allocated water in one event, unit: m³}
+    caveats:
+      - volumes are the allocated amounts listed in the DS2 catalogue
     relations:
-      - {field: field_id, to: gr-crop-yield, to_field: field_id, status: to confirm}
+      - {field: fieldId, to: gr-crop-yield, to_field: fieldId}
     conversions:
       stremma_m2: 1000
       stremma_ha: 0.1
@@ -328,7 +342,7 @@ datasets:
       paging: {style: next, next_field: next, max_pages: 200}
     ttl_seconds: 3600
     relations:
-      - {field: field_id, to: gr-crop-yield, to_field: field_id, status: to confirm}
+      - {field: field_id, to: gr-crop-yield, to_field: fieldId, status: to confirm}
 
   - id: gr-air-quality-v2
     pilot: gr

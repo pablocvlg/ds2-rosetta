@@ -35,7 +35,8 @@ def test_defaults_apply_to_every_dataset_and_can_be_overridden(tmp_path):
                                             "cluj-airquality-history"):
             assert dataset.direct_paging is None
         else:
-            assert dataset.direct_paging["style"] == "page-total"
+            offset = dataset.id in ("gr-crop-yield", "gr-irrigation")
+            assert dataset.direct_paging["style"] == ("offset" if offset else "page-total")
         assert dataset.direct_filters["from_time"] == "fromTime"
         assert dataset.direct_filters["to_time"] == "toTime"
     path = tmp_path / "d.yaml"

@@ -52,6 +52,8 @@ def crop_column(loaded: Loaded) -> str | None:
 
 
 def project_column(loaded: Loaded) -> str | None:
+    if loaded.dataset.roles.get("use_project") is False:
+        return None
     return find(loaded, "project", lambda w, j: "project" in j, types=TEXTS)
 
 
@@ -207,8 +209,13 @@ def read_water(loaded: Loaded, use_project: bool) -> tuple[dict, dict]:
         raise ToolError("The irrigation data has no recognisable field or water field. Set it in the registry's roles.")
 
     found = defaultdict(list)
+    status = configured(loaded, "status")
+    incomplete = set()
     for row in _rows(loaded):
         year, field_id = year_of(loaded, row), key_text(cell(loaded, field_name, row))
+        if status and str(cell(loaded, status, row)).lower() != "complete":
+            incomplete.add((key_text(cell(loaded, project, row)) if use_project else "", field_id, year))
+            continue
         value = cell(loaded, name, row)
         amounts = value if isinstance(value, list) else [value]
         amounts = [v for v in amounts if isinstance(v, (int, float)) and not isinstance(v, bool) and v >= 0]
@@ -226,8 +233,22 @@ def read_water(loaded: Loaded, use_project: bool) -> tuple[dict, dict]:
 
     return {key: combine(v) for key, v in found.items()}, {
         "per_area": bool(per_name),
+        "incomplete": incomplete,
         "water_unit": "m³" if water_in_cubic_metres(loaded, name) else "unit not stated",
     }
+
+
+def _local_names(loaded: Loaded) -> dict[str, str]:
+    """{crop: its name in the data's own language}, where the registry names that field."""
+    local, name = configured(loaded, "crop_local"), crop_column(loaded)
+    if not local or not name:
+        return {}
+    seen: dict = defaultdict(lambda: defaultdict(int))
+    for row in range(loaded.table.rows):
+        crop, other = cell(loaded, name, row), cell(loaded, local, row)
+        if crop is not None and other is not None:
+            seen[str(crop).strip()][str(other).strip()] += 1
+    return {crop: max(names, key=names.get) for crop, names in seen.items()}
 
 
 # --- The tool ----------------------------------------------------------------
@@ -237,17 +258,44 @@ def _finding(crop: str, fields: int, r: float | None, area: str) -> str:
     per = f"per {area}" if area == "stremma" else "per unit of area"
     if fields < MIN_FIELDS:
         return (f"In this data there are too few {crop} fields ({fields}, at least {MIN_FIELDS} are needed) "
-                "to say whether water and yield go together.")
+                "to say whether allocated water and yield go together.")
     if r is None:
-        return f"In this data the {crop} fields do not differ enough to compare water and yield."
+        return f"In this data the {crop} fields do not differ enough to compare allocated water and yield."
     if strength(r) == "none":
-        return (f"In this data, {crop} fields that got more water {per} did not consistently yield more or less "
+        return (f"In this data, {crop} fields that were allocated more water {per} did not consistently yield more or less "
                 f"(no clear link, {fields} fields).")
     more = "more" if r > 0 else "less"
     if strength(r) == "weak":
-        return (f"In this data, {crop} fields that got more water {per} showed only a weak tendency to yield {more} "
+        return (f"In this data, {crop} fields that were allocated more water {per} showed only a weak tendency to yield {more} "
                 f"({fields} fields), which could easily be chance.")
-    return f"In this data, {crop} fields that got more water {per} tended to yield {more} ({strength(r)} link, {fields} fields)."
+    return f"In this data, {crop} fields that were allocated more water {per} tended to yield {more} ({strength(r)} link, {fields} fields)."
+
+
+def within_fields(crop: str, points: dict) -> dict:
+    """Year-to-year changes: each season against its own field's mean, so that a field's
+    size or soil does not drive the result."""
+    water, crop_yield, fields = [], [], 0
+    for cases in points.values():
+        if len(cases) < 2:
+            continue
+        fields += 1
+        mean_water = sum(w for w, _ in cases) / len(cases)
+        mean_yield = sum(y for _, y in cases) / len(cases)
+        water += [w - mean_water for w, _ in cases]
+        crop_yield += [y - mean_yield for _, y in cases]
+    r = spearman(water, crop_yield) if fields >= MIN_FIELDS else None
+    if fields < MIN_FIELDS:
+        finding = (f"Within fields, in this data, too few {crop} fields ({fields}) have two or more seasons "
+                   "to compare their years.")
+    elif r is None or strength(r) == "none":
+        finding = (f"Within the same field, in this data, {crop} seasons with more allocated water than usual did not "
+                   "consistently yield more or less.")
+    else:
+        finding = (f"Within the same field, in this data, {crop} seasons with more allocated water than usual tended to "
+                   f"yield {'more' if r > 0 else 'less'} ({strength(r)} link).")
+    return {"fields": fields, "field_seasons": len(water), "spearman": None if r is None else round(r, 2),
+            "strength": "too few fields" if fields < MIN_FIELDS else "none" if r is None else strength(r),
+            "finding": finding}
 
 
 def _crop_facts(
@@ -275,6 +323,7 @@ def _crop_facts(
     chosen = dict.fromkeys([ordered[0], ordered[len(ordered) // 2], ordered[-1]])
     return {
         "crop": crop,
+        "within_fields": within_fields(crop, points),
         "fields": len(per_field),
         "field_years": field_years,
         "median_water_per_area": round(median(water), 1),
@@ -283,8 +332,8 @@ def _crop_facts(
         "median_yield_t_per_ha": tonnes(median(crop_yield)),
         "spearman": None if r is None else round(r, 2),
         "strength": "too few fields" if len(per_field) < MIN_FIELDS else "none" if r is None else strength(r),
-        "direction": None if r is None or strength(r) == "none" else "more water, more yield" if r > 0
-        else "more water, less yield",
+        "direction": None if r is None or strength(r) == "none" else "more allocated water, more yield" if r > 0
+        else "more allocated water, less yield",
         "finding": _finding(crop, len(per_field), r, area_unit),
         "example_fields": [
             {"field": key[1], "water_per_area": round(per_field[key][0], 1),
@@ -323,6 +372,9 @@ def water_vs_yield(session: Session, crop: str | None = None, year: int | str | 
         text = str(crop).strip().lower()
         wanted = next((c for c in crops if c.lower() == text), None) or next(
             (c for c in crops if text in c.lower() or c.lower() in text), None)
+        if wanted is None:  # asked by the name in the data's own language
+            local = _local_names(yields_data)
+            wanted = next((c for c, name in local.items() if name.lower() == text and c in crops), None)
         if wanted is None:
             raise ToolError(f"No crop {crop!r} in the data. It has: {', '.join(crops)}.")
 
@@ -360,8 +412,15 @@ def water_vs_yield(session: Session, crop: str | None = None, year: int | str | 
         _crop_facts(name, points[name], area_unit, factors, yield_how["yield_unit"], counts[name], cubic_per_stremma)
         for name in sorted(points) if wanted in (None, name)
     ]
+    local = _local_names(yields_data)
+    for item in results:
+        item["crop_el"] = local.get(item["crop"])
     caveats = ["A link in this data does not show that one thing causes the other: soil, weather and farming "
                "practice also differ between fields."]
+    if "incomplete" in water_how and water_how["incomplete"]:
+        left = len(water_how["incomplete"] & set(asked))
+        caveats.append(f"Only complete irrigation seasons are used; {left} field-years with an incomplete one were left out.")
+    caveats += [str(c) for c in water_data.dataset.caveats]
     if mixed:
         caveats.append(f"{mixed} field-years with more than one crop were left out.")
     if no_area:

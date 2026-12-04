@@ -27,7 +27,7 @@ def test_context_pack_values():
     assert registry.get("cluj-airquality-history").reference["pm10_eu_daily_limit_ug_m3"] == 50
     assert registry.get("ctp-cluj-live-vehicle-positions").codes == {}
     assert {registry.get(i).paging["style"] for i in ("gr-crop-yield", "gr-irrigation", "gr-soil-weather")} == {
-        "page", "offset", "next"
+        "offset", "next"
     }
     for dataset in registry:
         for relation in dataset.relations:

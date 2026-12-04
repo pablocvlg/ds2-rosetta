@@ -145,28 +145,15 @@ def test_bearer_prefix_is_accepted(flow):
     assert flow.data(endpoint, f"Bearer {token}").status_code == 200
 
 
-def test_page_style(flow):
-    endpoint, token = flow.edr("gr-crop-yield")
-    total = len(datasets.rows("gr-crop-yield", NOW))
-    paging = REGISTRY.get("gr-crop-yield").paging
-    page, size = paging["page_param"], paging["size_param"]
-    seen = []
-    for number in range(paging["first_page"], 20):
-        chunk = flow.data(endpoint, token, **{page: number, size: 100}).json()["content"]
-        if not chunk:
-            break
-        seen += chunk
-    assert len(seen) == total
-
-
-def test_offset_style(flow):
-    endpoint, token = flow.edr("gr-irrigation")
-    paging = REGISTRY.get("gr-irrigation").paging
-    offset, limit = paging["offset_param"], paging["limit_param"]
-    assert len(flow.data(endpoint, token).json()["items"]) == 50  # default page only
-    total = len(datasets.rows("gr-irrigation", NOW))
-    assert len(flow.data(endpoint, token, **{offset: total - 3, limit: 100}).json()["items"]) == 3
-    assert flow.data(endpoint, token, **{offset: total, limit: 100}).json()["items"] == []
+def test_offset_style_with_the_source_summary(flow):
+    for dataset_id in ("gr-crop-yield", "gr-irrigation"):
+        endpoint, token = flow.edr(dataset_id)
+        total = len(datasets.rows(dataset_id, NOW))
+        first = flow.data(endpoint, token, offset=0, limit=500).json()
+        assert first["meta"]["limit"] == 200 and first["meta"]["total"] == total  # capped at 200
+        part = flow.data(endpoint, token, offset=100, limit=50, page=1).json()
+        assert part["meta"]["returned"] == 50 == len(part["data"])
+        assert part["data"] == first["data"][100:150]
 
 
 def test_next_link_style(flow):
@@ -187,9 +174,9 @@ def test_filters(flow):
     rows = flow.data(
         endpoint, token,
         **{names["start_year"]: 2024, names["end_year"]: 2024, names["project"]: "SYN-PRJ-1"},
-    ).json()["content"]
+    ).json()["data"]
     assert rows
-    assert {(r["year"], r["db_project"]) for r in rows} == {(2024, "SYN-PRJ-1")}
+    assert {(r["year"], r["dbProject"]) for r in rows} == {(2024, "SYN-PRJ-1")}
 
     soil = REGISTRY.get("gr-soil-weather")
     endpoint, token = flow.edr(soil.id)

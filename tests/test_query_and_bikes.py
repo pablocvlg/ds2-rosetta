@@ -112,7 +112,7 @@ def test_count_with_conditions_and_time_groups():
     assert by_day["rows"][0]["value"] >= by_day["rows"][2]["value"]
     by_hour = facts_of(AIR, "pm10", "mean", group_by="hour")
     assert len(by_hour["rows"]) == 20 and "of 24 groups" in by_hour["note"]
-    years = facts_of("gr-crop-yield", "total_yield_kg", "sum", group_by="year", period="2024..2025")
+    years = facts_of("gr-crop-yield", "yieldKg", "sum", group_by="year", period="2024..2025")
     assert [r["group"] for r in years["rows"]] == ["2024", "2025"]
     assert years["records_matched"] == 62
 

@@ -1,5 +1,15 @@
 # Overnight runs, 4 December 2026
 
+## Run 11: Greek yield and irrigation
+
+- Both answer `{data, meta}` with offset and limit (200); all pages are fetched.
+- `water_vs_yield` joins on `fieldId` and year, uses complete seasons with an area, and gives each crop
+  both across fields and within fields (year-to-year). Volumes are called **allocated water**
+  (κατανεμημένο νερό), as the DS2 catalogue describes `volumeM3`.
+- The cards show rows with no area, area discrepancies, complete and incomplete seasons, events, and the
+  numbers in `meta.coverage`.
+- Template answers are still in English; Greek wording needs the LLM.
+
 ## Run 10: Cluj air
 
 - `cluj-airquality-history` is a plain list, one row per day and type, values as text. With one value a

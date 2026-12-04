@@ -264,25 +264,46 @@ def _field_years():
             yield year, f, water, crop_yield
 
 
+GREEK_CROPS = {"cotton": "Βαμβάκι", "maize": "Αραβόσιτος", "wheat": "Σιτάρι"}
+NO_AREA = (2025, "SYN-F30")  # this row has no area
+INCOMPLETE = (2025, "SYN-F31")  # this season's irrigation record is incomplete
+
+
+def _field_row(year: int, f: dict, crop_yield: float) -> dict:
+    """The keys that the yield and irrigation rows share."""
+    area = None if (year, f["field_id"]) == NO_AREA else f["area"]
+    return {"fieldId": f["field_id"], "fieldUuid": f"syn-uuid-{f['field_id']}", "year": year,
+            "dbProject": f["project"], "crop": GREEK_CROPS[f["crop"]], "normalizedCrop": f["crop"],
+            "varieties": "SYN variety", "product": "SYN product", "areaStremma": area,
+            "areaSource": "declared" if area else None, "polygonAreaStremma": round(f["area"] * 1.02, 1),
+            "areaDiscrepancy": f["field_id"] == "SYN-F02", "yieldKgPerStremma": round(crop_yield, 1),
+            "yieldKg": round(crop_yield * f["area"])}
+
+
 def _crop_yield(rng, now):
-    return [
-        {"year": year, "db_project": f["project"], "field_id": f["field_id"], "crop_type": f["crop"],
-         "field_area_stremma": f["area"], "yield_per_stremma_kg": round(y, 1), "total_yield_kg": round(y * f["area"])}
-        for year, f, _, y in _field_years()
-    ]
+    return [_field_row(year, f, y) for year, f, _, y in _field_years()]
 
 
 def _irrigation(rng, now):
     rows = []
-    for year, f, water, _ in _field_years():
+    for year, f, water, crop_yield in _field_years():
         total = water * f["area"]
-        events = [
-            {"date": date(year, month, 15).isoformat(), "water_m3": round(total / 4, 1)} for month in (5, 6, 7, 8)
-        ]
-        rows.append({"year": year, "db_project": f["project"], "field_id": f["field_id"],
-                     "season": {"start": date(year, 5, 1).isoformat(), "end": date(year, 9, 15).isoformat()},
-                     "irrigation_events": events, "allocated_water_m3": round(total, 1)})
+        events = [{"eventIndex": n, "date": date(year, month, 15).isoformat(), "volumeM3": round(total / 4, 1)}
+                  for n, month in enumerate((5, 6, 7, 8), start=1)]
+        complete = (year, f["field_id"]) != INCOMPLETE
+        rows.append({**_field_row(year, f, crop_yield), "seasonStart": date(year, 5, 1).isoformat(),
+                     "seasonEnd": date(year, 9, 15).isoformat(), "targetEventCount": 4, "efficiency": 0.8,
+                     "status": "complete" if complete else "incomplete",
+                     "reason": None if complete else "SYN missing events",
+                     "seasonalTotals": {"et0Mm": 700, "etcMm": 520, "rainMm": 110, "effectiveRainMm": 80,
+                                        "volumeM3": round(total, 1)},
+                     "events": events})
     return rows
+
+
+def coverage(data: list[dict]) -> dict:
+    return {"fields": len({r["fieldId"] for r in data}), "rowsWithoutArea": sum(r["areaStremma"] is None for r in data),
+            "rowsWithAreaDiscrepancy": sum(r["areaDiscrepancy"] for r in data)}
 
 
 def _soil_weather(rng, now):
@@ -338,8 +359,8 @@ DATASETS = {
     "cluj-parking": (_parking, _json),
     "clujbike-stations": (_clujbike, _json),
     "cluj-airquality-history": (_cluj_air, _json),
-    "gr-crop-yield": (_crop_yield, _nested("content")),
-    "gr-irrigation": (_irrigation, _nested("items")),
+    "gr-crop-yield": (_crop_yield, _nested("data")),
+    "gr-irrigation": (_irrigation, _nested("data")),
     "gr-soil-weather": (_soil_weather, _nested("results")),
 }
 

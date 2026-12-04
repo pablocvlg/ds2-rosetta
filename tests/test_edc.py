@@ -28,16 +28,19 @@ def test_changed_asset_id():
     assert Rig(renamed).pull("gr-irrigation").records
 
 
+def with_paging(dataset_id, **changes):
+    """With small pages where the registry's would take everything at once."""
+    dataset = REGISTRY.get(dataset_id)
+    if dataset.paging["style"] == "offset":
+        changes = {"size": 50, **changes}
+    return dataclasses.replace(dataset, paging={**dataset.paging, **changes})
+
+
 @pytest.mark.parametrize("dataset_id", ["gr-crop-yield", "gr-irrigation", "gr-soil-weather"])
 def test_paging_collects_every_page(dataset_id):
-    pull = Rig().pull(dataset_id)
-    assert pull.provenance.pages > 1
+    pull = Rig().connector.pull(with_paging(dataset_id))
+    assert pull.provenance.pages > 1 and not pull.provenance.truncated
     assert len(pull.records) == len(datasets.rows(dataset_id, NOW))
-
-
-def with_paging(dataset_id, **changes):
-    dataset = REGISTRY.get(dataset_id)
-    return dataclasses.replace(dataset, paging={**dataset.paging, **changes})
 
 
 @pytest.mark.parametrize("dataset_id", ["gr-crop-yield", "gr-irrigation", "gr-soil-weather"])
@@ -49,15 +52,20 @@ def test_page_limit_is_reported(dataset_id):
 
 
 def test_limit_equal_to_the_number_of_pages_is_not_truncated():
-    pages = Rig().pull("gr-crop-yield").provenance.pages
+    pages = Rig().connector.pull(with_paging("gr-crop-yield")).provenance.pages
     assert not Rig().connector.pull(with_paging("gr-crop-yield", max_pages=pages)).provenance.truncated
 
 
 def test_ignored_paging_parameters_are_reported():
     # The mock does not know these names, so every request gets the first page.
-    pull = Rig().connector.pull(with_paging("gr-crop-yield", page_param="nope", size_param="nope"))
+    pull = Rig().connector.pull(with_paging("gr-crop-yield", offset_param="nope", limit_param="nope"))
     assert pull.provenance.pages == 1
     assert pull.provenance.truncated
+
+
+def test_the_source_summary_is_kept():
+    pull = Rig().pull("gr-crop-yield")
+    assert pull.provenance.meta["coverage"]["rowsWithoutArea"] == 1
 
 
 def test_filters():

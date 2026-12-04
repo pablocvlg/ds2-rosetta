@@ -22,6 +22,10 @@ PLANTED = {
     ("bike-hire-docking-stations", "missing", "availability"),
     ("moms-air-qualkity-measurements", "missing", "o3"),
     ("moms-air-qualkity-measurements", "missing", "no2"),
+    # One Greek row has no area, and one season is incomplete.
+    ("gr-crop-yield", "missing", "areaStremma"), ("gr-crop-yield", "missing", "areaSource"),
+    ("gr-irrigation", "missing", "areaStremma"), ("gr-irrigation", "missing", "areaSource"),
+    ("gr-irrigation", "missing", "reason"),
     # One car park is not reporting.
     ("cluj-parking", "missing", "locuri_libere"),
     *(("cluj-parking", "missing", f"detalii.{way}{minutes}min") for minutes in (5, 10, 15) for way in ("in", "out")),
@@ -142,7 +146,7 @@ def test_summaries(cards):
     assert air["relations"][0]["field_found"]
     crop = cards["gr-crop-yield"]
     assert crop["period"]["text"] == "2020 to 2025"
-    assert crop["entities"] == {"field": "field_id", "count": 31}
+    assert crop["entities"] == {"field": "fieldId", "count": 31}
     cluj = cards["cluj-airquality-history"]
     assert (cluj["roles"]["variable"], cluj["roles"]["value"]) == ("type", "value")
 
@@ -156,7 +160,7 @@ def test_field_types(cards):
     vehicle = field(cards["ctp-cluj-live-vehicle-positions"], "vehicle_type")
     assert vehicle["type"] == "category"
     assert vehicle["codes"] == {} and vehicle["unexplained_codes"] == ["0", "11", "3"]  # never guessed
-    assert field(cards["gr-irrigation"], "irrigation_events[].water_m3")["type"] == "number"
+    assert field(cards["gr-irrigation"], "events[].volumeM3")["type"] == "number"
 
 
 # --- Conversions -------------------------------------------------------------
@@ -165,14 +169,14 @@ def test_field_types(cards):
 def test_stremma_conversion(cards):
     rows = datasets.rows("gr-crop-yield", NOW)
     found = {c["field"]: c for c in cards["gr-crop-yield"]["conversions"]}
-    assert set(found) == {"field_area_stremma", "yield_per_stremma_kg"}  # total kg is not converted
-    areas = [r["field_area_stremma"] for r in rows]
-    area = found["field_area_stremma"]
+    assert set(found) == {"areaStremma", "polygonAreaStremma", "yieldKgPerStremma"}  # total kg is not converted
+    areas = [r["areaStremma"] for r in rows if r["areaStremma"]]
+    area = found["areaStremma"]
     assert area["to_unit"] == "ha"
     assert area["min"] == pytest.approx(min(areas) / 10)
     assert area["max"] == pytest.approx(max(areas) / 10)
-    yields = [r["yield_per_stremma_kg"] for r in rows]
-    converted = found["yield_per_stremma_kg"]
+    yields = [r["yieldKgPerStremma"] for r in rows]
+    converted = found["yieldKgPerStremma"]
     assert converted["to_unit"] == "t/ha"
     assert converted["median"] == pytest.approx(median(yields) / 100, abs=0.001)
 

@@ -12,7 +12,7 @@ CALLS = [
     ("list_datasets", {}), ("data_card", {"dataset_id": "gr-crop-yield"}),
     ("data_card", {"dataset_id": "moms-air-qualkity-measurements"}),
     ("quality_check", {"dataset_id": "cluj-parking"}),
-    ("query_dataset", {"dataset_id": "gr-crop-yield", "measure": "yield_per_stremma_kg", "group_by": "crop_type"}),
+    ("query_dataset", {"dataset_id": "gr-crop-yield", "measure": "yieldKgPerStremma", "group_by": "normalizedCrop"}),
     ("query_dataset", {"dataset_id": "cluj-parking", "measure": "locuri_libere", "aggregate": "latest"}),
     ("explain_air", {"city": "murska-sobota", "period": "yesterday"}), ("explain_air", {"city": "cluj"}),
     ("compare_air", {}), ("water_vs_yield", {}), ("mobility_now", {}), ("compare_bikes", {}),
@@ -62,10 +62,10 @@ def test_text_with_no_data(empty, usage, name, arguments):
 
 def test_stremma_figures_are_converted_in_the_facts(full, usage):
     result = tools.run(full, usage, "query_dataset",
-                       {"dataset_id": "gr-crop-yield", "measure": "yield_per_stremma_kg", "aggregate": "max"})
+                       {"dataset_id": "gr-crop-yield", "measure": "yieldKgPerStremma", "aggregate": "max"})
     total = result["facts"]["total"]
     assert total["value_t_per_ha"] == round(total["value"] / 100, 2)
-    area = tools.run(full, usage, "query_dataset", {"dataset_id": "gr-crop-yield", "measure": "field_area_stremma"})
+    area = tools.run(full, usage, "query_dataset", {"dataset_id": "gr-crop-yield", "measure": "areaStremma"})
     assert area["facts"]["total"]["value_ha"] == round(area["facts"]["total"]["value"] / 10, 2)
     crop = tools.run(full, usage, "water_vs_yield", {"crop": "cotton"})["facts"]["crops"][0]
     assert crop["median_water_m3_per_ha"] == round(crop["median_water_per_area"] * 10)

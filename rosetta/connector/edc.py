@@ -68,6 +68,7 @@ class Provenance:
     test_data: bool = False
     truncated: bool = False
     notes: list[str] = field(default_factory=list)
+    meta: dict | None = None  # the source's own summary of the data, from the first page
     data_end: str | None = None  # the newest record's date, when the recent window was empty
 
 
@@ -471,6 +472,17 @@ class Connector:
                     kind, document, enveloped = "json", items, True
                     total = response.json().get(paging.get("total_field", "total"))
                     total = total if isinstance(total, int) else None
+            named = paging.get("items_field")
+            if style == "offset" and named:
+                items = document.get(named) if isinstance(document, dict) else None
+                if not isinstance(items, list):
+                    raise ConnectorError(f"GET {urlsplit(url).path}: the answer has no list of {named}")
+                meta = document.get("meta")
+                if isinstance(meta, dict):
+                    provenance.meta = provenance.meta or meta
+                    total = meta.get(paging.get("total_field", "total"))
+                    total = total if isinstance(total, int) else None
+                kind, document = "json", items
             if style == "page-total" and not enveloped and provenance.pages:
                 raise ConnectorError(f"GET {urlsplit(url).path}: a later page has no list of items")
             page = parse.records_from(kind, document, dataset.timezone, parse.time_fields(dataset.roles))
@@ -493,6 +505,8 @@ class Connector:
             if response.headers.get(TEST_DATA_HEADER, "").lower() == "true":
                 provenance.test_data = True
             if style is None:
+                break
+            if style == "offset" and total is not None and len(records) >= total:
                 break
             if style == "page-total":
                 if not enveloped:  # not the expected shape: the answer is taken as it is

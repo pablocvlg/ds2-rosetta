@@ -1,7 +1,8 @@
 import json
-from statistics import median
+from statistics import correlation, median
 
 from mock import datasets
+from rosetta.agent import templates
 from rosetta.catalog.registry import load_registry
 from rosetta.insights.agri import water_vs_yield
 from tests.connector_helpers import NOW
@@ -20,9 +21,9 @@ def test_planted_patterns():
     facts, found = result["facts"], crops(result)
     assert (facts["fields_in_yield_data"], facts["fields_matched"], facts["match_rate_percent"]) == (31, 31, 100.0)
     assert (facts["water_unit"], facts["yield_unit"]) == ("m³ per stremma", "kg per stremma")
-    assert found["cotton"]["strength"] == "strong" and found["cotton"]["direction"] == "more water, more yield"
+    assert found["cotton"]["strength"] == "strong" and found["cotton"]["direction"] == "more allocated water, more yield"
     assert found["maize"]["strength"] in ("none", "weak")
-    assert found["maize"]["direction"] != "more water, more yield"
+    assert found["maize"]["direction"] != "more allocated water, more yield"
     assert found["wheat"]["strength"] == "too few fields" and found["wheat"]["spearman"] is None
     for crop in found.values():
         assert crop["finding"].startswith("In this data")
@@ -32,19 +33,51 @@ def test_planted_patterns():
     json.dumps(result)
 
 
-def test_numbers_match_the_records():
-    rows = datasets.rows(YIELD, NOW)
-    water = {(r["field_id"], r["year"]): r["allocated_water_m3"] for r in datasets.rows(WATER, NOW)}
+def used(crop: str) -> dict:
+    """{field: [(water per stremma, yield per stremma)]} from complete seasons with an area."""
+    water = {(r["fieldId"], r["year"]): r["seasonalTotals"]["volumeM3"]
+             for r in datasets.rows(WATER, NOW) if r["status"] == "complete"}
     per_field = {}
-    for r in rows:
-        if r["crop_type"] == "cotton":
-            pair = (water[r["field_id"], r["year"]] / r["field_area_stremma"], r["yield_per_stremma_kg"])
-            per_field.setdefault(r["field_id"], []).append(pair)
+    for r in datasets.rows(YIELD, NOW):
+        key = (r["fieldId"], r["year"])
+        if r["normalizedCrop"] == crop and r["areaStremma"] and key in water:
+            per_field.setdefault(r["fieldId"], []).append((water[key] / r["areaStremma"], r["yieldKgPerStremma"]))
+    return per_field
+
+
+def test_numbers_match_the_records():
+    per_field = used("cotton")
     medians = [(median(w for w, _ in v), median(y for _, y in v)) for v in per_field.values()]
     cotton = crops(water_vs_yield(library()))["cotton"]
     assert cotton["median_water_per_area"] == round(median(w for w, _ in medians), 1)
     assert cotton["median_yield_per_area"] == round(median(y for _, y in medians), 1)
     assert cotton["median_yield_t_per_ha"] == round(median(y for _, y in medians) / 100, 2)
+    assert cotton["crop_el"] == "Βαμβάκι" and cotton["field_years"] == sum(map(len, per_field.values()))
+
+
+def test_within_fields_and_left_out_seasons():
+    deltas = []
+    for cases in used("cotton").values():
+        mw = sum(w for w, _ in cases) / len(cases)
+        my = sum(y for _, y in cases) / len(cases)
+        deltas += [(w - mw, y - my) for w, y in cases]
+    result = water_vs_yield(library())["facts"]
+    within = crops(water_vs_yield(library()))["cotton"]["within_fields"]
+    assert within["fields"] == 14 and within["field_seasons"] == len(deltas) == 84
+    assert within["spearman"] == round(correlation(*zip(*deltas), method="ranked"), 2)
+    assert any("1 field-years with an incomplete one" in c for c in result["caveats"])
+    assert "volumes are the allocated amounts listed in the DS2 catalogue" in result["caveats"]
+    said = templates.render(water_vs_yield(library()))
+    assert "allocated" in said and "water used" not in said and "applied" not in said
+    assert crops(water_vs_yield(library(), crop="Βαμβάκι")).keys() == {"cotton"}
+
+
+def test_cards_show_coverage_and_seasons():
+    lib = library()
+    assert any("Rows with no area: 1 of 186." == c for c in lib.card(YIELD)["caveats"])
+    assert any("areas disagree: 6." in c for c in lib.card(YIELD)["caveats"])
+    caveats = " ".join(lib.card(WATER)["caveats"])
+    assert "Seasons complete: 185; incomplete: 1." in caveats and "Irrigation events: 744." in caveats
 
 
 def test_crop_and_year():

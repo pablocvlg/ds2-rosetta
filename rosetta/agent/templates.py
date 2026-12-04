@@ -34,7 +34,9 @@ def _water(facts: dict) -> str:
     lines = []
     for crop in facts["crops"]:
         tonnes = crop["median_yield_t_per_ha"]
-        line = f"{crop['finding']} Median water: {crop['median_water_per_area']} {facts['water_unit']}"
+        name = f" ({crop['crop_el']})" if crop.get("crop_el") else ""
+        line = (f"{crop['crop']}{name}, {crop['field_years']} field-seasons: {crop['finding']} "
+                f"{crop['within_fields']['finding']} Median allocated water: {crop['median_water_per_area']} {facts['water_unit']}")
         line += f"; median yield: {crop['median_yield_per_area']} {facts['yield_unit']}"
         lines.append(line + (f" ({tonnes} t/ha)." if tonnes is not None else "."))
     return _join(*lines, f"Fields matched between yield and irrigation: {facts['fields_matched']} of "

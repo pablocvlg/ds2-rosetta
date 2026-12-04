@@ -34,7 +34,7 @@ def test_dataset_saves_a_snapshot(capsys):
     rig = Rig()
     assert run(rig, "--dataset", "gr-crop-yield") == 0
     out = capsys.readouterr().out
-    assert "TEST DATA" in out and "yield_per_stremma_kg" in out
+    assert "TEST DATA" in out and "yieldKgPerStremma" in out
     assert snapshot_path(rig.settings.data_dir, "gr-crop-yield").is_file()
 
 
