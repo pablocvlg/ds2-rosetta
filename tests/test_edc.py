@@ -90,7 +90,7 @@ def test_parsed_values_and_local_times():
     local = rig.pull("gr-soil-weather").records[-1]["timestamp"]
     assert local.hour == (int(sent[11:13]) + 2) % 24
 
-    assert rig.pull("bike-hire-docking-stations").records[0]["geometry"]["type"] == "Point"
+    assert rig.pull("bike-hire-docking-stations").records[0]["totalSlotNumber"] > 0
 
 
 def test_endpoint_is_used_as_returned():

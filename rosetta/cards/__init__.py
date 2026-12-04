@@ -49,6 +49,14 @@ def fetched_freshness(dataset: Dataset, entry: Entry, now: datetime) -> dict | N
             "text": f"fetched {profile.duration_text(age)} ago (the data has no timestamp)"}
 
 
+def by_municipality(records: list[dict], name: str, separator: str) -> list[tuple[str, list[dict]]]:
+    """Records grouped by the municipality that starts their name, most stations first."""
+    found: dict[str, list[dict]] = {}
+    for record in records:
+        found.setdefault(str(record.get(name) or "not stated").split(separator)[0].strip(), []).append(record)
+    return sorted(found.items(), key=lambda item: (-len(item[1]), item[0]))
+
+
 def data_notes(dataset: Dataset, entry: Entry) -> list[str]:
     """Counts a reader of this dataset needs, for the roles the registry names."""
     roles, records, out = dataset.roles, entry.records, []
@@ -67,6 +75,13 @@ def data_notes(dataset: Dataset, entry: Entry) -> list[str]:
     if isinstance(names, dict):
         found = sorted({str(names.get(str(r.get(entity)), r.get(entity))) for r in records if r.get(entity)})
         out.append(f"Stations: {', '.join(found)}.")
+    separator, capacity = roles.get("municipality_separator"), roles.get("capacity")
+    if separator and records:
+        found = by_municipality(records, roles.get("name") or "name", separator)
+        out.append("Stations per municipality: " + ", ".join(f"{m} {len(r)}" for m, r in found) + ".")
+        docks = [r[capacity] for r in records if isinstance(r.get(capacity), (int, float))]
+        if docks:
+            out.append(f"Docks in total: {int(sum(docks))}.")
     share = (entry.provenance.meta or {}).get("no_reading_percent") if entry.provenance else None
     if share is not None:
         out.append(f"Readings with no value (-9999): {share}%.")
@@ -80,7 +95,7 @@ def data_notes(dataset: Dataset, entry: Entry) -> list[str]:
 
 def add_shape_count(card: dict, dataset: Dataset, registry, get_entry) -> dict:
     """For a geo dataset whose shapes come from a lookup: how many of its items have one."""
-    if dataset.kind != "geo" or card["status"] == "unavailable":
+    if dataset.kind not in ("geo", "stations") or card["status"] == "unavailable":
         return card
     for other in registry:
         key = next((s.get("field", "id") for s in other.lookup.get("sources", []) if s["dataset"] == dataset.id), None)

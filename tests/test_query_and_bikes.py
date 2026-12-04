@@ -35,7 +35,15 @@ def error_of(*args, **kwargs) -> str:
 def test_compare_bikes_says_when_availability_is_missing():
     result = compare_bikes(library())
     ms, cluj = cities(result)["Murska Sobota"], cities(result)["Cluj-Napoca"]
-    assert ms["stations"] == 6 and ms["docks"] == sum(f["properties"]["docks"] for f in datasets.rows(SI_BIKES, NOW))
+    si = datasets.rows(SI_BIKES, NOW)
+    assert ms["stations"] == 21 and ms["docks"] == sum(r["totalSlotNumber"] for r in si)
+    assert ms["in_town"]["stations"] == 12 and ms["nearby_towns"]["stations"] == 9
+    assert ms["in_town"]["docks"] + ms["nearby_towns"]["docks"] == ms["docks"]
+    assert any("known only for Cluj-Napoca" in line for line in result["facts"]["differences"])
+    card = library().card(SI_BIKES)
+    assert any(c.startswith("Stations per municipality: Murska Sobota 12") for c in card["caveats"])
+    assert card["shapes"] == {"count": 21, "of": 21, "from": "moms-get-geo"}
+    assert "The data has no live availability." in card["caveats"]
     assert ms["bikes_available"] is None and not ms["has_availability"] and ms["empty_stations_total"] is None
     assert "no field for bikes available" in ms["note"] and ms["note"] in result["facts"]["notes"]
     rows = datasets.rows(BIKES, NOW)
@@ -47,6 +55,12 @@ def test_compare_bikes_says_when_availability_is_missing():
     assert result["labels"] == ["TEST DATA"] and "population" in result["facts"]["caveats"][0]
     assert "resident" not in json.dumps(result)
     json.dumps(result)
+
+
+def test_a_bike_station_with_no_location_stays_unplaced():
+    geo = [r for r in datasets.rows("moms-get-geo", NOW) if r["entity_id"] != 9021]
+    card = library({"moms-get-geo": geo}).card(SI_BIKES)
+    assert card["rows"] == 21 and (card["shapes"]["count"], card["shapes"]["of"]) == (20, 21)
 
 
 def test_compare_bikes_with_availability_in_both_and_with_a_city_missing():

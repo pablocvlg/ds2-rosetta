@@ -6,7 +6,7 @@ spaces and available bikes are never guessed from an unclear field.
 
 from dataclasses import dataclass
 
-from rosetta.cards import fetched_freshness, profile
+from rosetta.cards import by_municipality, fetched_freshness, profile
 from rosetta.insights import geo
 from rosetta.insights.common import Loaded, Session, ToolError, cell, find, key_text, name_field, number, tool
 
@@ -244,8 +244,10 @@ def _bike_city(city: str, loaded: Loaded, session: Session) -> dict:
         note = (f"The data of {city} has no field for bikes available now, so it cannot say how many can be hired.")
     elif len(bikes) < len(found):
         note = f"{len(found) - len(bikes)} stations give no figure for available bikes."
+    towns = _towns(loaded)
     return {
         **out,
+        **towns,
         "stations": len(found),
         "docks": sum(docks) if docks else None,
         "stations_with_docks_figure": len(docks),
@@ -254,6 +256,29 @@ def _bike_city(city: str, loaded: Loaded, session: Session) -> dict:
         "empty_stations_total": sum(b == 0 for b in bikes) if bikes else None,
         "data_age": data_age(loaded, session),
         "note": note,
+    }
+
+
+def _towns(loaded: Loaded) -> dict:
+    """Stations and docks in the home municipality against the towns around it."""
+    roles = loaded.dataset.roles
+    separator, home = roles.get("municipality_separator"), roles.get("home_municipality")
+    name, capacity = name_field(loaded), roles.get("capacity")
+    if not (separator and home and name):
+        return {}
+    groups = by_municipality(loaded.table.records, name, separator)
+    if not any(town == home for town, _ in groups):
+        return {}
+
+    def totals(records: list[dict]) -> dict:
+        docks = [r[capacity] for r in records if isinstance(r.get(capacity), (int, float))]
+        return {"stations": len(records), "docks": int(sum(docks)) if docks else None}
+
+    nearby = [(town, records) for town, records in groups if town != home]
+    return {
+        "in_town": {"name": home, **totals(dict(groups)[home])},
+        "nearby_towns": {"names": [town for town, _ in nearby],
+                         **totals([r for _, records in nearby for r in records])},
     }
 
 
@@ -266,7 +291,17 @@ def compare_bikes(session: Session) -> dict:
     if a["available"] and b["available"]:
         for key, what in (("stations", "Bike stations"), ("docks", "Docks"), ("bikes_available", "Bikes available now")):
             shown = [f"{c['city']} {c[key] if c[key] is not None else 'not in the data'}" for c in (a, b)]
-            differences.append(f"{what}: {', '.join(shown)}.")
+            if key != "bikes_available" or a["has_availability"] == b["has_availability"]:
+                differences.append(f"{what}: {', '.join(shown)}.")
+        if "in_town" in a:
+            town, nearby = a["in_town"], a["nearby_towns"]
+            differences.append(
+                f"The Murska Sobota data covers the Pomurje region: in {town['name']}, stations {town['stations']} "
+                f"and docks {town['docks']}; in nearby towns, stations {nearby['stations']} and docks {nearby['docks']}.")
+        for has, without in ((a, b), (b, a)):
+            if has["has_availability"] and not without["has_availability"]:
+                differences.append(f"Live bikes are known only for {has['city']}: {has['bikes_available']} available "
+                                   f"now. The {without['city']} data has no live availability.")
     return {
         "cities": [a, b],
         "differences": differences,

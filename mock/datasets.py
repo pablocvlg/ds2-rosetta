@@ -54,14 +54,6 @@ def _square(lon: float, lat: float, size: float) -> list:
     return [[[lon, lat], [lon + size, lat], [lon + size, lat + size], [lon, lat + size], [lon, lat]]]
 
 
-def _feature(geometry_type: str, coordinates, **properties) -> dict:
-    return {
-        "type": "Feature",
-        "geometry": {"type": geometry_type, "coordinates": coordinates},
-        "properties": properties,
-    }
-
-
 # --- Murska Sobota -----------------------------------------------------------
 
 
@@ -152,6 +144,9 @@ def _traffic_count(rng, now):
     return rows
 
 
+SI_BIKE_IDS = tuple(range(9001, 9022))
+
+
 def _get_geo(rng, now):
     """What the lookup knows: a point per sensor and counter, a shape per district and street."""
     rows = []
@@ -160,15 +155,19 @@ def _get_geo(rng, now):
         rows.append({"entity_id": entity, "geometry": {"type": "Point", "coordinates": [lon, lat]}})
     for ids, found in ((DISTRICT_IDS, _district_shapes()), (STREET_IDS, _street_shapes())):
         rows += [{"entity_id": i, "geometry": shape} for i, shape in zip(ids, found)]
+    for number in SI_BIKE_IDS:
+        lat, lon = _point(rng, MS_CENTRE)
+        rows.append({"entity_id": number, "geometry": {"type": "Point", "coordinates": [lon, lat]}})
     return rows
 
 
 def _si_bikes(rng, now):
-    features = []
-    for i in range(1, 7):
-        lat, lon = _point(rng, MS_CENTRE)
-        features.append(_feature("Point", [lon, lat], id=f"SYN-MSB-{i}", name=f"SYN postaja {i}", docks=rng.choice([6, 8, 10])))
-    return features
+    """As the Portal serves it: id, "municipality - place" and the number of docks."""
+    rows = []
+    for i, number in enumerate(SI_BIKE_IDS, start=1):
+        town = "Murska Sobota" if i <= 12 else ("SYN Beltinci" if i <= 17 else "SYN Radenci")
+        rows.append({"id": str(number), "name": f"{town} - SYN postaja {i}", "totalSlotNumber": rng.choice([6, 8, 10])})
+    return rows
 
 
 # --- Cluj-Napoca -------------------------------------------------------------
@@ -350,11 +349,6 @@ def _json(value) -> tuple[bytes, str]:
     return json.dumps(value, ensure_ascii=False).encode(), "application/json; charset=utf-8"
 
 
-def _geojson(rows):
-    body, _ = _json({"type": "FeatureCollection", "features": rows})
-    return body, "application/geo+json"
-
-
 def _nested(*keys):
     def render(rows):
         value = rows
@@ -373,7 +367,7 @@ DATASETS = {
     "moms-air-qualkity-measurements": (_air_measurements, _json),
     "moms-traffic-count": (_traffic_count, _json),
     "moms-get-geo": (_get_geo, _json),
-    "bike-hire-docking-stations": (_si_bikes, _geojson),
+    "bike-hire-docking-stations": (_si_bikes, _json),
     "ctp-cluj-live-vehicle-positions": (_vehicles, _json),
     "cluj-parking": (_parking, _json),
     "clujbike-stations": (_clujbike, _json),

@@ -91,6 +91,7 @@ datasets:
           - {dataset: moms-traffic-count, field: entity_id}
           - {dataset: moms-city-districts, field: id}
           - {dataset: moms-streets, field: id}
+          - {dataset: bike-hire-docking-stations, field: id}
     direct:
       paging: null
     ttl_seconds: 3600
@@ -160,17 +161,26 @@ datasets:
 
   - id: bike-hire-docking-stations
     pilot: si
-    title: Bike-hire docking stations in Murska Sobota
+    title: Bike-hire docking stations around Murska Sobota (Pomurje)
     kind: stations
     persona: City officers and residents, Murska Sobota
     default_lang: sl
     timezone: Europe/Ljubljana
     access:
       asset_id: bike-hire-docking-stations
+    direct:
+      paging: null  # a plain list of {id, name, totalSlotNumber}
     ttl_seconds: 3600
+    # A name is "municipality - place". Locations come from moms-get-geo by id.
+    roles: {entity: id, name: name, capacity: totalSlotNumber, municipality_separator: " - ",
+            home_municipality: Murska Sobota}
+    relations:
+      - {field: id, to: moms-get-geo, to_field: entity_id}
     caveats:
-      - Described as station data; it may have no live availability.
+      - The data has no live availability.
     fields:
+      name: {meaning: "Municipality and place of the station"}
+      totalSlotNumber: {meaning: Docks at the station}
       availability:
         expected: true
         any_of: [available, availability, free]

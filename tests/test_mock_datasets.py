@@ -29,7 +29,7 @@ def test_same_now_same_data(dataset_id):
 @pytest.mark.parametrize(
     "dataset_id",
     [
-        "moms-settlements", "moms-city-districts", "moms-streets", "bike-hire-docking-stations", "cluj-parking", "clujbike-stations",
+        "moms-settlements", "moms-city-districts", "moms-streets", "cluj-parking", "clujbike-stations",
     ],
 )
 def test_names_are_marked_synthetic(dataset_id):
@@ -89,8 +89,8 @@ def test_bikes():
     cluj = datasets.rows("clujbike-stations", NOW)
     assert Counter(r["Nr_porti_cu_bicicleta"] == "0" for r in cluj)[True] >= 2
     assert all(isinstance(v, str) for r in cluj for v in r.values())
-    for feature in datasets.rows("bike-hire-docking-stations", NOW):
-        assert not any("available" in key for key in feature["properties"])
+    for station in datasets.rows("bike-hire-docking-stations", NOW):
+        assert set(station) == {"id", "name", "totalSlotNumber"} and "SYN" in station["name"]
 
 
 def test_vehicles_and_live_freshness():
