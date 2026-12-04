@@ -31,6 +31,10 @@ def create_app(library: Library | None = None) -> FastAPI:
             raise HTTPException(404, "unknown dataset")
         return found
 
+    @app.get("/api/connector/log")
+    def connector_log() -> dict:
+        return library.connector_log()
+
     # Mounted last so that API routes take precedence. Serves index.html at "/".
     app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")
     return app

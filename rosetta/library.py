@@ -109,6 +109,12 @@ class Library:
             badges.append("NO DATA")
         return badges
 
+    def connector_log(self) -> dict:
+        """The Connector calls so far, oldest first. Only live mode makes any."""
+        connector = self.store.connector if self.settings.mode == "live" else None
+        calls = list(connector.calls.copy()) if connector else []  # copy: pulls may be running
+        return {"mode": self.settings.mode, "calls": calls}
+
     def card(self, dataset_id: str) -> dict | None:
         """The dataset's card, or None for an unknown id."""
         dataset = self.store.registry.get(dataset_id)

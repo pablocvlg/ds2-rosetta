@@ -101,6 +101,28 @@ def test_healthz_touches_no_data():
     assert library._store is None
 
 
+def test_connector_log():
+    rig = Rig(env={"ROSETTA_EDC_API_KEY": "syn-secret-management-key"}, api_key="syn-secret-management-key")
+    client, _ = live(rig)
+    assert client.get("/api/connector/log").json() == {"mode": "live", "calls": []}
+    client.get("/api/datasets/cluj-parking/card")
+    response = client.get("/api/connector/log")
+    calls = response.json()["calls"]
+    assert {"time", "method", "path", "status", "duration_ms"} == set(calls[0])
+    assert any(c["path"].endswith("/v3/transferprocesses") for c in calls)
+    assert calls[-1]["path"].startswith("/public") and calls[-1]["status"] == 200
+    tokens = {h["authorization"] for _, p, h in rig.mock.requests if p.startswith("/public")}
+    assert tokens
+    for secret in tokens | {"syn-secret-management-key"}:
+        assert secret not in response.text
+
+
+def test_connector_log_is_empty_without_a_connector():
+    client = synthetic_client()
+    client.get("/api/datasets")
+    assert client.get("/api/connector/log").json() == {"mode": "synthetic", "calls": []}
+
+
 def test_missing_registry_still_starts(tmp_path):
     library = Library(get_settings({"ROSETTA_DATASETS_FILE": str(tmp_path / "none.yaml")}))
     client = TestClient(create_app(library))
