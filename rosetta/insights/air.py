@@ -402,6 +402,22 @@ def _greek_lines(column: dict) -> list[str]:
     ]
 
 
+def _card_notes(results: list, greece: dict, shared: dict | None, note: str) -> list[str]:
+    """At most three short lines under the cards: only what the cards do not show."""
+    out = []
+    if shared:
+        first, last = date.fromisoformat(shared["from"]), date.fromisoformat(shared["to"])
+        out.append(f"Compared over the days both cities cover, within {short_range(first, last)}.")
+    elif all(r["available"] for r in results):
+        out.append(note)
+    if greece["available"]:
+        out.append("Greece's figures are for another period and are not compared.")
+    assumed = any("assumed" in r.get("unit_note", "") for r in results)
+    out.append("Sensor placing differs, so no figure stands for a whole city"
+               + ("; µg/m³ is assumed where no unit is stated." if assumed else "."))
+    return out[:3]
+
+
 def _window_points(found: Series | None, period: str | None, now: datetime, loaded: Loaded) -> list[Point]:
     if found is None:
         return []
@@ -472,6 +488,7 @@ def compare_air(session: Session, period: str | None = None) -> dict:
         "period_note": note,
         "cities": [*results, greece],
         "differences": differences,
+        "card_notes": _card_notes(results, greece, shared, note),
         "greece": _greek_lines(greece),
         "caveats": ["Murska Sobota's daily value is the mean of its sensors; Cluj-Napoca's is as its data gives it.",
                     "Sensors are placed differently in each city, so the figures do not stand for a whole city."],

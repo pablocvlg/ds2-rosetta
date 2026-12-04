@@ -139,6 +139,9 @@ ROUTE_NUMBER = re.compile(r"\b(?:route|line|linij\w*|linia|traseul|γραμμη)
 POINT = re.compile(r"-?\d{1,2}\.\d+\s*,\s*-?\d{1,3}\.\d+")
 
 
+RUNNING = _words("running", "in service", "circul", "vozi$", "vozijo", "κυκλοφορουν", "κυκλοφορει", "σε υπηρεσια")
+
+
 def _vehicle_query(folded: str) -> dict:
     where = []
     code = next((c for c, pattern in VEHICLE_TYPES if pattern.search(folded)), None)
@@ -151,6 +154,8 @@ def _vehicle_query(folded: str) -> dict:
     number = ROUTE_NUMBER.search(folded)
     if number:
         where.append({"field": "route_id", "op": "=", "value": number[1]})
+    if RUNNING.search(folded) and not number:
+        where.append({"field": "route_id", "op": "is_set", "value": ""})
     arguments = {"dataset_id": "ctp-cluj-live-vehicle-positions", "aggregate": "count"}
     if where:
         arguments["where"] = where

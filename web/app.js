@@ -612,16 +612,10 @@ function comparison(heading, result, pairs) {
   out.push(el("div", { class: "chips" }, ...result.labels.map(badge)));
   if (!facts.cities) out.push(english("p", { class: "answer" }, facts.error));
   else {
-    const notes = [facts.period_note, ...(facts.greece ?? []).slice(1), ...facts.cities.map((c) => c.unit_note || (c.available ? c.note : ""))];
-    // A missing city says so in its own card, and nowhere below the cards.
-    const gone = facts.cities.filter((c) => !c.available && c.note).map((c) => c.note);
-    const once = (line) => !gone.some((note) => line.includes(note));
-    const findings = [...(facts.differences ?? []), ...(facts.notes ?? [])].filter(once);
+    // Only what the cards do not show; a missing city says so in its own card.
     out.push(
       el("div", { class: "cities" }, ...facts.cities.map((city) => cityColumn(city, pairs))),
-      ...findings.map((line) => english("p", { class: "answer" }, line)),
-      ...[...new Set([...notes, ...(facts.caveats ?? [])])].filter((n) => n && once(n) && !findings.includes(n))
-        .map((line) => english("p", { class: "subtitle" }, line)),
+      ...(facts.card_notes ?? []).slice(0, 3).map((line) => english("p", { class: "subtitle" }, line)),
     );
   }
   out.push(sourceLines(result.sources));

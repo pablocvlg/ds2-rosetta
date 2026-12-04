@@ -87,7 +87,7 @@ def test_two_rejections_fall_back_to_the_template():
     bot, client = agent(call(("water_vs_yield", {})), say("987.6 t/ha."), say("Still 987.6 t/ha."))
     result = bot.answer(QUESTION, "sl")
     assert result["written_by"] == "template" and result["lang"] == "en" and result["notes"]
-    assert "In this data, cotton" in result["text"] and "987.6" not in result["answer"]
+    assert result["text"].startswith("In this data, ") and "cotton" in result["text"] and "987.6" not in result["answer"]
     assert result["guard"]["rejections"] == 2 and len(client.requests) == 3  # no second model
 
 

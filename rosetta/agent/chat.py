@@ -10,7 +10,7 @@ from datetime import UTC, tzinfo
 from pathlib import Path
 from string import Template
 
-from rosetta.agent import guard, llm, router, sources, templates, tools
+from rosetta.agent import guard, llm, router, sources, templates, tools, wording
 from rosetta.clock import local_text, viewer_zone
 from rosetta.config import LANGUAGES
 from rosetta.library import Library
@@ -117,13 +117,14 @@ class Agent:
                 done[key] = tools.run(self.library, self.usage, name, arguments, zone)
             return done[key]
 
-        trace = {"rejections": 0, "rejected_numbers": [], "model_failures": []}
+        trace = {"rejections": 0, "rejected_numbers": [], "words": [], "model_failures": []}
         written = self._ask_models(question, lang, run_tool, trace) if self.client is not None else None
         if written:
             text, results, written_by = written
             answer_lang = lang
         else:
             text, results = self._from_template(question, lang, run_tool, trace.pop("results", []))
+            text = wording.numbers(wording.plain(text))
             written_by, answer_lang = "template", "en"
         used = sources.used(results, text)
         line = sources_line(used, answer_lang, zone)
@@ -146,6 +147,7 @@ class Agent:
             "notes": notes,
             "guard": {"rejections": trace["rejections"], "rejected_numbers": trace["rejected_numbers"]},
             "model_failures": trace["model_failures"],
+            "internal_words": trace["words"],
         }
 
     def _ask_models(self, question, lang, run_tool, trace) -> tuple[str, list, str] | None:
@@ -164,15 +166,19 @@ class Agent:
                 text = talk.reply()
                 for attempt in range(2):
                     rejected = guard.check(guard.strip_sources(text), [r["facts"] for r in talk.results], lang, ids)
-                    if not rejected:
+                    words = [] if rejected else wording.internal_words(guard.strip_sources(text))
+                    if not rejected and not words:
                         break
-                    trace["rejections"] += 1
-                    trace["rejected_numbers"] += rejected
+                    if rejected:
+                        trace["rejections"] += 1
+                        trace["rejected_numbers"] += rejected
+                    else:
+                        trace["words"] += words
                     if attempt:
                         trace["results"] = talk.results
                         return None
-                    text = talk.correct(rejected)
-                text = guard.strip_sources(text)
+                    text = talk.correct(rejected) if rejected else talk.reword(words)
+                text = wording.numbers(guard.strip_sources(text), lang)
                 if text:
                     return text, talk.results, model
                 raise llm.ModelFailed("empty answer")

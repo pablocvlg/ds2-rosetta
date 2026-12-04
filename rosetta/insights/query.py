@@ -15,7 +15,7 @@ from rosetta.insights.common import Loaded, Session, ToolError, key_text, name_f
 
 AGGREGATES = ("latest", "mean", "min", "max", "sum", "count")
 COMPARE = {"=": operator.eq, "!=": operator.ne, ">": operator.gt, ">=": operator.ge, "<": operator.lt, "<=": operator.le}
-OPERATORS = (*COMPARE, "contains")
+OPERATORS = (*COMPARE, "contains", "is_set")  # is_set: the field has a value
 TIME_PARTS = {  # group_by values taken from the time field, unless a real field has the name
     "year": lambda m: f"{m.year}",
     "month": lambda m: f"{m.year}-{m.month:02d}",
@@ -96,7 +96,9 @@ def _conditions(loaded: Loaded, where) -> list:
         if op not in OPERATORS:
             raise ToolError(f"Unknown operator {op!r}. Use one of: {', '.join(OPERATORS)}.")
         column = _field(loaded, item["field"])
-        if op == "contains":
+        if op == "is_set":
+            out.append((column, op, ""))
+        elif op == "contains":
             out.append((column, op, str(item["value"]).strip().lower()))
         elif op in (">", ">=", "<", "<=") and not (
             loaded.table.columns[column].numeric or loaded.table.columns[column].type == "datetime"
@@ -109,6 +111,8 @@ def _conditions(loaded: Loaded, where) -> list:
 
 def _meets(cell, op: str, wanted) -> bool:
     """A list cell meets a condition if any of its values does."""
+    if op == "is_set":
+        return cell not in (None, [], "")
     for value in cell if isinstance(cell, list) else [cell]:
         if value is None:
             continue
@@ -166,6 +170,17 @@ def _convert(loaded: Loaded, column: str | None, aggregate: str, figures: list[d
         if isinstance(figure.get("value"), (int, float)):
             figure[key] = round(profile.convert(figure["value"], unit, factors)[0], 2)
     return {"from_unit": unit, "to_unit": target, "key": key}
+
+
+def _vehicle_types(loaded: Loaded, conditions: list) -> str | None:
+    """'vehicle type code 3 (bus in the GTFS standard, not confirmed)' for each code asked about."""
+    column, kinds = loaded.dataset.roles.get("vehicle_type"), loaded.dataset.roles.get("gtfs_route_type")
+    if not column or not kinds:
+        return None
+    names = {str(k): v for k, v in kinds.items()}
+    codes = [key_text(v) for name, op, v in conditions if name == column and op == "="]
+    return "; ".join(f"vehicle type code {c} ({names[c]} in the GTFS standard, not confirmed)"
+                     for c in codes if c in names) or None
 
 
 @tool
@@ -258,10 +273,21 @@ def query_dataset(
     meta = loaded.entry.provenance.meta if loaded.entry.provenance else None
     meteo, entities, counted, shared = parse.meteo_sources(meta), profile.entity_keys(table), set(), 0
     everything, matched, repeated, impossible, seen = [], 0, 0, 0, set()
+    route = loaded.dataset.roles.get("route")
+    route = route if route in table.columns else None
+    on_route = off_route = 0
     for row in range(table.rows):
         if kind is not None and str(table.cells(table.roles.variable)[row]) != kind:
             continue
-        if not in_window(row) or not close(row) or not all(_meets(cells[name][row], op, wanted) for name, op, wanted in conditions):
+        if not in_window(row) or not close(row) or not all(
+                _meets(cells[name][row], op, wanted) for name, op, wanted in conditions if name != route):
+            continue
+        if route:  # both counts, whatever is asked about the route itself
+            if table.cells(route)[row] is None:
+                off_route += 1
+            else:
+                on_route += 1
+        if not all(_meets(cells[name][row], op, wanted) for name, op, wanted in conditions if name == route):
             continue
         record = repr(sorted(table.records[row].items()))
         if record in seen:
@@ -354,6 +380,10 @@ def query_dataset(
         "period_asked": period or None,
         "near": point and {"latitude": point[0], "longitude": point[1], "within_m": radius},
         "records_matched": matched,
+        # Vehicles only: a number of one route has no "not on a route" beside it.
+        "route_split": {"in_service_on_a_route": on_route, "not_on_a_route": off_route}
+        if route and not any(c[0] == route and c[1] != "is_set" for c in conditions) else None,
+        "vehicle_type_text": _vehicle_types(loaded, conditions),
         "values_used": len(everything),
         "total": total,
         "conversion": conversion,

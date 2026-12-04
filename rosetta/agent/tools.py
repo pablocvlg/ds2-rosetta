@@ -2,6 +2,7 @@
 
 from datetime import UTC
 
+from rosetta.agent import wording
 from rosetta.clock import local_text
 from rosetta.insights import agri, air, mobility, query
 from rosetta.insights.common import Session, ToolError, tool
@@ -165,7 +166,8 @@ def run(library, usage, name: str, arguments, zone=UTC) -> dict:
         kwargs["usage"] = usage
         kwargs["zone"] = zone
     try:
-        return function(library, **kwargs)
+        result = function(library, **kwargs)
+        return {**result, "facts": wording.tidy(result["facts"])}
     except TypeError:  # a required argument is missing
         return _failed(name, "A required argument is missing.")
 

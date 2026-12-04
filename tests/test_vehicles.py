@@ -35,7 +35,7 @@ def test_questions_are_counted_by_query_dataset(question, matches):
     facts = query_dataset(library(), **arguments)["facts"]
     assert facts["total"]["value"] == sum(map(matches, ROWS))
     answer = Agent(library(), client=None).answer(question, "en")
-    assert "TO CONFIRM" in answer["text"] and "TEST DATA" in answer["answer"]
+    assert "not confirmed" in answer["text"] and "TEST DATA" in answer["answer"]
 
 
 def test_near_a_point_is_a_haversine_distance():

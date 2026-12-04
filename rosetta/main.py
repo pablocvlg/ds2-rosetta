@@ -6,7 +6,7 @@ from fastapi import FastAPI, HTTPException, Query, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from rosetta.agent import tools
+from rosetta.agent import tools, wording
 from rosetta.agent.chat import Agent
 from rosetta.library import Library
 
@@ -50,7 +50,10 @@ def create_app(library: Library | None = None, agent: Agent | None = None) -> Fa
         found = library.card(dataset_id)
         if found is None:
             raise HTTPException(404, "unknown dataset")
-        return found
+        # The same number format as the answers; the card's own wording stays.
+        return {**found, "caveats": [wording.numbers(c) for c in found["caveats"]], "quality": {
+            **found["quality"],
+            "flags": [{**f, "message": wording.numbers(f["message"])} for f in found["quality"]["flags"]]}}
 
     @app.get("/api/connector/log")
     def connector_log() -> dict:

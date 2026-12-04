@@ -107,7 +107,15 @@ def _compare_bikes(facts: dict) -> str:
 def _query(facts: dict) -> str:
     if not facts["available"] or facts["total"] is None:
         return facts["note"]
-    unit = "" if facts["unit"] in ("not stated", "TO CONFIRM") or facts["aggregate"] == "count" else facts["unit"]
+    split = facts.get("route_split")
+    if split and facts["aggregate"] == "count":
+        kind = f"{facts['vehicle_type_text']}: " if facts.get("vehicle_type_text") else ""
+        running = any(w["op"] == "is_set" for w in facts["where"])
+        first = f"{kind}{split['in_service_on_a_route']} vehicles running (on a route)."
+        if not running and any(w["field"] != "vehicle_type" for w in facts["where"]):
+            first = f"{kind}{facts['total']['value']} matching vehicles; running (on a route): {split['in_service_on_a_route']}."
+        return _join(first, f"Not on a route: {split['not_on_a_route']}.", *facts["caveats"])
+    unit = "" if facts["unit"] in ("not stated", "not confirmed", "TO CONFIRM") or facts["aggregate"] == "count" else facts["unit"]
     conversion = facts["conversion"]
 
     def figure(item: dict) -> str:

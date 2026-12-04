@@ -297,16 +297,20 @@ def _trend(item: dict) -> str:
     return f"tended to yield {more} ({item['strength']} link)"
 
 
-def _answer_line(results: list[dict]) -> str:
-    clear = {"more": [], "less": []}
-    for item in results:
-        if item["strength"] in ("moderate", "strong"):
-            clear["more" if item["spearman"] > 0 else "less"].append(item["crop"].replace("_", " "))
-    parts = [f"{', '.join(names)} fields allocated more water tended to yield {way}"
-             for way, names in clear.items() if names]
-    if parts:
-        return f"In this data, {'; '.join(parts)}."
-    return "In this data, fields allocated more water did not clearly yield more."
+def _answer_line(results: list[dict], crop_asked: str | None) -> str:
+    """One line across all crops; a single crop only when it was asked for."""
+    if crop_asked:
+        return results[0]["finding"]
+    judged = [item for item in results if item["strength"] != "too few fields"]
+    if not judged:
+        return "In this data there are too few fields per crop to say whether more allocated water went with higher yield."
+    clear = [item for item in judged if item["strength"] in ("moderate", "strong")]
+    more = sum(item["spearman"] > 0 for item in clear)
+    if 2 * more > len(judged):
+        return "In this data, in most crops, more allocated water went with higher yield."
+    if 2 * more == len(judged):
+        return "In this data, more allocated water went with higher yield in some crops and not in others."
+    return "In this data, in most crops, more allocated water did not go with higher yield."
 
 
 def within_fields(crop: str, points: dict) -> dict:
@@ -477,7 +481,7 @@ def water_vs_yield(session: Session, crop: str | None = None, year: int | str | 
         "field_years_matched": matched_years,
         "water_unit": f"{water_unit} per {area_unit}" if water_unit == "m³" else water_unit,
         "yield_unit": yield_how["yield_unit"],
-        "answer_line": _answer_line(results) if results else "",
+        "answer_line": _answer_line(results, wanted) if results else "",
         "main_crops": [item["crop"] for item in results[:MAIN_CROPS]],
         "crops": results,
         "method": "Each field's median over the matched years; Spearman rank correlation across fields.",

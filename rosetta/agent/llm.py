@@ -95,6 +95,15 @@ class Conversation:
             out["is_error"] = True
         return out
 
+    def reword(self, words: list[str]) -> str:
+        """Asks again after an answer used the application's internal words."""
+        self.messages.append({"role": "user", "content": (
+            f"Your answer was rejected: it uses internal words ({', '.join(words)}). Write the whole answer again "
+            "in the same language, in everyday words: no field names, no mention of tools or facts, and say that "
+            "something is not confirmed in the answer's own language. Use only numbers that the results give."
+        )})
+        return self.reply()
+
     def correct(self, rejected: list[str]) -> str:
         """Asks again after the guard rejected numbers."""
         self.messages.append({"role": "user", "content": (

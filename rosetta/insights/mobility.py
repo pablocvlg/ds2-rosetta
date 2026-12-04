@@ -306,5 +306,10 @@ def compare_bikes(session: Session) -> dict:
         "cities": [a, b],
         "differences": differences,
         "notes": [c["note"] for c in (a, b) if c["note"]],
+        "card_notes": [line for line in (
+            "Live bikes are not in the Murska Sobota data." if a["available"] and not a["has_availability"] else "",
+            "The Murska Sobota data covers the wider Pomurje region." if "in_town" in a else "",
+            "Not set against population: the cities' figures use different definitions.",
+        ) if line],
         "caveats": ["The figures are not set against population: the two cities' figures use different definitions."],
     }
