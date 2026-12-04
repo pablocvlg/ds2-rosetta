@@ -187,6 +187,8 @@ datasets:
     persona: Farmers and agronomists
     default_lang: el
     timezone: Europe/Athens
+    # The brief: yield per stremma, total yield in kg. TO CONFIRM against the real field.
+    roles: {yield_unit: kg/stremma}
     access:
       # TO CONFIRM at 10:15: the real asset id.
       asset_id: gr-crop-yield
@@ -207,6 +209,8 @@ datasets:
     persona: Farmers and agronomists
     default_lang: el
     timezone: Europe/Athens
+    # The brief: allocated water in m³. TO CONFIRM against the real field.
+    roles: {water_unit: m³}
     access:
       # TO CONFIRM at 10:15: the real asset id.
       asset_id: gr-irrigation
