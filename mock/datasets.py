@@ -24,6 +24,12 @@ YEARS = range(2020, 2026)
 SILENT_SENSOR = "SYN-AQ-3"
 SILENT_DAYS_AGO = (10, 7)  # silent from 10 days ago until 7 days ago
 NEGATIVE_SENSOR = "SYN-AQ-2"
+STUCK_SENSOR = "SYN-AQ-4"  # its temperature stays the same for STUCK_HOURS
+STUCK_HOURS = 8
+STUCK_TEMPERATURE = 3.3
+DUPLICATE_COUNTER = "SYN-TC-2"  # one hour of its counts appears twice
+OUTLIER_FIELD = "SYN-F01"  # one impossible-looking but not impossible air temperature
+OUTLIER_TEMPERATURE = 58.0
 CROPS = {"cotton": 14, "maize": 12, "wheat": 5}
 VEHICLES = 400
 
@@ -102,6 +108,7 @@ def _air_measurements(rng, now):
     silent_from, silent_to = (now - timedelta(days=d) for d in SILENT_DAYS_AGO)
     hours = _hours(now, HISTORY_DAYS)
     negative_at = hours[-5 * 24]
+    stuck = hours[-12 * 24 : -12 * 24 + STUCK_HOURS]
     for hour in hours:
         local = hour.astimezone(SI)
         peak = 38 if 18 <= local.hour <= 22 else 12 if local.hour in (7, 8) else 0
@@ -114,6 +121,8 @@ def _air_measurements(rng, now):
                 continue
             if sensor == NEGATIVE_SENSOR and hour == negative_at:
                 pm10 = -4.0
+            if sensor == STUCK_SENSOR and hour in stuck:
+                temperature = STUCK_TEMPERATURE
             rows.append({"sensor_id": sensor, "time": local.isoformat(), "pm10": pm10, "pm25": pm25,
                          "temperature": temperature})
     return rows
@@ -129,7 +138,8 @@ def _traffic_counters(rng, now):
 
 def _traffic_count(rng, now):
     rows = []
-    for hour in _hours(now, HISTORY_DAYS):
+    hours = _hours(now, HISTORY_DAYS)
+    for hour in hours:
         local = hour.astimezone(SI)
         rush = 260 if local.hour in (7, 8, 15, 16) else 0
         day = 120 if 6 <= local.hour <= 20 else 15
@@ -142,6 +152,8 @@ def _traffic_count(rng, now):
                 "vehicles": int((day + rush) * weekend + rng.randint(0, 20)),
                 "avg_speed_kmh": round(48 - rush / 20 + rng.uniform(-3, 3), 1),
             })
+            if hour == hours[-3 * 24] and rows[-1]["counter_id"] == DUPLICATE_COUNTER:
+                rows.append(dict(rows[-1]))
     return rows
 
 
@@ -265,13 +277,19 @@ def _irrigation(rng, now):
 def _soil_weather(rng, now):
     types = {"soil_moisture": (18, 32), "soil_temperature": (6, 12), "air_temperature": (4, 16)}
     fields = _fields()[::5][:6]
-    return [
+    hours = _hours(now, 14)
+    rows = [
         {"timestamp": hour.strftime("%Y-%m-%dT%H:%M:%SZ"), "field_id": f["field_id"], "prefecture": f["prefecture"],
          "measurement_type": name, "value": round(rng.uniform(low, high), 2)}
-        for hour in _hours(now, 14)
+        for hour in hours
         for f in fields
         for name, (low, high) in types.items()
     ]
+    outlier_at = hours[-2 * 24].strftime("%Y-%m-%dT%H:%M:%SZ")
+    for row in rows:
+        if (row["timestamp"], row["field_id"], row["measurement_type"]) == (outlier_at, OUTLIER_FIELD, "air_temperature"):
+            row["value"] = OUTLIER_TEMPERATURE
+    return rows
 
 
 # --- Wire formats ------------------------------------------------------------

@@ -1,0 +1,129 @@
+"""What the API reads from: one Store, safe to call from several requests at once.
+
+Also keeps each dataset's last entry (so the list can be shown without pulling)
+and each card for a short while (a large dataset takes a second or two).
+"""
+
+import logging
+import threading
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime, timedelta
+
+from rosetta.cards import build_card, labels_for
+from rosetta.catalog.registry import Dataset, load_registry
+from rosetta.config import Settings, get_settings
+from rosetta.store import Entry, Store
+
+log = logging.getLogger(__name__)
+
+WORKERS = 4  # datasets pulled at the same time
+CARD_SECONDS = 60
+LIVE_BADGE = "LIVE · DS2 Connector"
+
+
+class Library:
+    def __init__(
+        self,
+        settings: Settings | None = None,
+        store: Store | None = None,
+        now: Callable[[], datetime] | None = None,
+    ):
+        self._settings = settings or (store.settings if store else None)
+        self._store = store
+        self._now = now or (lambda: datetime.now(UTC))
+        self._guard = threading.Lock()
+        self._locks: dict[str, threading.Lock] = {}
+        self._seen: dict[str, Entry] = {}
+        self._cards: dict[str, tuple[Entry, datetime, dict]] = {}
+
+    # Created on first use, so that starting the app and /healthz touch no data.
+
+    @property
+    def settings(self) -> Settings:
+        if self._settings is None:
+            self._settings = get_settings()
+        return self._settings
+
+    @property
+    def store(self) -> Store:
+        with self._guard:
+            if self._store is None:
+                self._store = Store(self.settings, load_registry(self.settings.datasets_file), now=self._now)
+            return self._store
+
+    def _lock(self, dataset_id: str) -> threading.Lock:
+        with self._guard:
+            return self._locks.setdefault(dataset_id, threading.Lock())
+
+    def entry(self, dataset_id: str) -> Entry:
+        store = self.store
+        with self._lock(dataset_id):  # one pull at a time per dataset
+            entry = store.get(dataset_id)
+            self._seen[dataset_id] = entry
+            return entry
+
+    def datasets(self, load: bool = True) -> dict:
+        """Every dataset with its status. Without `load`, nothing is pulled."""
+        registry = list(self.store.registry)
+        if load and registry:
+            with ThreadPoolExecutor(max_workers=WORKERS) as pool:
+                list(pool.map(lambda d: self.entry(d.id), registry))
+        items = [self._summary(d, self._seen.get(d.id)) for d in registry]
+        return {
+            "app_name": self.settings.app_name,
+            "mode": self.settings.mode,
+            "default_lang": self.settings.default_lang,
+            "badges": self._badges(),
+            "datasets": items,
+        }
+
+    def _summary(self, dataset: Dataset, entry: Entry | None) -> dict:
+        provenance = entry.provenance if entry else None
+        return {
+            "id": dataset.id,
+            "pilot": dataset.pilot,
+            "title": dataset.title,
+            "kind": dataset.kind,
+            "default_lang": dataset.default_lang,
+            "status": entry.status if entry else "not_loaded",
+            "error": entry.error if entry else "",
+            "rows": len(entry.records) if provenance else None,
+            "fetched_at": provenance.fetched_at.isoformat(timespec="seconds") if provenance else None,
+            "labels": labels_for(provenance),
+        }
+
+    def _badges(self) -> list[str]:
+        """What the header says about where the data comes from."""
+        mode = self.settings.mode
+        held = [e.provenance for e in list(self._seen.values()) if e.provenance is not None]
+        test = any(p.test_data for p in held)
+        if mode == "synthetic":
+            return ["TEST DATA"]
+        if mode == "replay":
+            return ["SNAPSHOT", "TEST DATA"] if test else ["SNAPSHOT"]
+        badges = [LIVE_BADGE] if any(not p.test_data for p in held) else []
+        if test:
+            badges.append("TEST DATA")
+        if self._seen and not held:
+            badges.append("NO DATA")
+        return badges
+
+    def card(self, dataset_id: str) -> dict | None:
+        """The dataset's card, or None for an unknown id."""
+        dataset = self.store.registry.get(dataset_id)
+        if dataset is None:
+            return None
+        entry = self.entry(dataset_id)
+        now = self._now()
+        cached = self._cards.get(dataset_id)
+        if cached and cached[0] is entry and now - cached[1] < timedelta(seconds=CARD_SECONDS):
+            return cached[2]
+        try:
+            card = build_card(dataset, entry, now)
+        except Exception as error:  # odd data must not take the app down
+            log.warning("%s: no card (%s)", dataset_id, type(error).__name__)
+            message = f"the card could not be built ({type(error).__name__})"
+            return build_card(dataset, Entry(dataset_id, "unavailable", error=message), now)
+        self._cards[dataset_id] = (entry, now, card)
+        return card

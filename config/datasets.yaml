@@ -7,6 +7,10 @@
 # roles, fields, relations, reference, conversions, codes, caveats: context pack.
 # Only facts from the brief, the data itself, DARC or the verified values in the plan.
 # Anything marked "to confirm" is an assumption to check on the day.
+#
+# fields.<field or measurement type>: meaning, unit, min, max (physical limits).
+# unit "stremma" or "kg/stremma" turns on the conversion for that field.
+# expected: true flags the data when no field has that name or one of the words in any_of.
 
 datasets:
   - id: moms-settlements
@@ -109,6 +113,11 @@ datasets:
     ttl_seconds: 3600
     caveats:
       - Described as station data; it may have no live availability.
+    fields:
+      availability:
+        expected: true
+        any_of: [available, availability, free]
+        meaning: Bikes available to hire at a station now
 
   - id: ctp-cluj-live-vehicle-positions
     pilot: ro
@@ -126,6 +135,11 @@ datasets:
     pilot: ro
     title: Live occupancy of municipal car parks in Cluj-Napoca
     kind: live
+    fields:
+      availability:
+        expected: true
+        any_of: [available, availability, free, occupied, occupancy]
+        meaning: Free spaces in a car park now
     persona: Commuters and city officers, Cluj-Napoca
     default_lang: ro
     timezone: Europe/Bucharest
@@ -137,6 +151,11 @@ datasets:
     pilot: ro
     title: Live status of ClujBike stations
     kind: live
+    fields:
+      availability:
+        expected: true
+        any_of: [available, availability, free]
+        meaning: Bikes available to hire at a station now
     persona: Commuters and city officers, Cluj-Napoca
     default_lang: ro
     timezone: Europe/Bucharest
