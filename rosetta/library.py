@@ -1,7 +1,8 @@
 """What the API reads from: one Store, safe to call from several requests at once.
 
-Also keeps each dataset's last entry (so the list can be shown without pulling)
-and each card for a short while (a large dataset takes a second or two).
+Also keeps each dataset's last entry (so the list can be shown without pulling),
+each card for a short while (a large dataset takes a second or two) and each
+profiled table for as long as its entry.
 """
 
 import logging
@@ -10,7 +11,7 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 
-from rosetta.cards import build_card, labels_for
+from rosetta.cards import build_card, labels_for, profile
 from rosetta.catalog.registry import Dataset, load_registry
 from rosetta.config import Settings, get_settings
 from rosetta.store import Entry, Store
@@ -36,6 +37,10 @@ class Library:
         self._locks: dict[str, threading.Lock] = {}
         self._seen: dict[str, Entry] = {}
         self._cards: dict[str, tuple[Entry, datetime, dict]] = {}
+        self._tables: dict[str, tuple[Entry, profile.Table | None]] = {}
+
+    def now(self) -> datetime:
+        return self._now()
 
     # Created on first use, so that starting the app and /healthz touch no data.
 
@@ -62,6 +67,22 @@ class Library:
             entry = store.get(dataset_id)
             self._seen[dataset_id] = entry
             return entry
+
+    def table(self, dataset_id: str) -> tuple[Entry, "profile.Table | None"]:
+        """A known dataset's entry and its profiled table (None when unavailable)."""
+        dataset = self.store.registry.get(dataset_id)
+        entry = self.entry(dataset_id)
+        cached = self._tables.get(dataset_id)
+        if cached and cached[0] is entry:
+            return cached
+        table = None
+        if entry.status != "unavailable":
+            try:
+                table = profile.build_table(dataset, entry.records)
+            except Exception as error:  # odd data must not take the app down
+                log.warning("%s: not profiled (%s)", dataset_id, type(error).__name__)
+        self._tables[dataset_id] = (entry, table)
+        return entry, table
 
     def datasets(self, load: bool = True) -> dict:
         """Every dataset with its status. Without `load`, nothing is pulled."""
