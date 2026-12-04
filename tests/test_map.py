@@ -57,3 +57,10 @@ def test_a_sensor_with_no_recent_reading_is_grey(monkeypatch):
 
     monkeypatch.setattr(mapdata, "RECENT", timedelta(seconds=-1))
     assert {i["level"] for i in layers()["air"]["facts"]["items"]} == {"none"}
+
+
+def test_two_base_maps_with_their_attributions_and_the_street_map_by_default():
+    script = (WEB_DIR / "app.js").read_text(encoding="utf-8")
+    assert "server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}" in script
+    assert "Tiles © Esri — Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community" in script
+    assert 'base: "map", tiles: {}' in script and "showBase(chart.base)" in script

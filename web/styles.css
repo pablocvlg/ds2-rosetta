@@ -161,6 +161,11 @@ summary { cursor: pointer; font-weight: 700; color: var(--accent); }
 #map-controls .meta { display: block; margin-left: 1.5rem; font-size: 0.875rem; color: var(--muted); }
 #map-controls .from { font-size: 0.8125rem; }
 #map-controls .reload { margin-right: 0.5rem; }
+.bases { display: flex; margin-bottom: 0.75rem; }
+.bases button { padding: 0.3rem 0.9rem; background: var(--panel); border: 1px solid var(--accent); color: var(--accent); }
+.bases button:first-child { border-radius: 10px 0 0 10px; }
+.bases button:last-child { border-radius: 0 10px 10px 0; }
+.bases button[aria-pressed="true"] { background: var(--accent); color: #fff; font-weight: 700; }
 .legend { margin: 1rem 0; padding: 0; list-style: none; }
 .legend li { display: flex; gap: 0.5rem; align-items: start; }
 .legend .dot { flex: none; }
