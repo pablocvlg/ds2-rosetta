@@ -143,7 +143,7 @@ const LOCALES = { en: "en-GB", sl: "sl-SI", ro: "ro-RO", el: "el-GR" };
 const PILOTS = ["gr", "si", "ro"];
 const TABS = ["ask", "card", "compare", "map", "owners", "connector"];
 
-const state = { map: null, focus: null, lang: "en", tab: "ask", selected: null, list: null, card: null, log: null, listFailed: false, chat: [], asking: false, compare: null, usage: null };
+const state = { charts: null, map: null, focus: null, lang: "en", tab: "ask", selected: null, list: null, card: null, log: null, listFailed: false, chat: [], asking: false, compare: null, usage: null };
 
 const t = (key) => STRINGS[state.lang][key] ?? STRINGS.en[key] ?? key;
 const byId = (id) => document.getElementById(id);
@@ -242,6 +242,7 @@ async function openDataset(id) {
   window.scrollTo(0, 0);
   showTab("card");
   renderSidebar();
+  if (CARD_CHARTS[id]) loadCharts();
   let card;
   try {
     card = await getJson("api/datasets/" + encodeURIComponent(id) + "/card");
@@ -569,6 +570,7 @@ function renderCard() {
     if (card.fields.length) {
       parts.push(el("h3", {}, t("fields")), fieldTable(card.fields));
     }
+    parts.push(cardChart(card.id));
     if (card.conversions.length) {
       const rows = card.conversions.map((c) =>
         el(
@@ -697,18 +699,25 @@ function renderAsk() {
 
 // --- Side by side -----------------------------------------------------------
 
+async function fetched(url) {
+  try {
+    return await getJson(url);
+  } catch {
+    return { failed: true };
+  }
+}
+
+// api/charts serves Side by side and two data cards.
+async function loadCharts() {
+  state.charts = await fetched("api/charts");
+  if (state.tab === "card") renderCard();
+}
+
 async function loadCompare() {
-  const fetched = async (url) => {
-    try {
-      return await getJson(url);
-    } catch {
-      return { failed: true };
-    }
-  };
   const [air, bikes] = await Promise.all([fetched("api/compare/air"), fetched("api/compare/bikes")]);
   // After the air comparison, so that live mode reuses the period it has just pulled.
-  const charts = await fetched("api/charts");
-  state.compare = { air, bikes, charts };
+  await loadCharts();
+  state.compare = { air, bikes };
   renderCompare();
   loadList(false);
 }
@@ -799,17 +808,29 @@ function renderCompare() {
   const open = new Set([...panel.querySelectorAll("details[open]")].map((d) => d.dataset.name));
   const more = (name, content) => el("details", { "data-name": name, open: open.has(name) },
     el("summary", {}, t("showMore")), ...content);
-  const charts = data.charts;
+  const charts = state.charts;
   panel.replaceChildren(...[
     state.lang !== "en" && el("p", { class: "subtitle" }, t("inEnglish")),
     ...(charts.failed ? [el("p", { class: "answer" }, t("failed"))] : [headline(charts)]),
     el("h2", {}, t("air")),
-    ...(charts.failed ? [] : [...dailyCharts(charts.daily_air), hourChart(charts.hourly_air)]),
+    ...(charts.failed ? [] : dailyCharts(charts.daily_air)),
     more("air", comparison(t("air"), data.air, airPairs)),
-    ...(charts.failed ? [] : [el("h2", {}, t("freeSpaces")), parkingChart(charts.parking)]),
     el("h2", {}, t("bikes")),
-    more("bikes", comparison(t("bikes"), data.bikes, bikePairs)),
+    ...comparison(t("bikes"), data.bikes, bikePairs),
   ].filter(Boolean));
+}
+
+// A chart of one city only belongs on its dataset's card.
+const CARD_CHARTS = {
+  "moms-air-qualkity-measurements": (charts) => hourChart(charts.hourly_air),
+  "cluj-parking": (charts) => parkingChart(charts.parking),
+};
+
+function cardChart(id) {
+  if (!CARD_CHARTS[id]) return null;
+  if (!state.charts) return el("p", { class: "answer" }, t("loading"));
+  if (state.charts.failed) return el("p", { class: "answer" }, t("failed"));
+  return CARD_CHARTS[id](state.charts);
 }
 
 // --- Charts -----------------------------------------------------------------
@@ -844,9 +865,7 @@ function headline(charts) {
   return el("div", {}, el("h2", {}, t("headline")),
     el("div", { class: "chips" }, ...(state.list?.badges ?? []).map(badge)),
     el("div", { class: "tiles headline" },
-      ...cities.map((c) => tile(fill("meanIn", { city: c.city }), shown(c.mean, "µg/m³"), period(c))),
-      tile(t("freeSpaces"), shown(charts.parking.facts.free_total)),
-      tile(`${t("bikesNow")}, Cluj-Napoca`, shown(charts.bikes.facts.bikes))));
+      ...cities.map((c) => tile(fill("meanIn", { city: c.city }), shown(c.mean, "µg/m³"), period(c)))));
 }
 
 // Two cities with no day in common get a chart each, not one stretched axis.

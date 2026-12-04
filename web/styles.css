@@ -66,6 +66,7 @@ header {
 .photo.si img, .photo.ro img { object-position: 50% 12%; }
 .photo.gr img { object-position: 50% 80%; }
 .hero.compact .photo { height: 11rem; }
+.hero.compact > .words { display: none; }
 .photo.missing.si { background: #1f5d57; }
 .photo.missing.ro { background: #3b3f77; }
 .photo.missing.gr { background: #5c4a1e; }

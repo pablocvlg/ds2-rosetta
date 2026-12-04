@@ -101,3 +101,12 @@ def test_the_dataset_list_follows_the_focus():
     assert "!state.focus || pilot === state.focus" in body
     follow = SCRIPT[SCRIPT.index("function followFocus()"):SCRIPT.index("// A missing photo")]
     assert "renderSidebar()" in follow and "state.selected = null" in follow
+
+
+def test_side_by_side_compares_and_single_city_charts_sit_on_their_cards():
+    compare = SCRIPT[SCRIPT.index("function renderCompare()"):SCRIPT.index("// A chart of one city only")]
+    assert "dailyCharts(" in compare and "hourChart" not in compare and "parkingChart" not in compare
+    assert '...comparison(t("bikes")' in compare and 'more("bikes"' not in compare
+    assert '"moms-air-qualkity-measurements": (charts) => hourChart' in SCRIPT
+    assert '"cluj-parking": (charts) => parkingChart' in SCRIPT
+    assert SCRIPT.index("fieldTable(card.fields)") < SCRIPT.index("parts.push(cardChart(card.id))")
