@@ -12,7 +12,7 @@ const STRINGS = {
     ask: "Ask", card: "Data card", connector: "DS2 Connector", datasets: "Datasets",
     question: "Type a question about the pilot data", send: "Ask", writtenBy: "Written by", template: "template", sources: "Sources", noSources: "none", notes: "Notes", suggested: "Suggested questions", thinking: "Thinking…",
     compare: "Side by side", air: "Air (PM10)", bikes: "Bike hire", mean: "Mean PM10", highest: "Highest daily mean", overEu: "Days over the EU daily limit", overWho: "Days over the WHO 24-hour guideline", pattern: "Daily pattern", peakHours: "Highest hours", sensors: "Sensors reporting", readings: "Readings", leftOut: "Impossible readings left out", stations: "Stations", docks: "Docks", bikesNow: "Bikes available now", nearby: "In nearby towns", emptyStations: "Empty stations", dataAge: "Data age", noValue: "not in the data", of: "of",
-    owners: "For data owners", answersLogged: "Dataset uses logged", questions: "Answers that used it", lastUsed: "Last used", languages: "Languages", tools: "Tools", fieldsUsed: "Fields used", agreements: "Agreements", latest: "Latest questions", notStored: "Question texts are not stored.", noUse: "No answer has used any data yet.", usageScope: "Questions asked in this app. Opening a data card or the side by side view is not counted.", reloadUsage: "Reload",
+    owners: "For data owners", answersLogged: "Dataset uses logged", questions: "Answers that used it", lastUsed: "Last used", languages: "Languages", tools: "Tools", fieldsUsed: "Fields used", agreements: "Agreements", latest: "Latest questions", notStored: "Question texts are not stored.", noUse: "No answer has used any data yet.", usageScope: "Questions asked in this app. Opening a data card or the side by side view is not counted.", reloadUsage: "Reload", uses: "Uses", openAll: "Open all", closeAll: "Close all",
     choose: "Choose a dataset on the left.", loading: "Loading…", failed: "Could not reach the app.",
     gr: "Greece · Precision Agriculture", si: "Slovenia · Green Deal, Murska Sobota", ro: "Romania · City Scape, Cluj-Napoca",
     ok: "ok", stale: "stale", unavailable: "unavailable", no_access: "no access set up yet", not_loaded: "not loaded", warning: "warning", poor: "poor", unknown: "unknown",
@@ -40,7 +40,7 @@ const STRINGS = {
     ask: "Vprašaj", card: "Podatkovna kartica", connector: "DS2 Connector", datasets: "Nabori podatkov",
     question: "Vpišite vprašanje o podatkih pilotov", send: "Vprašaj", writtenBy: "Napisal", template: "predloga", sources: "Viri", noSources: "brez", notes: "Opombe", suggested: "Predlagana vprašanja", thinking: "Razmišljam…",
     compare: "Vzporedno", air: "Zrak (PM10)", bikes: "Izposoja koles", mean: "Povprečni PM10", highest: "Najvišje dnevno povprečje", overEu: "Dnevi nad dnevno mejo EU", overWho: "Dnevi nad 24-urno smernico SZO", pattern: "Dnevni vzorec", peakHours: "Najvišje ure", sensors: "Senzorji s podatki", readings: "Meritve", leftOut: "Izločene nemogoče meritve", stations: "Postaje", docks: "Priklopna mesta", bikesNow: "Razpoložljiva kolesa zdaj", nearby: "V bližnjih krajih", emptyStations: "Prazne postaje", dataAge: "Starost podatkov", noValue: "ni v podatkih", of: "od",
-    owners: "Za lastnike podatkov", answersLogged: "Zabeležene uporabe naborov", questions: "Odgovori, ki so jih uporabili", lastUsed: "Nazadnje uporabljeno", languages: "Jeziki", tools: "Orodja", fieldsUsed: "Uporabljena polja", agreements: "Pogodbe", latest: "Zadnja vprašanja", notStored: "Besedila vprašanj se ne shranjujejo.", noUse: "Noben odgovor še ni uporabil podatkov.", usageScope: "Vprašanja, zastavljena v tej aplikaciji. Odpiranje kartice ali vzporednega pogleda se ne šteje.", reloadUsage: "Osveži",
+    owners: "Za lastnike podatkov", answersLogged: "Zabeležene uporabe naborov", questions: "Odgovori, ki so jih uporabili", lastUsed: "Nazadnje uporabljeno", languages: "Jeziki", tools: "Orodja", fieldsUsed: "Uporabljena polja", agreements: "Pogodbe", latest: "Zadnja vprašanja", notStored: "Besedila vprašanj se ne shranjujejo.", noUse: "Noben odgovor še ni uporabil podatkov.", usageScope: "Vprašanja, zastavljena v tej aplikaciji. Odpiranje kartice ali vzporednega pogleda se ne šteje.", reloadUsage: "Osveži", uses: "Uporabe", openAll: "Odpri vse", closeAll: "Zapri vse",
     choose: "Izberite nabor podatkov na levi.", loading: "Nalaganje…", failed: "Aplikacija ni dosegljiva.",
     gr: "Grčija · Precizno kmetijstvo", si: "Slovenija · Zeleni dogovor, Murska Sobota", ro: "Romunija · City Scape, Cluj-Napoca",
     ok: "v redu", stale: "zastarelo", unavailable: "ni na voljo", no_access: "dostop še ni nastavljen", not_loaded: "ni naloženo", warning: "opozorilo", poor: "slabo", unknown: "neznano",
@@ -68,7 +68,7 @@ const STRINGS = {
     ask: "Întreabă", card: "Fișa datelor", connector: "DS2 Connector", datasets: "Seturi de date",
     question: "Scrieți o întrebare despre datele piloților", send: "Întreabă", writtenBy: "Scris de", template: "șablon", sources: "Surse", noSources: "niciuna", notes: "Note", suggested: "Întrebări sugerate", thinking: "Se gândește…",
     compare: "Comparație", air: "Aer (PM10)", bikes: "Închiriere de biciclete", mean: "PM10 mediu", highest: "Cea mai mare medie zilnică", overEu: "Zile peste limita zilnică UE", overWho: "Zile peste ghidul OMS pe 24 de ore", pattern: "Tipar zilnic", peakHours: "Orele cu valori maxime", sensors: "Senzori care transmit", readings: "Măsurători", leftOut: "Valori imposibile excluse", stations: "Stații", docks: "Locuri de andocare", bikesNow: "Biciclete disponibile acum", nearby: "În localitățile din apropiere", emptyStations: "Stații goale", dataAge: "Vechimea datelor", noValue: "nu există în date", of: "din",
-    owners: "Pentru proprietarii datelor", answersLogged: "Utilizări de seturi înregistrate", questions: "Răspunsuri care le-au folosit", lastUsed: "Ultima folosire", languages: "Limbi", tools: "Instrumente", fieldsUsed: "Câmpuri folosite", agreements: "Acorduri", latest: "Ultimele întrebări", notStored: "Textul întrebărilor nu este păstrat.", noUse: "Niciun răspuns nu a folosit încă date.", usageScope: "Întrebările puse în această aplicație. Deschiderea unei fișe sau a comparației nu se numără.", reloadUsage: "Reîncarcă",
+    owners: "Pentru proprietarii datelor", answersLogged: "Utilizări de seturi înregistrate", questions: "Răspunsuri care le-au folosit", lastUsed: "Ultima folosire", languages: "Limbi", tools: "Instrumente", fieldsUsed: "Câmpuri folosite", agreements: "Acorduri", latest: "Ultimele întrebări", notStored: "Textul întrebărilor nu este păstrat.", noUse: "Niciun răspuns nu a folosit încă date.", usageScope: "Întrebările puse în această aplicație. Deschiderea unei fișe sau a comparației nu se numără.", reloadUsage: "Reîncarcă", uses: "Utilizări", openAll: "Deschide tot", closeAll: "Închide tot",
     choose: "Alegeți un set de date din stânga.", loading: "Se încarcă…", failed: "Aplicația nu răspunde.",
     gr: "Grecia · Agricultură de precizie", si: "Slovenia · Pactul verde, Murska Sobota", ro: "România · City Scape, Cluj-Napoca",
     ok: "în regulă", stale: "învechit", unavailable: "indisponibil", no_access: "acces încă neconfigurat", not_loaded: "neîncărcat", warning: "atenție", poor: "slab", unknown: "necunoscut",
@@ -96,7 +96,7 @@ const STRINGS = {
     ask: "Ρωτήστε", card: "Κάρτα δεδομένων", connector: "DS2 Connector", datasets: "Σύνολα δεδομένων",
     question: "Γράψτε μια ερώτηση για τα δεδομένα των πιλότων", send: "Ρωτήστε", writtenBy: "Συντάκτης", template: "πρότυπο", sources: "Πηγές", noSources: "καμία", notes: "Σημειώσεις", suggested: "Προτεινόμενες ερωτήσεις", thinking: "Σκέφτεται…",
     compare: "Δίπλα δίπλα", air: "Αέρας (PM10)", bikes: "Ενοικίαση ποδηλάτων", mean: "Μέσο PM10", highest: "Υψηλότερος ημερήσιος μέσος", overEu: "Ημέρες πάνω από το ημερήσιο όριο της ΕΕ", overWho: "Ημέρες πάνω από την 24ωρη οδηγία του ΠΟΥ", pattern: "Ημερήσιο μοτίβο", peakHours: "Ώρες με τις υψηλότερες τιμές", sensors: "Αισθητήρες με δεδομένα", readings: "Μετρήσεις", leftOut: "Αδύνατες μετρήσεις που εξαιρέθηκαν", stations: "Σταθμοί", docks: "Θέσεις", bikesNow: "Διαθέσιμα ποδήλατα τώρα", nearby: "Σε κοντινές πόλεις", emptyStations: "Άδειοι σταθμοί", dataAge: "Ηλικία δεδομένων", noValue: "δεν υπάρχει στα δεδομένα", of: "από",
-    owners: "Για κατόχους δεδομένων", answersLogged: "Καταγεγραμμένες χρήσεις συνόλων", questions: "Απαντήσεις που τα χρησιμοποίησαν", lastUsed: "Τελευταία χρήση", languages: "Γλώσσες", tools: "Εργαλεία", fieldsUsed: "Πεδία που χρησιμοποιήθηκαν", agreements: "Συμφωνίες", latest: "Τελευταίες ερωτήσεις", notStored: "Το κείμενο των ερωτήσεων δεν αποθηκεύεται.", noUse: "Καμία απάντηση δεν έχει χρησιμοποιήσει δεδομένα ακόμη.", usageScope: "Ερωτήσεις που έγιναν σε αυτή την εφαρμογή. Το άνοιγμα κάρτας ή της σύγκρισης δεν μετράει.", reloadUsage: "Ανανέωση",
+    owners: "Για κατόχους δεδομένων", answersLogged: "Καταγεγραμμένες χρήσεις συνόλων", questions: "Απαντήσεις που τα χρησιμοποίησαν", lastUsed: "Τελευταία χρήση", languages: "Γλώσσες", tools: "Εργαλεία", fieldsUsed: "Πεδία που χρησιμοποιήθηκαν", agreements: "Συμφωνίες", latest: "Τελευταίες ερωτήσεις", notStored: "Το κείμενο των ερωτήσεων δεν αποθηκεύεται.", noUse: "Καμία απάντηση δεν έχει χρησιμοποιήσει δεδομένα ακόμη.", usageScope: "Ερωτήσεις που έγιναν σε αυτή την εφαρμογή. Το άνοιγμα κάρτας ή της σύγκρισης δεν μετράει.", reloadUsage: "Ανανέωση", uses: "Χρήσεις", openAll: "Άνοιγμα όλων", closeAll: "Κλείσιμο όλων",
     choose: "Επιλέξτε ένα σύνολο δεδομένων αριστερά.", loading: "Φόρτωση…", failed: "Η εφαρμογή δεν ανταποκρίνεται.",
     gr: "Ελλάδα · Γεωργία ακριβείας", si: "Σλοβενία · Πράσινη Συμφωνία, Murska Sobota", ro: "Ρουμανία · City Scape, Cluj-Napoca",
     ok: "εντάξει", stale: "παλιό", unavailable: "μη διαθέσιμο", no_access: "δεν έχει οριστεί ακόμη πρόσβαση", not_loaded: "δεν φορτώθηκε", warning: "προσοχή", poor: "κακή", unknown: "άγνωστη",
@@ -949,8 +949,22 @@ async function loadUsage() {
 
 const counts = (found) => Object.entries(found).map(([name, count]) => `${name} (${number(count)})`).join(", ") || "—";
 
-function usedDataset(item, stored) {
-  const title = state.list?.datasets.find((d) => d.id === item.dataset_id)?.title;
+// Every dataset is a row, used or not; which rows are open survives a reload and a change of language.
+const openRows = new Set();
+
+function ownerRows(usage) {
+  const used = new Map(usage.datasets.map((item) => [item.dataset_id, item]));
+  const listed = state.list?.datasets ?? [];
+  const rows = listed.map((d) => ({ id: d.id, title: d.title, pilot: d.pilot, item: used.get(d.id) }));
+  for (const [id, item] of used) {
+    if (!listed.some((d) => d.id === id)) rows.push({ id, title: id, pilot: null, item });
+  }
+  // The most used first; otherwise in the list's own order.
+  return rows.sort((a, b) => (b.item?.questions ?? 0) - (a.item?.questions ?? 0));
+}
+
+function usedDetails(item, stored) {
+  if (!item) return [el("p", {}, t("noUse"))];
   const pairs = [
     [t("questions"), number(item.questions)],
     [t("lastUsed"), item.last_used ? when(item.last_used) : "—"],
@@ -963,26 +977,45 @@ function usedDataset(item, stored) {
   if (stored && item.latest_questions.length) {
     pairs.push([t("latest"), el("ul", {}, ...item.latest_questions.map((q) => el("li", {}, q)))]);
   }
-  return el("div", { class: "city used" }, el("h4", {}, title ?? item.dataset_id), el("p", { class: "subtitle" }, item.dataset_id), definitions(pairs));
+  return [definitions(pairs)];
+}
+
+function usageRow(row, stored) {
+  const details = el("details", { class: "city used", "data-id": row.id, open: openRows.has(row.id) },
+    el("summary", {}, el("span", { class: "name" }, row.title),
+      el("span", { class: "pilot" }, row.pilot ? t(row.pilot) : ""),
+      el("span", { class: "uses" }, `${t("uses")}: ${number(row.item?.questions ?? 0)}`)),
+    el("p", { class: "subtitle" }, row.id), ...usedDetails(row.item, stored));
+  details.addEventListener("toggle", () => (details.open ? openRows.add(row.id) : openRows.delete(row.id)));
+  return details;
 }
 
 function renderUsage() {
   const panel = byId("panel-owners");
   const usage = state.usage;
-  const reload = el("button", { type: "button", class: "reload" }, t("reloadUsage"));
-  reload.addEventListener("click", loadUsage);
+  const button = (label, work) => {
+    const made = el("button", { type: "button", class: "reload" }, t(label));
+    made.addEventListener("click", work);
+    return made;
+  };
+  const reload = button("reloadUsage", loadUsage);
   if (!usage) return panel.replaceChildren(el("p", { class: "answer" }, t("loading")));
   if (usage.failed) return panel.replaceChildren(reload, el("p", { class: "answer" }, t("failed")));
+  const setAll = (open) => () => {
+    for (const row of panel.querySelectorAll("details.used")) {
+      row.open = open;
+      if (open) openRows.add(row.dataset.id);
+      else openRows.delete(row.dataset.id);
+    }
+  };
   panel.replaceChildren(
-    reload,
+    el("div", { class: "actions" }, button("openAll", setAll(true)), button("closeAll", setAll(false)), reload),
     // The log does not say which data an answer saw, so the current badges stand for it.
     el("div", { class: "chips" }, ...(state.list?.badges ?? []).map(badge)),
     el("p", { class: "answer" }, `${t("answersLogged")}: ${number(usage.dataset_uses_total)}`),
     el("p", { class: "subtitle" }, t("usageScope")),
     ...(usage.questions_stored ? [] : [el("p", { class: "subtitle" }, t("notStored"))]),
-    ...(usage.datasets.length
-      ? usage.datasets.map((item) => usedDataset(item, usage.questions_stored))
-      : [el("p", { class: "answer" }, t("noUse"))]),
+    ...ownerRows(usage).map((row) => usageRow(row, usage.questions_stored)),
   );
 }
 

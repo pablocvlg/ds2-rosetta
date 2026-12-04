@@ -126,3 +126,9 @@ def test_side_by_side_values_never_break_inside_a_word():
     assert "repeat(auto-fit, minmax(320px, 1fr))" in styles
     assert ".cities .city dd { text-align: right; white-space: nowrap; overflow-wrap: normal; }" in styles
     assert 'classList.toggle("long"' in SCRIPT
+
+
+def test_data_owners_see_every_dataset_as_a_collapsed_row():
+    body = SCRIPT[SCRIPT.index("function ownerRows("):SCRIPT.index("// --- Connector log")]
+    assert "state.list?.datasets" in body and 'el("details"' in body and "open: openRows.has(row.id)" in body
+    assert 'button("openAll", setAll(true))' in body and 'button("closeAll", setAll(false))' in body

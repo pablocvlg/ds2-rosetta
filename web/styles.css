@@ -197,7 +197,12 @@ button:disabled { opacity: 0.6; cursor: default; }
 .cities .city dd { text-align: right; white-space: nowrap; overflow-wrap: normal; }
 .cities .city dd.long { grid-column: 1 / -1; white-space: normal; }
 .from ul { margin: 0; }
-.used { margin-bottom: 0.75rem; }
+.used { margin: 0 0 0.5rem; }
+.used summary { color: var(--ink); }
+.used summary .name { margin-right: 0.75rem; }
+.used summary .pilot { margin-right: 0.75rem; font-weight: 400; color: var(--muted); }
+.used summary .uses { float: right; color: var(--accent); white-space: nowrap; }
+.actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 .used ul { margin: 0; padding-left: 1.2rem; }
 
 @media (max-width: 800px) {
