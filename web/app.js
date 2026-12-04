@@ -4,6 +4,7 @@
 // speaker of each language has not yet checked.
 const STRINGS = {
   en: {
+    askAbout: "Ask about this dataset", allData: "Answers use all the datasets, whatever is selected.", aboutQuestion: "What can I learn from the dataset “{title}”, and can I trust it?",
     ask: "Ask", card: "Data card", connector: "DS2 Connector", datasets: "Datasets",
     question: "Type a question about the pilot data", send: "Ask", writtenBy: "Written by", template: "template", sources: "Sources", noSources: "none", notes: "Notes", suggested: "Suggested questions", thinking: "Thinking…",
     compare: "Side by side", air: "Air (PM10)", bikes: "Bike hire", mean: "Mean PM10", highest: "Highest daily mean", overEu: "Days over the EU daily limit", overWho: "Days over the WHO 24-hour guideline", pattern: "Daily pattern", peakHours: "Highest hours", sensors: "Sensors reporting", readings: "Readings", leftOut: "Impossible readings left out", stations: "Stations", docks: "Docks", bikesNow: "Bikes available now", nearby: "In nearby towns", emptyStations: "Empty stations", dataAge: "Data age", noValue: "not in the data", of: "of",
@@ -27,6 +28,7 @@ const STRINGS = {
     newestFirst: "Newest first. Tokens and keys are never logged.",
   },
   sl: {
+    askAbout: "Vprašaj o tem naboru", allData: "Odgovori uporabljajo vse nabore podatkov, ne glede na izbiro.", aboutQuestion: "Kaj lahko izvem iz nabora podatkov »{title}« in ali mu lahko zaupam?",
     ask: "Vprašaj", card: "Podatkovna kartica", connector: "DS2 Connector", datasets: "Nabori podatkov",
     question: "Vpišite vprašanje o podatkih pilotov", send: "Vprašaj", writtenBy: "Napisal", template: "predloga", sources: "Viri", noSources: "brez", notes: "Opombe", suggested: "Predlagana vprašanja", thinking: "Razmišljam…",
     compare: "Vzporedno", air: "Zrak (PM10)", bikes: "Izposoja koles", mean: "Povprečni PM10", highest: "Najvišje dnevno povprečje", overEu: "Dnevi nad dnevno mejo EU", overWho: "Dnevi nad 24-urno smernico SZO", pattern: "Dnevni vzorec", peakHours: "Najvišje ure", sensors: "Senzorji s podatki", readings: "Meritve", leftOut: "Izločene nemogoče meritve", stations: "Postaje", docks: "Priklopna mesta", bikesNow: "Razpoložljiva kolesa zdaj", nearby: "V bližnjih krajih", emptyStations: "Prazne postaje", dataAge: "Starost podatkov", noValue: "ni v podatkih", of: "od",
@@ -50,6 +52,7 @@ const STRINGS = {
     newestFirst: "Najnovejši najprej. Žetoni in ključi se nikoli ne beležijo.",
   },
   ro: {
+    askAbout: "Întreabă despre acest set", allData: "Răspunsurile folosesc toate seturile de date, indiferent de selecție.", aboutQuestion: "Ce pot afla din setul de date „{title}” și pot avea încredere în el?",
     ask: "Întreabă", card: "Fișa datelor", connector: "DS2 Connector", datasets: "Seturi de date",
     question: "Scrieți o întrebare despre datele piloților", send: "Întreabă", writtenBy: "Scris de", template: "șablon", sources: "Surse", noSources: "niciuna", notes: "Note", suggested: "Întrebări sugerate", thinking: "Se gândește…",
     compare: "Comparație", air: "Aer (PM10)", bikes: "Închiriere de biciclete", mean: "PM10 mediu", highest: "Cea mai mare medie zilnică", overEu: "Zile peste limita zilnică UE", overWho: "Zile peste ghidul OMS pe 24 de ore", pattern: "Tipar zilnic", peakHours: "Orele cu valori maxime", sensors: "Senzori care transmit", readings: "Măsurători", leftOut: "Valori imposibile excluse", stations: "Stații", docks: "Locuri de andocare", bikesNow: "Biciclete disponibile acum", nearby: "În localitățile din apropiere", emptyStations: "Stații goale", dataAge: "Vechimea datelor", noValue: "nu există în date", of: "din",
@@ -73,6 +76,7 @@ const STRINGS = {
     newestFirst: "Cele mai noi primele. Tokenurile și cheile nu sunt înregistrate niciodată.",
   },
   el: {
+    askAbout: "Ρωτήστε για αυτό το σύνολο", allData: "Οι απαντήσεις χρησιμοποιούν όλα τα σύνολα δεδομένων, ανεξάρτητα από την επιλογή.", aboutQuestion: "Τι μπορώ να μάθω από το σύνολο δεδομένων «{title}» και μπορώ να το εμπιστευτώ;",
     ask: "Ρωτήστε", card: "Κάρτα δεδομένων", connector: "DS2 Connector", datasets: "Σύνολα δεδομένων",
     question: "Γράψτε μια ερώτηση για τα δεδομένα των πιλότων", send: "Ρωτήστε", writtenBy: "Συντάκτης", template: "πρότυπο", sources: "Πηγές", noSources: "καμία", notes: "Σημειώσεις", suggested: "Προτεινόμενες ερωτήσεις", thinking: "Σκέφτεται…",
     compare: "Δίπλα δίπλα", air: "Αέρας (PM10)", bikes: "Ενοικίαση ποδηλάτων", mean: "Μέσο PM10", highest: "Υψηλότερος ημερήσιος μέσος", overEu: "Ημέρες πάνω από το ημερήσιο όριο της ΕΕ", overWho: "Ημέρες πάνω από την 24ωρη οδηγία του ΠΟΥ", pattern: "Ημερήσιο μοτίβο", peakHours: "Ώρες με τις υψηλότερες τιμές", sensors: "Αισθητήρες με δεδομένα", readings: "Μετρήσεις", leftOut: "Αδύνατες μετρήσεις που εξαιρέθηκαν", stations: "Σταθμοί", docks: "Θέσεις", bikesNow: "Διαθέσιμα ποδήλατα τώρα", nearby: "Σε κοντινές πόλεις", emptyStations: "Άδειοι σταθμοί", dataAge: "Ηλικία δεδομένων", noValue: "δεν υπάρχει στα δεδομένα", of: "από",
@@ -268,7 +272,7 @@ function datasetButton(dataset) {
   if (dataset.fetched_at) meta.push(clock(dataset.fetched_at));
   const button = el(
     "button",
-    { type: "button", class: "dataset", "data-id": dataset.id, "aria-current": String(dataset.id === state.selected), title: dataset.id },
+    { type: "button", class: "dataset", "data-id": dataset.id, "aria-current": String(state.tab === "card" && dataset.id === state.selected), title: dataset.id },
     el("span", { class: "dot " + status, role: "img", "aria-label": t(status) }),
     el("span", {}, dataset.title),
     el("span", { class: "meta" }, meta.join(" · ")),
@@ -387,6 +391,19 @@ function sourceSection(card) {
   return [el("h3", {}, t("origin")), definitions(pairs)];
 }
 
+// Only this button ties a question to a dataset: Ask itself always covers them all.
+function askAbout(card) {
+  const button = el("button", { type: "button", class: "primary ask-about" }, t("askAbout"));
+  button.addEventListener("click", () => {
+    const input = byId("question");
+    input.value = t("aboutQuestion").replace("{title}", () => `${card.title} (${card.id})`);
+    location.hash = "ask";
+    showTab("ask");
+    input.focus();
+  });
+  return button;
+}
+
 function renderCard() {
   const panel = byId("panel-card");
   const card = state.card;
@@ -398,6 +415,7 @@ function renderCard() {
     el("h2", {}, card.title),
     el("p", { class: "subtitle" }, [card.id, card.persona].filter(Boolean).join(" · ")),
     el("div", { class: "chips" }, ...card.labels.map(badge)),
+    askAbout(card),
   ];
   if (card.status !== "ok") {
     parts.push(el("p", { class: "answer" }, el("span", { class: "rating poor" }, t(card.status)), ` ${t("reason")}: ${card.error}`));
@@ -460,7 +478,7 @@ async function ask(question) {
   }
   state.asking = false;
   renderAsk();
-  byId("chat").lastElementChild?.scrollIntoView({ block: "nearest" });
+  byId("chat").firstElementChild?.scrollIntoView({ block: "nearest" });
   loadList(false);
   return true;
 }
@@ -514,9 +532,10 @@ function renderAsk() {
   input.placeholder = t("question");
   input.setAttribute("aria-label", t("question"));
   byId("send").textContent = t("send");
+  byId("all-data").textContent = t("allData");
   byId("send").disabled = state.asking;
   byId("chat").replaceChildren(
-    ...state.chat.map((turn) => el("li", {}, el("p", { class: "asked" }, turn.question), answerBlock(turn.result))),
+    ...state.chat.toReversed().map((turn) => el("li", {}, el("p", { class: "asked" }, turn.question), answerBlock(turn.result))),
   );
   const groups = PILOTS.map((pilot) => {
     const buttons = SUGGESTIONS[state.lang][pilot].map((question) => {
@@ -724,6 +743,9 @@ function showTab(tab) {
     byId("tab-" + name).setAttribute("aria-selected", String(name === tab));
     byId("panel-" + name).hidden = name !== tab;
   }
+  // The dataset list belongs to the data card view; Ask covers all datasets.
+  byId("datasets").hidden = tab !== "card";
+  renderSidebar();
   if (tab === "ask") renderAsk();
   if (tab === "card") renderCard();
   if (tab === "compare") {

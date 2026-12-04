@@ -98,6 +98,9 @@ dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.2rem 1rem; ma
 dt { color: var(--muted); }
 dd { margin: 0; overflow-wrap: anywhere; }
 
+[hidden] { display: none !important; }
+.layout nav[hidden] + main { grid-column: 1 / -1; }
+.primary { padding: 0.5rem 1.2rem; background: var(--accent); border: 0; border-radius: 999px; color: #fff; font-weight: 700; }
 .reload { margin: 0 0 0.75rem; padding: 0.35rem 0.9rem; background: var(--panel); border: 1px solid var(--accent); border-radius: 6px; color: var(--accent); }
 
 .suggestions { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0 0.75rem; }

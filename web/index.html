@@ -28,12 +28,13 @@
         <button type="button" role="tab" id="tab-connector" data-tab="connector" aria-controls="panel-connector"></button>
       </div>
       <section id="panel-ask" role="tabpanel" aria-labelledby="tab-ask" hidden>
-        <div id="suggestions" class="suggestions" role="group"></div>
-        <ol id="chat" class="chat" aria-live="polite"></ol>
+        <p id="all-data" class="subtitle"></p>
         <form id="ask-form" class="ask-form">
           <input id="question" type="text" maxlength="1000" autocomplete="off" required>
           <button type="submit" id="send"></button>
         </form>
+        <ol id="chat" class="chat" aria-live="polite"></ol>
+        <div id="suggestions" class="suggestions" role="group"></div>
       </section>
       <section id="panel-card" role="tabpanel" aria-labelledby="tab-card" hidden></section>
       <section id="panel-compare" role="tabpanel" aria-labelledby="tab-compare" hidden></section>
