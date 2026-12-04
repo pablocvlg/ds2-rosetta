@@ -5,6 +5,7 @@ A bad value falls back to its default with a warning, so the app always starts.
 """
 
 import logging
+import math
 import os
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -28,6 +29,13 @@ class Settings:
     edc_transfer_type: str = "HttpData-PULL"
     edc_auth_prefix: str = ""
     edc_verify_tls: bool = True
+    edc_negotiations_path: str = "/v3/contractnegotiations/request"
+    edc_agreements_path: str = "/v3/contractagreements/request"
+    edc_transfers_path: str = "/v3/transferprocesses"
+    edc_state_path: str = "/v3/transferprocesses/{id}/state"
+    edc_dataaddress_path: str = "/v3/edrs/{id}/dataaddress"
+    edc_poll_interval: float = 0.5
+    edc_poll_timeout: float = 20.0
     llm_provider: str = "template"
     llm_api_key: str = field(default="", repr=False)
     llm_model: str = "claude-sonnet-5-5"
@@ -66,6 +74,22 @@ def get_settings(env: Mapping[str, str] | None = None) -> Settings:
         log.warning("%s must be true or false; using %s", name, default)
         return default
 
+    def seconds(name: str, default: float) -> float:
+        raw = env.get(name, "").strip()
+        if not raw:
+            return default
+        try:
+            value = float(raw)
+        except ValueError:
+            value = 0.0
+        if math.isfinite(value) and value > 0:
+            return value
+        log.warning("%s must be a positive number of seconds; using %s", name, default)
+        return default
+
+    def path(name: str, default: str) -> str:
+        return "/" + text(name, default).lstrip("/")
+
     return Settings(
         mode=choice("ROSETTA_MODE", defaults.mode, MODES),
         datasets_file=Path(text("ROSETTA_DATASETS_FILE", str(defaults.datasets_file))),
@@ -77,6 +101,13 @@ def get_settings(env: Mapping[str, str] | None = None) -> Settings:
         # Not stripped: a prefix such as "Bearer " ends with a space.
         edc_auth_prefix=env.get("ROSETTA_EDC_AUTH_PREFIX", ""),
         edc_verify_tls=flag("ROSETTA_EDC_VERIFY_TLS", defaults.edc_verify_tls),
+        edc_negotiations_path=path("ROSETTA_EDC_NEGOTIATIONS_PATH", defaults.edc_negotiations_path),
+        edc_agreements_path=path("ROSETTA_EDC_AGREEMENTS_PATH", defaults.edc_agreements_path),
+        edc_transfers_path=path("ROSETTA_EDC_TRANSFERS_PATH", defaults.edc_transfers_path),
+        edc_state_path=path("ROSETTA_EDC_STATE_PATH", defaults.edc_state_path),
+        edc_dataaddress_path=path("ROSETTA_EDC_DATAADDRESS_PATH", defaults.edc_dataaddress_path),
+        edc_poll_interval=seconds("ROSETTA_EDC_POLL_INTERVAL", defaults.edc_poll_interval),
+        edc_poll_timeout=seconds("ROSETTA_EDC_POLL_TIMEOUT", defaults.edc_poll_timeout),
         llm_provider=choice("ROSETTA_LLM_PROVIDER", defaults.llm_provider, PROVIDERS),
         llm_api_key=text("ROSETTA_LLM_API_KEY", ""),
         llm_model=text("ROSETTA_LLM_MODEL", defaults.llm_model),

@@ -14,6 +14,12 @@ def test_defaults_match_the_plan():
     assert s.edc_transfer_type == "HttpData-PULL"
     assert s.edc_auth_prefix == ""
     assert s.edc_verify_tls is True
+    assert s.edc_negotiations_path == "/v3/contractnegotiations/request"
+    assert s.edc_agreements_path == "/v3/contractagreements/request"
+    assert s.edc_transfers_path == "/v3/transferprocesses"
+    assert s.edc_state_path == "/v3/transferprocesses/{id}/state"
+    assert s.edc_dataaddress_path == "/v3/edrs/{id}/dataaddress"
+    assert (s.edc_poll_interval, s.edc_poll_timeout) == (0.5, 20.0)
     assert s.llm_provider == "template"
     assert s.llm_model == "claude-sonnet-5-5"
     assert s.default_lang == "en"
@@ -60,3 +66,13 @@ def test_invalid_values_fall_back():
 
 def test_provider_without_key_is_not_enabled():
     assert not get_settings({"ROSETTA_LLM_PROVIDER": "anthropic"}).llm_enabled
+
+
+def test_connector_paths_and_timings():
+    s = get_settings(
+        {"ROSETTA_EDC_STATE_PATH": "v4/transfers/{id}/state", "ROSETTA_EDC_POLL_INTERVAL": "2",
+         "ROSETTA_EDC_POLL_TIMEOUT": "nan"}
+    )
+    assert s.edc_state_path == "/v4/transfers/{id}/state"
+    assert s.edc_poll_interval == 2.0
+    assert s.edc_poll_timeout == 20.0

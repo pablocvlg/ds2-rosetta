@@ -67,6 +67,8 @@ ds2-rosetta/
 | ROSETTA_EDC_TRANSFER_TYPE | HttpData-PULL | Transfer type |
 | ROSETTA_EDC_AUTH_PREFIX | (empty) | Prefix before the data-plane token, e.g. "Bearer " if the sandbox needs it |
 | ROSETTA_EDC_VERIFY_TLS | true | TLS check for the Connector |
+| ROSETTA_EDC_NEGOTIATIONS_PATH, _AGREEMENTS_PATH, _TRANSFERS_PATH, _STATE_PATH, _DATAADDRESS_PATH | section 5's paths | Management API paths (all prefixed ROSETTA_EDC; {id} is the transfer id) |
+| ROSETTA_EDC_POLL_INTERVAL / ROSETTA_EDC_POLL_TIMEOUT | 0.5 / 20 | Seconds between transfer state checks, and before giving up |
 | ROSETTA_LLM_PROVIDER | template | anthropic or template |
 | ROSETTA_LLM_API_KEY | (empty) | Claude API key (never ANTHROPIC_API_KEY) |
 | ROSETTA_LLM_MODEL | claude-sonnet-5-5 | Fallback for cost or speed: claude-haiku-5-5 |
@@ -93,6 +95,11 @@ Rules for the client:
 - Every pull returns records plus provenance: dataset, agreement id, transfer id, fetched_at, rows, pages.
 - Log every call (method, path, status, duration; never tokens) for the UI's Connector panel.
 - One failing dataset never affects the others; the last good copy is kept and marked stale.
+- Page through agreements and negotiations; use the newest agreement per asset. Retry a 404 from the EDR call within the poll timeout.
+- Use the EDR endpoint exactly as returned. Follow next links only on the same host. The management key goes to the management API only. Logged paths have no query string.
+- Data pages stop on an empty or repeated page, not a short one; provenance says truncated when pages may be missing.
+- Each good pull overwrites data/snapshots/<id>.json; a failed write is logged and the pull still counts.
+- Timestamps are time-zone-aware, in the dataset's zone; a time without an offset is local time there.
 
 ## 6. The 15 datasets
 
