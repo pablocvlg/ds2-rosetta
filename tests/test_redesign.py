@@ -110,3 +110,12 @@ def test_side_by_side_compares_and_single_city_charts_sit_on_their_cards():
     assert '"moms-air-qualkity-measurements": (charts) => hourChart' in SCRIPT
     assert '"cluj-parking": (charts) => parkingChart' in SCRIPT
     assert SCRIPT.index("fieldTable(card.fields)") < SCRIPT.index("parts.push(cardChart(card.id))")
+
+
+def test_the_slow_tabs_are_prefetched_without_blocking():
+    body = SCRIPT[SCRIPT.index("function prefetch()"):SCRIPT.index("const english = (tag")]
+    assert "loadCompare();" in body and "loadMap();" in body and "await" not in body
+    close = SCRIPT[SCRIPT.index("function closeLoader()"):SCRIPT.index("// One request per dataset")]
+    assert close.index("showTab(state.tab)") < close.index("prefetch()")
+    assert SCRIPT.index("const loadMap = once(") < SCRIPT.index("\nstart();")
+    assert 'if (state.tab === "map") renderMap();' in SCRIPT

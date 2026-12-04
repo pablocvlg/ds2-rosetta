@@ -294,12 +294,16 @@ function closeLoader() {
   clearTimeout(loader.timer);
   renderLoader();
   showTab(state.tab);
+  prefetch();
 }
 
 // One request per dataset, so that a slow one holds up nothing but its own line.
 async function loadEach() {
   if (!state.list) return loadList(true);
-  if (state.list.datasets.every(answered)) return loadList(true);
+  if (state.list.datasets.every(answered)) {
+    await loadList(true);
+    return prefetch();
+  }
   loader.open = true;
   loader.timer = setTimeout(closeLoader, LOADER_SECONDS * 1000);
   renderLoader();
@@ -707,19 +711,29 @@ async function fetched(url) {
   }
 }
 
+// A load already on its way is shared, so that opening a tab does not ask twice.
+const pending = {};
+const once = (name, work) => () => (pending[name] ??= work().finally(() => delete pending[name]));
+
 // api/charts serves Side by side and two data cards.
-async function loadCharts() {
+const loadCharts = once("charts", async () => {
   state.charts = await fetched("api/charts");
   if (state.tab === "card") renderCard();
-}
+});
 
-async function loadCompare() {
+const loadCompare = once("compare", async () => {
   const [air, bikes] = await Promise.all([fetched("api/compare/air"), fetched("api/compare/bikes")]);
   // After the air comparison, so that live mode reuses the period it has just pulled.
   await loadCharts();
   state.compare = { air, bikes };
   renderCompare();
   loadList(false);
+});
+
+// Fetched ahead, in the background and never awaited: the two slower tabs then open at once.
+function prefetch() {
+  loadCompare();
+  loadMap();
 }
 
 const english = (tag, attributes, text) => el(tag, { ...attributes, lang: "en-GB" }, text);
@@ -1012,15 +1026,12 @@ const LAYER_STYLE = {
 const CITY_LAYERS = { "Murska Sobota": ["air", "ms_bikes"], "Cluj-Napoca": ["parking", "cluj_bikes"] };
 const chart = { map: null, groups: {}, off: new Set(), city: null, fitted: null };
 
-async function loadMap() {
-  try {
-    state.map = await getJson("api/map");
-  } catch {
-    state.map = { failed: true };
-  }
-  renderMap();
+const loadMap = once("map", async () => {
+  state.map = await fetched("api/map");
+  // Leaflet cannot be set up in a hidden panel; showTab draws it when the tab opens.
+  if (state.tab === "map") renderMap();
   loadList(false);
-}
+});
 
 function popup(layer, item, result) {
   const shown = (value, unit = "") => (value === null || value === undefined ? t("notReported") : `${number(value)} ${unit}`.trim());
