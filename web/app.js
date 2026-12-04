@@ -342,6 +342,15 @@ function setFocus(pilot) {
 
 // The views that depend on the focus.
 function followFocus() {
+  // A card of a pilot that is no longer in the list is closed.
+  const selected = state.list?.datasets.find((d) => d.id === state.selected);
+  if (state.focus && selected && selected.pilot !== state.focus) {
+    state.selected = null;
+    state.card = null;
+    if (state.tab === "card") history.replaceState(null, "", "#card");
+  }
+  renderSidebar();
+  renderCard();
   renderAsk();
 }
 
@@ -427,7 +436,7 @@ function renderSidebar() {
     nav.replaceChildren(el("p", {}, t(state.listFailed ? "failed" : "loading")));
     return;
   }
-  const groups = PILOTS.flatMap((pilot) => {
+  const groups = PILOTS.filter((pilot) => !state.focus || pilot === state.focus).flatMap((pilot) => {
     const items = state.list.datasets.filter((d) => d.pilot === pilot);
     if (!items.length) return [];
     return [el("h2", {}, t(pilot)), el("ul", {}, ...items.map((d) => el("li", {}, datasetButton(d))))];

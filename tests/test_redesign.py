@@ -94,3 +94,10 @@ def test_one_pilot_focus_changed_only_by_the_strip_all_pilots_and_escape():
 
 def test_suggestions_follow_the_focus():
     assert "PILOTS.filter((pilot) => !state.focus || pilot === state.focus).map" in SCRIPT
+
+
+def test_the_dataset_list_follows_the_focus():
+    body = SCRIPT[SCRIPT.index("function renderSidebar()"):SCRIPT.index("// --- Data card")]
+    assert "!state.focus || pilot === state.focus" in body
+    follow = SCRIPT[SCRIPT.index("function followFocus()"):SCRIPT.index("// A missing photo")]
+    assert "renderSidebar()" in follow and "state.selected = null" in follow
