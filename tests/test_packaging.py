@@ -4,6 +4,10 @@ from pathlib import Path
 
 import yaml
 
+from rosetta.agent.chat import Agent
+from rosetta.config import get_settings
+from rosetta.library import Library
+
 ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -42,5 +46,16 @@ def test_chart_config_holds_every_setting_as_text_without_secrets():
     assert set(config) == {l.split("=")[0] for l in lines(".env.example") if l and not l.startswith("#")}
     assert all(isinstance(value, str) for value in config.values())
     assert config["ROSETTA_MODE"] == "synthetic"
-    assert config["ROSETTA_LLM_API_KEY"] == config["ROSETTA_EDC_API_KEY"] == ""
+    assert config["ROSETTA_LLM_API_KEY"] == config["ROSETTA_EDC_API_KEY"] == config["ROSETTA_EDRS_JSON"] == ""
+    assert config["ROSETTA_LLM_PROVIDER"] == "anthropic"
     assert yaml.safe_load((chart / "Chart.yaml").read_text())["name"] == "rosetta"
+
+
+def test_chart_settings_with_no_key_answer_from_the_templates(tmp_path):
+    config = yaml.safe_load((ROOT / "deploy/cont/rosetta/values.yaml").read_text())["rosettacomponent1"]["config"]
+    settings = get_settings({**config, "ROSETTA_DATA_DIR": str(tmp_path)})
+    assert settings.llm_provider == "anthropic" and not settings.llm_enabled
+    agent = Agent(Library(settings))
+    answer = agent.answer("What datasets do you have?", "en")
+    assert agent.client is None
+    assert answer["written_by"] == "template" and answer["answer"]

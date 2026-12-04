@@ -166,7 +166,9 @@ class Library:
             return ["TEST DATA"]
         if mode == "replay":
             return ["SNAPSHOT", "TEST DATA"] if test else ["SNAPSHOT"]
-        badges = [LIVE_BADGE] if any(not p.test_data for p in held) else []
+        badges = [LIVE_BADGE] if any(not p.test_data and p.source == "connector" for p in held) else []
+        if any(p.source == "snapshot" for p in held):
+            badges.append("SNAPSHOT")
         if test:
             badges.append("TEST DATA")
         if self._seen and not held:

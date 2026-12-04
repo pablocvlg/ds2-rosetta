@@ -38,7 +38,7 @@ def test_no_secrets_anywhere(capsys, caplog):
     assert run("--dataset", "moms-settlements") == 1
     store = Store(rig.settings, rig.registry, rig.connector)
     entry = store.get("moms-settlements")
-    assert entry.status == "unavailable"
+    assert entry.status == "stale"  # its snapshot from the runs above
 
     tokens = {
         headers["authorization"] for _, path, headers in rig.mock.requests if path.startswith("/public")

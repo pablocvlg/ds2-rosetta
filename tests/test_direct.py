@@ -10,7 +10,8 @@ from rosetta.catalog.registry import load_registry
 from rosetta.connector import direct
 from rosetta.connector.edc import TOKEN_EXPIRED, ConnectorError
 from rosetta.ingest import edr, fetch
-from rosetta.store import Store
+from rosetta.library import Library
+from rosetta.store import Store, snapshot_path
 from tests.connector_helpers import NOW, REGISTRY, Rig
 
 AIR = "moms-air-qualkity-measurements"
@@ -144,3 +145,49 @@ def test_fetch_needs_no_management_url_for_a_direct_dataset(capsys):
     assert fetch.main(["--dataset", AIR], rig.settings, rig.connector) == 0
     out = capsys.readouterr().out
     assert "direct endpoint" in out and token not in out
+
+
+def test_after_a_restart_the_last_snapshot_is_used_and_labelled():
+    rig = Rig()
+    hand(rig, AIR)
+    rows = len(Store(rig.settings, rig.registry, rig.connector).refresh(AIR).records)
+    rig.mock.portal_token(AIR)  # expired
+    library = Library(store=Store(rig.settings, rig.registry, rig.connector))  # nothing in memory
+    entry = library.entry(AIR)
+    assert (entry.status, entry.error, len(entry.records)) == ("stale", TOKEN_EXPIRED, rows)
+    assert entry.provenance.source == "snapshot"
+    assert library.datasets(load=False)["badges"] == ["SNAPSHOT", "TEST DATA"]
+    assert "SNAPSHOT" in library.card(AIR)["labels"]
+
+
+def test_a_broken_snapshot_leaves_the_dataset_unavailable():
+    rig = Rig()
+    path = snapshot_path(rig.settings.data_dir, AIR)
+    path.parent.mkdir(parents=True)
+    path.write_text("{")
+    rig.mock.broken_data.add(AIR)
+    assert Store(rig.settings, rig.registry, rig.connector).refresh(AIR).status == "unavailable"
+
+
+def env_entries(rig: Rig, token: str) -> str:
+    asset = rig.registry.get(AIR).asset_id
+    return json.dumps({AIR: {"endpoint": f"http://localhost:19193/direct/{asset}", "token": token}})
+
+
+def test_entries_from_the_environment_and_the_file_wins():
+    rig = Rig()
+    token = rig.mock.portal_token(AIR)
+    text = env_entries(rig, token)
+    settings = Rig(env={"ROSETTA_EDRS_JSON": text}).settings
+    assert token not in repr(settings)
+    rig.connector.settings = settings
+    assert rig.pull(AIR).provenance.agreement_id is None
+    direct.save(settings.edr_file, AIR, "http://localhost:19193/direct/x", "syn-from-file")
+    assert direct.load(settings.edr_file, text)[AIR].token == "syn-from-file"
+
+
+def test_broken_environment_json_is_never_quoted(caplog):
+    rig = Rig(env={"ROSETTA_EDRS_JSON": "syn-secret {"})
+    entry = Store(rig.settings, rig.registry, rig.connector).refresh(AIR)
+    assert entry.error == "ROSETTA_EDRS_JSON cannot be read (JSONDecodeError)"
+    assert "syn-secret" not in caplog.text + entry.error

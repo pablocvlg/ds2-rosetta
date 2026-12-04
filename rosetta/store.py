@@ -136,10 +136,22 @@ class Store:
             if previous is not None and previous.provenance is not None:
                 entry = replace(previous, status="stale", error=message)
             else:
-                entry = Entry(dataset_id, "unavailable", error=message)
+                entry = self._last_snapshot(dataset, message)
         self._entries[dataset_id] = entry
         self._tried[dataset_id] = self._now()
         return entry
+
+    def _last_snapshot(self, dataset: Dataset, message: str) -> Entry:
+        """With nothing in memory (as after a restart), a failed live pull uses the saved copy."""
+        if self.settings.mode == "live":
+            try:
+                pull = load_snapshot(self.settings.data_dir, dataset)
+                return Entry(dataset.id, "stale", pull.records, pull.provenance, message)
+            except FileNotFoundError:
+                pass
+            except Exception as error:
+                log.warning("%s: snapshot not read (%s)", dataset.id, type(error).__name__)
+        return Entry(dataset.id, "unavailable", error=message)
 
     def _load(self, dataset: Dataset) -> Pull:
         if self.settings.mode == "synthetic":

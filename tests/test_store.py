@@ -1,5 +1,6 @@
 import json
 import logging
+import os
 from datetime import timedelta
 from pathlib import Path
 
@@ -99,7 +100,8 @@ def test_synthetic_mode_needs_no_connector_and_saves_nothing():
 
 
 def test_live_without_a_connector_url_is_unavailable():
-    store = Store(get_settings({"ROSETTA_MODE": "live"}), REGISTRY)
+    settings = get_settings({"ROSETTA_MODE": "live", "ROSETTA_DATA_DIR": os.environ["ROSETTA_DATA_DIR"]})
+    store = Store(settings, REGISTRY)
     entry = store.get("moms-streets")
     assert entry.status == "unavailable"
     assert "ROSETTA_EDC_MANAGEMENT_URL" in entry.error

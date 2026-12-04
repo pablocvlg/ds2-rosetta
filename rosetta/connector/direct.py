@@ -24,18 +24,23 @@ class DirectEntry:
     set_at: str = ""
 
 
-def load(path: Path) -> dict[str, DirectEntry]:
-    """Entries by dataset id; none when there is no file."""
+def load(path: Path, text: str = "") -> dict[str, DirectEntry]:
+    """Entries by dataset id, from the file or, when there is no file, from `text` (ROSETTA_EDRS_JSON)."""
+    source = "the EDR file"
     try:
-        document = json.loads(Path(path).read_text(encoding="utf-8"))
+        try:
+            raw = Path(path).read_text(encoding="utf-8")
+        except FileNotFoundError:
+            if not text:
+                return {}
+            source, raw = "ROSETTA_EDRS_JSON", text
+        document = json.loads(raw)
         return {
             str(name): DirectEntry(str(e["endpoint"]), str(e["token"]), str(e.get("set_at", "")))
             for name, e in document.items()
         }
-    except FileNotFoundError:
-        return {}
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
-        raise EdrFileError(f"the EDR file cannot be read ({type(error).__name__})") from None
+        raise EdrFileError(f"{source} cannot be read ({type(error).__name__})") from None
 
 
 def check(endpoint: str, token: str) -> str:

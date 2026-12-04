@@ -75,6 +75,8 @@ ds2-rosetta/
 | ROSETTA_LLM_EFFORT | low | low, medium, high, xhigh or max |
 | ROSETTA_DEFAULT_LANG | en | en, sl, ro or el |
 | ROSETTA_DATA_DIR | ./data | Snapshots and usage log |
+| ROSETTA_EDR_FILE | edrs.json in ROSETTA_DATA_DIR | Endpoints and tokens fetched by hand in the DS2 Portal |
+| ROSETTA_EDRS_JSON | (empty) | The same JSON as that file; used only when there is no file. Holds tokens: never logged |
 | ROSETTA_USAGE_LOG_QUESTIONS | true | Store question text in the usage log |
 | ROSETTA_APP_NAME | Rosetta | Name shown in the UI |
 

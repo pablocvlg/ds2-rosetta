@@ -17,13 +17,14 @@ rosettacomponent1:
     ROSETTA_EDC_DATAADDRESS_PATH: "/v3/edrs/{id}/dataaddress"
     ROSETTA_EDC_POLL_INTERVAL: "0.5"
     ROSETTA_EDC_POLL_TIMEOUT: "20"
-    # "anthropic" once the key below is set; "template" needs no key
-    ROSETTA_LLM_PROVIDER: "template"
+    # With the key below empty, answers come from the templates.
+    ROSETTA_LLM_PROVIDER: "anthropic"
     ROSETTA_LLM_API_KEY: ""  # set by the organisers; sent privately by email
     ROSETTA_LLM_MODEL: "claude-sonnet-5-5"
     ROSETTA_LLM_EFFORT: "low"
     ROSETTA_DEFAULT_LANG: "en"
     ROSETTA_DATA_DIR: "./data"
     ROSETTA_EDR_FILE: ""
+    ROSETTA_EDRS_JSON: ""  # optional: endpoints and tokens, set by the organisers
     ROSETTA_USAGE_LOG_QUESTIONS: "true"
     ROSETTA_APP_NAME: "Rosetta"

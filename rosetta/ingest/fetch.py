@@ -63,7 +63,7 @@ def main(argv: list[str] | None = None, settings: Settings | None = None, connec
 
     settings = settings or get_settings()
     try:
-        by_hand = args.dataset in direct.load(settings.edr_file)
+        by_hand = bool(args.dataset) and args.dataset in direct.load(settings.edr_file, settings.edrs_json)
     except direct.EdrFileError as error:
         print(f"Failed: {error}", file=sys.stderr)
         return 1

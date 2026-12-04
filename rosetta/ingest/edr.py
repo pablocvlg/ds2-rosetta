@@ -26,7 +26,7 @@ def main(argv: list[str] | None = None, settings: Settings | None = None, ask=in
     registry = load_registry(settings.datasets_file)
     try:
         if args.command == "list":
-            entries = direct.load(settings.edr_file)
+            entries = direct.load(settings.edr_file, settings.edrs_json)
             for name in registry.datasets:
                 entry = entries.get(name)
                 host = (urlsplit(entry.endpoint).hostname or "?") if entry else "not set"
@@ -43,6 +43,8 @@ def main(argv: list[str] | None = None, settings: Settings | None = None, ask=in
             return 2
         direct.save(settings.edr_file, args.dataset, endpoint, token)
         print(f"Saved {args.dataset} to {settings.edr_file}")
+        if settings.edrs_json:
+            print("ROSETTA_EDRS_JSON is set too: the file wins, so its entries are now ignored.")
         return 0
     except (direct.EdrFileError, OSError) as error:
         print(f"Failed: {error if isinstance(error, direct.EdrFileError) else type(error).__name__}", file=sys.stderr)

@@ -270,7 +270,7 @@ class Connector:
     def direct_entry(self, dataset_id: str) -> "direct.DirectEntry | None":
         """Read on every pull, so that a new token needs no restart."""
         try:
-            entry = direct.load(self.settings.edr_file).get(dataset_id)
+            entry = direct.load(self.settings.edr_file, self.settings.edrs_json).get(dataset_id)
         except direct.EdrFileError as error:
             raise ConnectorError(str(error)) from None
         if entry is not None:

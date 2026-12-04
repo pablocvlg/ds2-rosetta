@@ -1,13 +1,21 @@
 # Overnight runs, 4 December 2026
 
+## Run 7: three fixes
+
+- **Snapshots:** in live mode a failed pull with nothing in memory loads the last snapshot from
+  `ROSETTA_DATA_DIR`, marked stale and SNAPSHOT. It needs that folder to survive the restart: a
+  container with no volume loses it.
+- **Chart:** `ROSETTA_LLM_PROVIDER` is `anthropic`; with no key, answers come from the templates.
+- **`ROSETTA_EDRS_JSON`:** direct entries as JSON, used only when there is no `edrs.json`. The chart puts
+  `config` in a ConfigMap, not a Secret, so tokens set there are readable by anyone who can read it.
+
 ## Run 6: the chart
 
 `deploy/cont/rosetta`, from the organisers' template (`ds2modulebase4` 1.0.0, port 8080, image
 `rosetta:1.0.0`). `helm lint` and `helm template` pass; it has not been deployed.
 
 - The image `rosetta:1.0.0` still has to be built, checked and put where the platform pulls from.
-- It starts with synthetic TEST DATA and template answers. For LLM answers the organisers set the key
-  **and** `ROSETTA_LLM_PROVIDER: "anthropic"`.
+- It starts with synthetic TEST DATA and template answers. For LLM answers the organisers set the key.
 - `image.privateRegistry` is not set (PLAN section 13 suggests `enabled: false` for a public image).
 
 ## Run 5: direct mode (endpoints and tokens fetched in the Portal)
@@ -30,14 +38,14 @@ without a restart (within 60 s).
   the deny rule covers only the default path.
 - The header is `Authorization: <token>`, whatever `ROSETTA_EDC_AUTH_PREFIX` says.
 - 401 or 403: "token expired: fetch a new one in the Portal", no retry. The last good copy is kept as
-  stale while the app runs; after a restart there is none in memory, so the dataset is unavailable.
+  stale (after a restart it comes from the snapshot, see Run 7).
 - Paging and time filters for direct entries are `direct_defaults` in `config/datasets.yaml`, **TO
   CONFIRM**: `page`/`pageSize`/`total`/`items`, `fromTime`/`toTime`, 500 per page, at most 200 pages.
   Override per dataset under `direct:` (path, query, paging, filters). To limit a period, set
   `direct: {query: {fromTime: ...}}`.
 - An answer with no `items` list is read as it comes, in one request.
 - Tested only against the mock (`/direct/<asset id>`), never against the real Portal.
-- The deployed chart or container has no `edrs.json`: direct mode works only where the file exists.
+- The deployed chart or container has no `edrs.json`: use `ROSETTA_EDRS_JSON` there (Run 7).
 
 Done, committed and pushed: Phases 0 to 5, and Phase 6's Docker files (image not built yet, see Run 4).
 **Next: build and check the image, then `deploy/cont/`.**

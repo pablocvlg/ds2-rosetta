@@ -44,6 +44,7 @@ class Settings:
     default_lang: str = "en"
     data_dir: Path = Path("./data")
     edr_file: Path = Path("./data/edrs.json")
+    edrs_json: str = field(default="", repr=False)  # holds tokens
     usage_log_questions: bool = True
     app_name: str = "Rosetta"
 
@@ -118,6 +119,7 @@ def get_settings(env: Mapping[str, str] | None = None) -> Settings:
         default_lang=choice("ROSETTA_DEFAULT_LANG", defaults.default_lang, LANGUAGES),
         data_dir=Path(text("ROSETTA_DATA_DIR", str(defaults.data_dir))),
         edr_file=Path(text("ROSETTA_EDR_FILE", str(Path(text("ROSETTA_DATA_DIR", str(defaults.data_dir))) / "edrs.json"))),
+        edrs_json=text("ROSETTA_EDRS_JSON", ""),
         usage_log_questions=flag("ROSETTA_USAGE_LOG_QUESTIONS", defaults.usage_log_questions),
         app_name=text("ROSETTA_APP_NAME", defaults.app_name),
     )
