@@ -1,6 +1,8 @@
 """A Library over the synthetic data, with some datasets replaced or broken."""
 
 import json
+import os
+import tempfile
 from datetime import UTC, datetime
 
 from rosetta.config import get_settings
@@ -13,7 +15,9 @@ from tests.connector_helpers import NOW, REGISTRY
 
 class _Store(Store):
     def __init__(self, records: dict, broken, registry, now):
-        super().__init__(get_settings({}), registry, now=lambda: now)
+        # Never the project's ./data: tests must not write into the real usage log.
+        data_dir = os.environ.get("ROSETTA_DATA_DIR") or tempfile.mkdtemp(prefix="rosetta-test-")
+        super().__init__(get_settings({"ROSETTA_DATA_DIR": data_dir}), registry, now=lambda: now)
         self.replaced, self.broken = records, set(broken)
 
     def _load(self, dataset):

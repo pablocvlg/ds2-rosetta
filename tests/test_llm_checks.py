@@ -22,7 +22,7 @@ def test_llm_check(capsys):
 
 def test_eval_reports_pass_and_fail(capsys):
     lib = library()
-    lib._settings = get_settings(ENV)
+    lib._settings = get_settings({**ENV, "ROSETTA_DATA_DIR": str(lib.settings.data_dir)})
     agent = Agent(lib, client=FakeClient(call(("compare_air", {})), say("Compared."), say("No tool.")))
     item = next(q for q in bank_eval.load_bank() if q["id"] == "x-1")
     assert bank_eval.evaluate(agent, [(item, "en"), (item, "ro")]) == 1

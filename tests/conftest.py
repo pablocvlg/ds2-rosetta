@@ -3,8 +3,14 @@
 import os
 import socket
 import time
+from pathlib import Path
 
 import pytest
+
+from rosetta.usage import UsageLog
+
+PROJECT_DATA = (Path(__file__).resolve().parent.parent / "data").resolve()
+_real_record = UsageLog.record
 
 _real_connect = socket.socket.connect
 _real_connect_ex = socket.socket.connect_ex
@@ -31,6 +37,15 @@ def _blocked_connect(sock, address):
 def _blocked_connect_ex(sock, address):
     _check(sock, address)
     return _real_connect_ex(sock, address)
+
+
+def _guarded_record(log, **entry):
+    if log.path.resolve().parent == PROJECT_DATA:
+        raise AssertionError("Tests must not write to the project's usage log")
+    return _real_record(log, **entry)
+
+
+UsageLog.record = _guarded_record  # for the whole run: module fixtures come before the one below
 
 
 @pytest.fixture(autouse=True)

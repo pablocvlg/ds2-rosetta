@@ -18,7 +18,7 @@ QUESTION = "Did the fields that got more water yield more?"
 
 def agent(*script, **env):
     lib = library()
-    lib._settings = get_settings({**LLM_ENV, **env})
+    lib._settings = get_settings({**LLM_ENV, "ROSETTA_DATA_DIR": str(lib.settings.data_dir), **env})
     client = FakeClient(*script)
     return Agent(lib, client=client), client
 
