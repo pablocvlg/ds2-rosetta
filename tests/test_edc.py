@@ -77,9 +77,9 @@ def test_parsed_values_and_local_times():
     traffic = rig.pull("moms-traffic-count").records[0]
     assert traffic["count"] == sent["count"] and traffic["time"].utcoffset() == timedelta(hours=1)
 
-    # Sent in UTC, shown as local time in Cluj-Napoca (UTC+2 in winter).
-    sent = datasets.rows("cluj-airquality-history", NOW)[-1]["stamp"]
-    local = rig.pull("cluj-airquality-history").records[-1]["stamp"]
+    # Sent in UTC, shown as local time in Athens (UTC+2 in winter).
+    sent = datasets.rows("gr-soil-weather", NOW)[-1]["timestamp"]
+    local = rig.pull("gr-soil-weather").records[-1]["timestamp"]
     assert local.hour == (int(sent[11:13]) + 2) % 24
 
     assert rig.pull("bike-hire-docking-stations").records[0]["geometry"]["type"] == "Point"

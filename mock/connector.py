@@ -316,7 +316,10 @@ def create_app(
             raise HTTPException(500, "dataset broken")
         if dataset.lookup:
             return looked_up(dataset, request)
-        return enveloped(dataset, dataset.direct_paging or {}, dataset.direct_filters, request)
+        if dataset.direct_paging is None:  # a plain list: query parameters are ignored
+            body, content_type = datasets.render(dataset.id, all_rows(dataset.id))
+            return Response(body, headers={"content-type": content_type, TEST_DATA_HEADER: "true"})
+        return enveloped(dataset, dataset.direct_paging, dataset.direct_filters, request)
 
     def looked_up(dataset: Dataset, request: Request) -> Response:
         """A GeoJSON geometry [lon, lat], or null for an unknown id."""

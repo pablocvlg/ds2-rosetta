@@ -55,6 +55,18 @@ class Session:
                 self.used[dataset_id] = Loaded(dataset_id, dataset, entry, table)
         return self.used[dataset_id]
 
+    def load_range(self, dataset_id: str, start: datetime, end: datetime) -> Loaded:
+        """As load, for the records of [start, end) only."""
+        dataset = self.library.store.registry.get(dataset_id)
+        if dataset is None:
+            return self.load(dataset_id)
+        entry = self.library.store.get_range(dataset_id, start, end)
+        table = None
+        if entry.status != "unavailable":
+            table = profile.build_table(dataset, entry.records)
+        self.used[dataset_id] = Loaded(dataset_id, dataset, entry, table)
+        return self.used[dataset_id]
+
     def sources(self) -> list[dict]:
         out = []
         for loaded in self.used.values():

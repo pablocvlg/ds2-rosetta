@@ -22,6 +22,7 @@ from rosetta.ingest import lookup, parse
 log = logging.getLogger(__name__)
 
 RETRY_AFTER_SECONDS = 60
+RANGE_PAGES = 500
 
 
 @dataclass
@@ -106,6 +107,7 @@ class Store:
         self._now = now or (lambda: datetime.now(UTC))
         self._entries: dict[str, Entry] = {}
         self._tried: dict[str, datetime] = {}
+        self._ranges: dict[tuple, tuple[datetime, Entry]] = {}
 
     def get(self, dataset_id: str) -> Entry:
         """The cached entry, refreshed when its time to live has passed."""
@@ -120,6 +122,38 @@ class Store:
             if self._now() - self._tried[dataset_id] < timedelta(seconds=wait):
                 return entry
         return self.refresh(dataset_id)
+
+    def get_range(self, dataset_id: str, start: datetime, end: datetime) -> Entry:
+        """The records of [start, end). Live mode asks for exactly these; if that fails,
+        and in the other modes, they are cut from the usual copy."""
+        dataset = self.registry.get(dataset_id)
+        if dataset is None:
+            return Entry(dataset_id, "unavailable", error="unknown dataset")
+        key = (dataset_id, start, end)
+        cached = self._ranges.get(key)
+        if cached and self._now() - cached[0] < timedelta(seconds=dataset.ttl_seconds):
+            return cached[1]
+
+        def inside(records: list[dict]) -> list[dict]:
+            name = dataset.roles.get("time") or "time"
+            return [r for r in records if not isinstance(r.get(name), datetime) or start <= r[name] < end]
+
+        if self.settings.mode == "live" and self.connector is not None:
+            try:
+                stamp = "%Y-%m-%dT%H:%M:%SZ"
+                paging = {**(dataset.direct_paging or {}), "max_pages": RANGE_PAGES}
+                managed = {**(dataset.paging or {}), "max_pages": RANGE_PAGES}
+                pull = self.connector.pull(
+                    replace(dataset, direct_paging=paging, paging=managed),
+                    filters={"from_time": start.astimezone(UTC).strftime(stamp),
+                             "to_time": end.astimezone(UTC).strftime(stamp)})
+                entry = Entry(dataset_id, "ok", inside(pull.records), pull.provenance)
+                self._ranges = {key: (self._now(), entry)}  # one period at a time
+                return entry
+            except Exception as error:
+                log.warning("%s: period not fetched (%s)", dataset_id, type(error).__name__)
+        entry = self.get(dataset_id)
+        return replace(entry, records=inside(entry.records))
 
     def refresh(self, dataset_id: str) -> Entry:
         dataset = self.registry.get(dataset_id)

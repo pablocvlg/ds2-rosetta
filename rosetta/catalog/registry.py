@@ -49,6 +49,7 @@ class Dataset:
     direct_filters: dict = field(default_factory=dict)
     window: dict = field(default_factory=dict)  # {days, latest_pages}: fetch only recent rows
     lookup: dict = field(default_factory=dict)  # {param, key, sources}: one call per id
+    compare_days: int = 0  # how many days compare_air may ask for
     wired: bool = True  # False: listed, but its format is not known yet
 
 
@@ -146,6 +147,7 @@ def _parse(entry: dict, defaults: dict | None = None) -> Dataset:
         caveats=_typed(entry, "caveats", list),
         window=window,
         lookup=lookup,
+        compare_days=access.get("compare_days", 0) if isinstance(access.get("compare_days"), int) else 0,
         wired=entry.get("wired", True) is not False,
         direct_path=str(direct.get("path") or ""),
         direct_query=_typed(direct, "query", dict),

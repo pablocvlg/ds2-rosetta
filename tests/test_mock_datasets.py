@@ -48,10 +48,9 @@ def test_air_peaks_and_overlap():
     si = datasets.rows("moms-air-qualkity-measurements", NOW)
     ro = datasets.rows("cluj-airquality-history", NOW)
     si_profile = hourly_profile(si, "time", "pm10", SI)
-    ro_profile = hourly_profile(ro, "stamp", "value", RO)
     assert max(si_profile, key=si_profile.get) in range(18, 23)
-    assert max(ro_profile, key=ro_profile.get) in (7, 8, 9, 16, 17, 18)
-    assert ro_profile[8] > ro_profile[20] + 10
+    assert len(ro) == datasets.CLUJ_AIR_DAYS == len({r["stamp"][:10] for r in ro})
+    assert all(r["sensorId"] == "-1" and r["type"] == "pm10" and isinstance(r["value"], str) for r in ro)
     start = max(min(when(r["time"]) for r in si), min(when(r["stamp"]) for r in ro))
     end = min(max(when(r["time"]) for r in si), max(when(r["stamp"]) for r in ro))
     assert end - start > timedelta(days=20)

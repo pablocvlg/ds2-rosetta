@@ -107,6 +107,8 @@ datasets:
       # The typo "qualkity" is part of the id. Keep it. TO CONFIRM: the asset id (direct mode does not use it).
       asset_id: moms-air-qualkity-measurements
       filters: {from_time: fromTime, to_time: toTime}
+      # compare_air asks for the days it shares with Cluj, at most this many.
+      compare_days: 30
       # Rows come oldest first. max_pages keeps the newest pages of the window.
       paging: &air_paging {style: page-total, page_param: page, size_param: pageSize, first_page: 1, size: 200, max_pages: 150, total_field: total, items_field: items}
       # Ask for the last `days` days; if there are none, take the newest `latest_pages` pages.
@@ -249,7 +251,14 @@ datasets:
     timezone: Europe/Bucharest
     access:
       asset_id: cluj-airquality-history
+    direct:
+      paging: null  # a plain list; query parameters are ignored
     ttl_seconds: 3600
+    # One row per day and type: that day's mean for the type.
+    roles: {time: stamp, entity: sensorId, variable: type, value: value}
+    caveats:
+      - Each row is read as that day's mean for its type.
+      - sensorId -1 is read as a city-wide value (to confirm).
     reference:
       pm10_eu_daily_limit_ug_m3: 50
       pm10_eu_daily_exceedance_days_per_year: 35

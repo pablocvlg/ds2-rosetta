@@ -1,5 +1,14 @@
 # Overnight runs, 4 December 2026
 
+## Run 10: Cluj air
+
+- `cluj-airquality-history` is a plain list, one row per day and type, values as text. With one value a
+  day there is no daily pattern, so `explain_air` for Cluj usually names no likely cause.
+- `compare_air` is day by day: Murska Sobota's value is the mean of its sensors' daily means, over the
+  days both cover (listed in the answer). In live mode it asks Murska Sobota for at most `compare_days`
+  (30) days ending at Cluj's newest day.
+- **TO CONFIRM:** that `sensorId` -1 is city-wide.
+
 ## Run 9: Cluj car parks and bike stations
 
 - `cluj-parking` and `clujbike-stations` are plain lists with no paging, read as the Portal serves them.

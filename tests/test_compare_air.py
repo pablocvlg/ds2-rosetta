@@ -31,11 +31,12 @@ def test_planted_patterns_and_shared_period():
     result = compare_air(library())
     assert result["status"] == "ok" and result["labels"] == ["TEST DATA"]
     facts = result["facts"]
-    assert facts["shared_period"]["days"] == 29
-    assert facts["shared_period"]["text"] == "6 November 2026 to 4 December 2026"
+    assert facts["shared_period"]["days"] == 27
+    assert facts["shared_period"]["text"] == "7 November 2026 to 3 December 2026"
+    assert "7 November 2026 to 3 December 2026" in facts["period_note"]
     ms, cluj = cities(result)["Murska Sobota"], cities(result)["Cluj-Napoca"]
     assert ms["pattern"] == "evening peak" and ms["peak_hours"] == EVENING
-    assert cluj["pattern"] == "rush-hour peaks" and cluj["peak_hours"] == RUSH
+    assert cluj["pattern"] == "one value per day, so no daily pattern" and cluj["peak_hours"] == []
     assert cluj["weekend_mean"] < cluj["weekday_mean"]
     assert ms["impossible_readings_left_out"] == 1  # the planted negative value
     assert ms["pm10"]["mean"] > cluj["pm10"]["mean"] and "higher in Murska Sobota" in facts["differences"][0]
@@ -47,15 +48,36 @@ def test_planted_patterns_and_shared_period():
 
 
 def test_numbers_match_the_records():
+    """Checked against a separate calculation from the mock's rows."""
     from mock import datasets
 
-    rows = [r for r in datasets.rows(CLUJ, NOW)]
-    values = [r["value"] for r in rows]
-    result = compare_air(library({MS: hourly(NOW - timedelta(days=40), 40, lambda h: 10)}))
-    cluj = cities(result)["Cluj-Napoca"]
-    assert cluj["readings"] == len(values)
-    assert cluj["pm10"]["mean"] == round(sum(values) / len(values), 1)
-    assert cluj["pm10"]["max"] == round(max(values), 1)
+    result = compare_air(library())
+    shared = result["facts"]["shared_period"]
+    inside = lambda day: shared["from"] <= day <= shared["to"]
+    theirs = [int(r["value"]) for r in datasets.rows(CLUJ, NOW) if inside(r["stamp"][:10])]
+    by_sensor = {}
+    for r in datasets.rows(MS, NOW):
+        local = datetime.fromisoformat(r["time"].replace("Z", "+00:00")) + timedelta(hours=1)
+        if inside(local.date().isoformat()) and r["pm10"] >= 0:
+            by_sensor.setdefault((local.date(), r["entity_id"]), []).append((local.hour, r["pm10"]))
+    by_day = {}
+    for (day, _), values in by_sensor.items():
+        if len({hour for hour, _ in values}) >= 18:  # most of a day's hours
+            by_day.setdefault(day, []).append(sum(v for _, v in values) / len(values))
+    ours = [sum(v) / len(v) for v in by_day.values()]
+    for name, values in (("Murska Sobota", ours), ("Cluj-Napoca", theirs)):
+        pm10 = cities(result)[name]["pm10"]
+        assert pm10["days_with_data"] == len(values) == shared["days"]
+        assert pm10["mean"] == round(sum(values) / len(values), 1)
+        assert pm10["max"] == round(max(values), 1)
+        assert pm10["days_over_eu_daily_limit"] == sum(v > 50 for v in values)
+
+
+def test_murska_sobota_is_asked_for_the_shared_days():
+    rig = Rig()
+    live = Library(store=Store(rig.settings, rig.registry, rig.connector, now=lambda: NOW), now=lambda: NOW)
+    result = compare_air(live)
+    assert result["facts"]["shared_period"]["days"] > 7  # more than the usual window holds
 
 
 def test_days_over_the_limit_are_counted_per_complete_day():
@@ -81,18 +103,18 @@ def test_partly_overlapping_data_is_cut_to_the_shared_days():
     later = hourly(datetime(2026, 11, 30, tzinfo=UTC), 20, lambda h: 20)
     result = compare_air(library({CLUJ: later}))
     assert result["facts"]["shared_period"]["from"] == "2026-11-30"
-    assert result["facts"]["shared_period"]["to"] == "2026-12-04"
+    assert result["facts"]["shared_period"]["to"] == "2026-12-03"  # today is not a full day yet
     assert {c["from"] for c in result["facts"]["cities"]} == {"2026-11-30"}
 
 
 def test_a_period_can_be_asked_for():
     result = compare_air(library(), "yesterday")
     assert result["facts"]["shared_period"]["text"] == "3 December 2026"
-    assert "same 1 day." in result["facts"]["period_note"]
+    assert "same 1 day: 3 December 2026." in result["facts"]["period_note"]
     assert cities(result)["Murska Sobota"]["readings"] == 5 * 24 * 4
     missing = compare_air(library(), "2020")
     assert not cities(missing)["Cluj-Napoca"]["available"]
-    assert "has data from 6 November 2026" in cities(missing)["Cluj-Napoca"]["note"]
+    assert "has data from 5 October 2026" in cities(missing)["Cluj-Napoca"]["note"]
     wrong = compare_air(library(), "some time ago")
     assert wrong["status"] == "error" and "Unknown period" in wrong["facts"]["error"]
 
@@ -124,7 +146,7 @@ def test_live_through_the_connector():
     rig = Rig()
     live = Library(store=Store(rig.settings, rig.registry, rig.connector, now=lambda: NOW), now=lambda: NOW)
     result = compare_air(live)
-    assert [c["pattern"] for c in result["facts"]["cities"]] == ["evening peak", "rush-hour peaks"]
+    assert [c["pattern"] for c in result["facts"]["cities"]] == ["evening peak", "one value per day, so no daily pattern"]
     assert all(s["agreement_id"] and s["fetched_at"] for s in result["sources"])
 
 

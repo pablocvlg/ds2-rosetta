@@ -33,6 +33,7 @@ OUTLIER_FIELD = "SYN-F01"  # one impossible-looking but not impossible air tempe
 OUTLIER_TEMPERATURE = 58.0
 CROPS = {"cotton": 14, "maize": 12, "wheat": 5}
 VEHICLES = 400
+CLUJ_AIR_DAYS = 60
 SILENT_CAR_PARK = 4  # reports "NA"
 
 
@@ -219,17 +220,14 @@ def _clujbike(rng, now):
 
 
 def _cluj_air(rng, now):
-    """Rush-hour peaks (traffic-like), lower at weekends; UTC timestamps."""
-    sensors = [(f"SYN-PULSE-{i}", _point(rng, CLUJ_CENTRE, 0.02)) for i in range(1, 5)]
+    """One city-wide mean per day, as text; lower at weekends."""
+    today = now.astimezone(RO).date()
     rows = []
-    for hour in _hours(now, HISTORY_DAYS):
-        local = hour.astimezone(RO)
-        rush = 30 if local.hour in (7, 8, 9, 16, 17, 18) else 0
-        if local.weekday() >= 5:
-            rush *= 0.3
-        for sensor, (lat, lon) in sensors:
-            rows.append({"sensorId": sensor, "stamp": hour.strftime("%Y-%m-%dT%H:%M:%SZ"), "type": "pm10",
-                         "value": round(20 + rush + rng.uniform(-4, 4), 1), "position": f"{lat},{lon}"})
+    for back in range(CLUJ_AIR_DAYS, 0, -1):
+        day = today - timedelta(days=back)
+        level = 18 if day.weekday() >= 5 else 28
+        stamp = datetime(day.year, day.month, day.day, 14, tzinfo=RO).isoformat()
+        rows.append({"sensorId": "-1", "stamp": stamp, "type": "pm10", "value": str(level + rng.randint(-4, 4))})
     return rows
 
 

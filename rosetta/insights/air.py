@@ -6,8 +6,9 @@ values, and a likely cause is only ever "most consistent with".
 
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from statistics import median
+from zoneinfo import ZoneInfo
 
 from rosetta.cards import profile, quality
 from rosetta.insights import geo
@@ -180,6 +181,51 @@ def daily_means(points: list[Point]) -> dict[date, float]:
     return {day: mean(v) for day, v in sorted(values.items()) if len(hours[day]) >= COMPLETE_DAY * typical}
 
 
+def one_per_day(points: list[Point]) -> bool:
+    """Daily values: no sensor has two readings on one day."""
+    return len(points) > 1 and len({(p.entity, p.moment.date()) for p in points}) == len(points)
+
+
+def city_daily(points: list[Point]) -> dict[date, float]:
+    """Each day's value for a city: the mean of its sensors' daily means.
+
+    Only days with most of a typical day's hours count.
+    """
+    by_sensor = defaultdict(list)
+    for p in points:
+        by_sensor[p.entity].append(p)
+    values = defaultdict(list)
+    for own in by_sensor.values():
+        for day, value in daily_means(own).items():
+            values[day].append(value)
+    return {day: mean(v) for day, v in sorted(values.items())}
+
+
+def daily_summary(points: list[Point], daily_limits: dict[str, float]) -> dict:
+    """Mean and highest of the daily values, and the days over each limit."""
+    daily = city_daily(points)
+    if not daily:
+        return {"mean": None, "max": None, "max_on": None, "days_with_data": 0, **{n: 0 for n in daily_limits}}
+    top = max(daily, key=daily.get)
+    out = {"mean": r1(mean(daily.values())), "max": r1(daily[top]), "max_on": day_text(top),
+           "days_with_data": len(daily)}
+    for name, limit in daily_limits.items():
+        out[name] = sum(v > limit for v in daily.values())
+    return out
+
+
+def dates_text(days: list[date]) -> str:
+    """The days themselves: '1 to 3 May 2026 and 5 May 2026' style runs."""
+    runs: list[list[date]] = []
+    for day in sorted(days):
+        if runs and day - runs[-1][1] == timedelta(days=1):
+            runs[-1][1] = day
+        else:
+            runs.append([day, day])
+    parts = [range_text(a, b) for a, b in runs]
+    return ", ".join(parts[:-1]) + " and " + parts[-1] if len(parts) > 1 else parts[0]
+
+
 def hour_text(hours: list[int]) -> str:
     """[7, 8, 18] -> '07:00–09:00 and 18:00–19:00'."""
     runs: list[list[int]] = []
@@ -199,6 +245,14 @@ def daily_pattern(points: list[Point]) -> dict:
     overall = mean(p.value for p in points)
     rush = mean(p.value for p in points if p.moment.hour in RUSH_HOURS)
     evening = mean(p.value for p in points if p.moment.hour in EVENING_HOURS)
+    if one_per_day(points):
+        return {
+            "peak_hours": [], "peak_hours_text": None, "rush_hours_text": hour_text(RUSH_HOURS),
+            "evening_hours_text": hour_text(EVENING_HOURS), "rush_hour_mean": None, "evening_mean": None,
+            "weekday_mean": r1(mean(p.value for p in points if p.moment.weekday() < 5)),
+            "weekend_mean": r1(mean(p.value for p in points if p.moment.weekday() >= 5)),
+            "pattern": "one value per day, so no daily pattern",
+        }
     out = {
         "peak_hours": [], "peak_hours_text": None,
         "rush_hours_text": hour_text(RUSH_HOURS), "evening_hours_text": hour_text(EVENING_HOURS),
@@ -261,7 +315,7 @@ def city_facts(city: dict, pm10: Series, pm25: Series | None, points: list[Point
         "readings": len(points),
         "impossible_readings_left_out": sum(first.date() <= m.date() <= last.date() for m in pm10.excluded),
         "unit_note": note,
-        "pm10": particle_summary(points, _daily_limits(limits, "pm10") if comparable else {}),
+        "pm10": daily_summary(points, _daily_limits(limits, "pm10") if comparable else {}),
         "pm25": None,
         **daily_pattern(points),
     }
@@ -270,7 +324,7 @@ def city_facts(city: dict, pm10: Series, pm25: Series | None, points: list[Point
         inside = [p for p in pm25.points if p.moment.date() in days]
         if inside:
             ok, _ = unit_status(pm25)
-            out["pm25"] = particle_summary(inside, _daily_limits(limits, "pm25") if ok else {})
+            out["pm25"] = daily_summary(inside, _daily_limits(limits, "pm25") if ok else {})
     return out
 
 
@@ -284,15 +338,17 @@ def _missing(city: dict, loaded: Loaded, reason: str) -> dict:
 
 
 def _differences(a: dict, b: dict, shared: dict | None) -> list[str]:
-    lead = "Over the same period" if shared else "Each over its own period"
+    lead = "Over the same days" if shared else "Each over its own period"
     high, low = (a, b) if a["pm10"]["mean"] >= b["pm10"]["mean"] else (b, a)
     gap = r1(high["pm10"]["mean"] - low["pm10"]["mean"])
     out = [
-        f"{lead}, the PM10 mean was {a['pm10']['mean']} µg/m³ in {a['city']} and {b['pm10']['mean']} µg/m³ "
-        f"in {b['city']}" + (f": {gap} µg/m³ higher in {high['city']}." if gap else ": the same.")
+        f"{lead}, the mean of the daily PM10 values was {a['pm10']['mean']} µg/m³ in {a['city']} and "
+        f"{b['pm10']['mean']} µg/m³ in {b['city']}"
+        + (f": {gap} µg/m³ higher in {high['city']}." if gap else ": the same."),
+        f"Highest daily value: {a['city']} {a['pm10']['max']} µg/m³, {b['city']} {b['pm10']['max']} µg/m³.",
     ]
     if "days_over_eu_daily_limit" in a["pm10"] and "days_over_eu_daily_limit" in b["pm10"]:
-        out.append("Days with a mean over the EU daily limit: " + ", ".join(
+        out.append("Days over the EU daily limit: " + ", ".join(
             f"{c['city']} {c['pm10']['days_over_eu_daily_limit']} of {c['pm10']['days_with_data']}" for c in (a, b)) + ".")
     out.append("Daily pattern: " + "; ".join(
         f"{c['city']}: {c['pattern']}" + (f" (highest {c['peak_hours_text']})" if c["peak_hours_text"] else "")
@@ -300,35 +356,52 @@ def _differences(a: dict, b: dict, shared: dict | None) -> list[str]:
     return out
 
 
+def _window_points(found: Series | None, period: str | None, now: datetime, loaded: Loaded) -> list[Point]:
+    if found is None:
+        return []
+    window: Period = parse_period(period, now, loaded.table.zone)
+    return [p for p in found.points if window.holds(p.moment)]
+
+
 @tool
 def compare_air(session: Session, period: str | None = None) -> dict:
-    """Both cities side by side under the same limits, over a shared period if there is one."""
+    """Both cities side by side under the same limits, day by day over the days both cover."""
     cities = [CITIES["murska-sobota"], CITIES["cluj"]]
-    loaded = [session.load(c["readings"]) for c in cities]
+    other = session.load(cities[1]["readings"])
+    theirs = series(other, "pm10")
+    wanted = sorted(city_daily(_window_points(theirs, period, session.now, other)))
+
+    # Murska Sobota is asked for the days the other city has, at most compare_days of them.
+    ours, mine = cities[0]["readings"], None
+    dataset = session.library.store.registry.get(ours)
+    if wanted and dataset and dataset.compare_days:
+        zone = ZoneInfo(dataset.timezone)
+        end = datetime.combine(wanted[-1] + timedelta(days=1), time(), zone)
+        asked = session.load_range(ours, end - timedelta(days=dataset.compare_days), end)
+        if series(asked, "pm10") is not None:
+            mine = asked
+    if mine is None:
+        session.used.pop(ours, None)
+        mine = session.load(ours)
+    loaded = [mine, other]
+    session.used = {one.id: one for one in loaded}
     limits = limits_for(*loaded)
-    found, points = [], []
-    for one in loaded:
-        pm10 = series(one, "pm10")
-        found.append(pm10)
-        if pm10 is None:
-            points.append([])
-            continue
-        window: Period = parse_period(period, session.now, one.table.zone)
-        points.append([p for p in pm10.points if window.holds(p.moment)])
+    found = [series(mine, "pm10"), theirs]
+    points = [_window_points(pm10, period, session.now, one) for pm10, one in zip(found, loaded)]
 
     shared = None
     if all(points):
-        days = sorted(set.intersection(*({p.moment.date() for p in own} for own in points)))
+        days = sorted(set.intersection(*(set(city_daily(own)) for own in points)))
         if days:
             shared = {"from": days[0].isoformat(), "to": days[-1].isoformat(), "days": len(days),
-                      "text": range_text(days[0], days[-1])}
+                      "text": dates_text(days)}
             points = [[p for p in own if p.moment.date() in set(days)] for own in points]
 
     results = []
     for city, one, pm10, own in zip(cities, loaded, found, points):
         if pm10 is None:
             results.append(_missing(city, one, f"No PM10 readings were found for {city['name']}."))
-        elif not own:
+        elif not city_daily(own):
             first, last = pm10.points[0].moment, pm10.points[-1].moment
             results.append(_missing(city, one, f"No PM10 readings in the period asked for. {city['name']} has "
                                     f"data from {range_text(first, last)}."))
@@ -337,7 +410,8 @@ def compare_air(session: Session, period: str | None = None) -> dict:
 
     a, b = results
     if a["available"] and b["available"]:
-        note = (f"Both cities are compared over the same {shared['days']} day{'s' * (shared['days'] != 1)}." if shared
+        count = shared and f"{shared['days']} day{'s' * (shared['days'] != 1)}"
+        note = (f"Both cities are compared over the same {count}: {shared['text']}." if shared
                 else "The two datasets share no period, so each city is shown for its own period.")
         differences = _differences(a, b, shared)
     else:
@@ -351,7 +425,8 @@ def compare_air(session: Session, period: str | None = None) -> dict:
         "period_note": note,
         "cities": results,
         "differences": differences,
-        "caveats": ["Each city's figures average its own sensors, placed differently, not the whole city."],
+        "caveats": ["Murska Sobota's daily value is the mean of its sensors; Cluj-Napoca's is as its data gives it.",
+                    "Sensors are placed differently in each city, so the figures do not stand for a whole city."],
     }
 
 
@@ -366,6 +441,8 @@ class Sensor:
 
 def numbered(what: str, key: str) -> str:
     """'sensor 101' for a bare number; other ids stand for themselves."""
+    if key == "-1":  # to confirm: how the Cluj data marks a value for the whole city
+        return "the city-wide value"
     return f"{what} {key}" if key.isdigit() else key or f"the {what}"
 
 
