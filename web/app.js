@@ -355,7 +355,7 @@ let heroShown = "";
 function renderHero() {
   const box = byId("hero");
   box.hidden = !HERO_TABS.includes(state.tab);
-  box.classList.toggle("compact", state.tab === "card");
+  box.classList.toggle("compact", state.tab === "card" || state.chat.length > 0);
   const pilot = focusPilot();
   const key = `${pilot}|${state.lang}|${state.focus}`;
   if (box.hidden || key === heroShown) return;
@@ -598,6 +598,7 @@ async function ask(question) {
   state.asking = true;
   const turn = { question: text, result: null };
   state.chat.push(turn);
+  renderHero();
   renderAsk();
   try {
     const response = await fetch("api/ask", {
@@ -693,8 +694,9 @@ async function loadCompare() {
       return { failed: true };
     }
   };
-  const [air, bikes, charts] = await Promise.all(
-    [fetched("api/compare/air"), fetched("api/compare/bikes"), fetched("api/charts")]);
+  const [air, bikes] = await Promise.all([fetched("api/compare/air"), fetched("api/compare/bikes")]);
+  // After the air comparison, so that live mode reuses the period it has just pulled.
+  const charts = await fetched("api/charts");
   state.compare = { air, bikes, charts };
   renderCompare();
   loadList(false);
