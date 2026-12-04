@@ -1,6 +1,7 @@
 # Overnight runs, 4 December 2026
 
-Done, committed and pushed: Phases 0 to 5. 443 tests pass. **Next: Phase 6 (packaging).**
+Done, committed and pushed: Phases 0 to 5, and Phase 6's Docker files (image not built yet, see Run 4).
+**Next: build and check the image, then `deploy/cont/`.**
 
 ## Try it (synthetic data)
 
@@ -11,6 +12,45 @@ python -c "import json; from rosetta.library import Library; from rosetta.insigh
 
 For live data, put `from dotenv import load_dotenv; load_dotenv('.env');` at the start of the Python line.
 I never read your `.env`.
+
+## Run 4: Phase 6, the Docker part
+
+Written, committed and pushed: `Dockerfile`, `.dockerignore`, `docker-compose.yml`, `README.md` and the
+60 s limit on `POST /api/refresh`. 448 tests pass.
+
+**NOT done: the image has never been built or run.** Docker Desktop's engine was not answering.
+Start Docker Desktop, then in the project folder:
+
+```
+docker build -t rosetta:local .
+docker run -d --name rosetta-check -p 8080:8080 rosetta:local
+curl http://localhost:8080/healthz
+curl http://localhost:8080/api/datasets        # expect synthetic, TEST DATA, 15 datasets
+sleep 40; docker inspect -f '{{.State.Health.Status}}' rosetta-check     # expect healthy
+docker logs rosetta-check                      # expect no keys or tokens
+docker run --rm rosetta:local env              # expect no key variables with values of yours
+docker run --rm rosetta:local find /app -name '.env*'                    # expect nothing
+docker rm -f rosetta-check
+docker compose --env-file /dev/null up --build     # expect LIVE-mode TEST DATA on port 8080
+```
+
+`env` also shows a `GPG_KEY` from the Python base image: it is a public signing key fingerprint.
+
+**Checked without Docker:** the app started from a copy holding only `rosetta/`, `web/`, `config/` and
+`mock/`, with an empty environment: `/healthz` ok, `/api/datasets` synthetic with 15 datasets ok, a
+second refresh ignored. This used the project's .venv, so it does not test the image's install, user,
+permissions or health check.
+
+**Choices I made**
+- **Refresh:** an ignored request answers 200 with the current list and `"refreshed": false`.
+- **Image:** user 10001; `ROSETTA_DATA_DIR=/app/data`; `requirements.txt` only. `tests/` is left out, so
+  `rosetta.agent.eval` does not run inside the image.
+- **Compose:** no LLM key and no `env_file`, so template answers. Port 8080 on this machine only; the
+  mock's port is not published. `--env-file /dev/null` stops compose reading `.env` at all.
+- `.dockerignore` also excludes every `.env.*`. There is a `.env.save` in the project folder (I did not
+  open it). Git ignores it; delete it if you do not need it.
+
+**Left:** the checks above, then `deploy/cont/` after the 10:15 walkthrough.
 
 ## Run 3: second half of Phase 5
 
