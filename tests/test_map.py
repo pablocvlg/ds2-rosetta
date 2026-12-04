@@ -69,8 +69,10 @@ def test_two_base_maps_with_their_attributions_and_the_street_map_by_default():
     assert 'base: "map", tiles: {}' in script and "showBase(chart.base)" in script
 
 
-def test_nearest_sensor_areas_are_off_by_default_and_need_the_districts():
+def test_nearest_sensor_areas_are_off_by_default_and_not_cut_to_the_districts():
     assert layers(broken=["moms-city-districts"])["areas"]["facts"]["rings"] == []
     script = (WEB_DIR / "app.js").read_text(encoding="utf-8")
     assert 'off: new Set(["areas"])' in script
-    assert "Area nearest each sensor (not a measurement)" in script
+    assert "Shaded area: nearest sensor (not a measurement)" in script and "const AREA_PADDING = 1500;" in script
+    assert "state.map.areas" not in script and script.count("airColour(") == 3
+    assert "Cluj-Napoca air: one city-wide value per day with no sensor locations" in script

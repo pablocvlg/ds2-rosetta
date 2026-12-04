@@ -4,7 +4,7 @@
 // speaker of each language has not yet checked.
 const STRINGS = {
   en: {
-    map: "Map", l_areas: "Areas", areasLegend: "Area nearest each sensor (not a measurement)", satellite: "Satellite", l_air: "Murska Sobota air sensors", l_ms_bikes: "Murska Sobota bike stations", l_parking: "Cluj-Napoca car parks", l_cluj_bikes: "ClujBike stations", l_buses: "Cluj-Napoca vehicles in service", levelOk: "PM10 below {who} µg/m³ (WHO guideline)", levelWarning: "PM10 from {who} to {eu} µg/m³", levelOver: "PM10 above {eu} µg/m³ (EU daily limit)", levelNone: "No reading in the last 24 hours, or not comparable", mapNote: "Air colours show each sensor’s latest single reading; the guideline and limit are for daily means. Only places with coordinates in the data are shown.", noCoords: "Greece: no coordinates in this data, so nothing is placed on the map.", withoutPosition: "without coordinates: {count}", pm10Latest: "Latest PM10", freeNow: "Free spaces", capacity: "Capacity", bikesHere: "Bikes", docksFree: "Free docks", route: "Route", age: "Reading from", fetchedAge: "Fetched (the data has no timestamp)", notReported: "not in the data",
+    map: "Map", l_areas: "Areas", areasLegend: "Shaded area: nearest sensor (not a measurement)", clujAir: "Cluj-Napoca air: one city-wide value per day with no sensor locations, so it isn't on the map; see Side by side.", satellite: "Satellite", l_air: "Murska Sobota air sensors", l_ms_bikes: "Murska Sobota bike stations", l_parking: "Cluj-Napoca car parks", l_cluj_bikes: "ClujBike stations", l_buses: "Cluj-Napoca vehicles in service", levelOk: "PM10 below {who} µg/m³ (WHO guideline)", levelWarning: "PM10 from {who} to {eu} µg/m³", levelOver: "PM10 above {eu} µg/m³ (EU daily limit)", levelNone: "No reading in the last 24 hours, or not comparable", mapNote: "Air colours show each sensor’s latest single reading; the guideline and limit are for daily means. Only places with coordinates in the data are shown.", noCoords: "Greece: no coordinates in this data, so nothing is placed on the map.", withoutPosition: "without coordinates: {count}", pm10Latest: "Latest PM10", freeNow: "Free spaces", capacity: "Capacity", bikesHere: "Bikes", docksFree: "Free docks", route: "Route", age: "Reading from", fetchedAge: "Fetched (the data has no timestamp)", notReported: "not in the data",
     headline: "Headline figures", showMore: "Show more", freeSpaces: "Free car park spaces, Cluj-Napoca", meanIn: "Mean PM10, {city}", airTitle: "Daily PM10 in the two cities", airOver: "{city}: {eu} of {days} days above the EU limit, {who} above the WHO guideline.", euLine: "EU daily limit {value}", whoLine: "WHO 24-hour guideline {value}", hourTitle: "PM10 by hour of day, Murska Sobota", hourTake: "Highest around {peak} ({peakValue} µg/m³ on average), lowest around {low} ({lowValue}).", parkTitle: "Free spaces per car park, Cluj-Napoca", parkTake: "{free} free spaces in the {reporting} of {total} car parks that report; most at {name}.", notReporting: "Not reporting: {names}", noChart: "No data to draw this chart.", chartSource: "Source: {source}", hourAxis: "local time",
     heroTitle: "The pilot data, explained", heroLead: "Ask in your own language. Every answer shows its sources.", greecePlace: "Precision agriculture, Greece", allPilots: "All pilots",
     loadingCount: "Loading datasets: {done} of {total}", skip: "Continue without waiting", waiting: "loading",
@@ -32,7 +32,7 @@ const STRINGS = {
     newestFirst: "Newest first. Tokens and keys are never logged.",
   },
   sl: {
-    map: "Zemljevid", l_areas: "Območja", areasLegend: "Območje, najbližje posameznemu senzorju (ni meritev)", satellite: "Satelit", l_air: "Senzorji zraka, Murska Sobota", l_ms_bikes: "Postaje koles, Murska Sobota", l_parking: "Parkirišča, Cluj-Napoca", l_cluj_bikes: "Postaje ClujBike", l_buses: "Vozila v prometu, Cluj-Napoca", levelOk: "PM10 pod {who} µg/m³ (smernica SZO)", levelWarning: "PM10 od {who} do {eu} µg/m³", levelOver: "PM10 nad {eu} µg/m³ (dnevna meja EU)", levelNone: "Brez meritve v zadnjih 24 urah ali neprimerljivo", mapNote: "Barve zraka kažejo zadnjo posamezno meritev senzorja; smernica in meja veljata za dnevna povprečja. Prikazana so le mesta s koordinatami v podatkih.", noCoords: "Grčija: v teh podatkih ni koordinat, zato na zemljevidu ni ničesar.", withoutPosition: "brez koordinat: {count}", pm10Latest: "Zadnji PM10", freeNow: "Prosta mesta", capacity: "Zmogljivost", bikesHere: "Kolesa", docksFree: "Prosta priklopna mesta", route: "Linija", age: "Meritev", fetchedAge: "Pridobljeno (podatki nimajo časovnega žiga)", notReported: "ni v podatkih",
+    map: "Zemljevid", l_areas: "Območja", areasLegend: "Osenčeno območje: najbližji senzor (ni meritev)", clujAir: "Zrak v Cluj-Napoci: ena vrednost na dan za celo mesto brez lokacij senzorjev, zato ga ni na zemljevidu; glejte Vzporedno.", satellite: "Satelit", l_air: "Senzorji zraka, Murska Sobota", l_ms_bikes: "Postaje koles, Murska Sobota", l_parking: "Parkirišča, Cluj-Napoca", l_cluj_bikes: "Postaje ClujBike", l_buses: "Vozila v prometu, Cluj-Napoca", levelOk: "PM10 pod {who} µg/m³ (smernica SZO)", levelWarning: "PM10 od {who} do {eu} µg/m³", levelOver: "PM10 nad {eu} µg/m³ (dnevna meja EU)", levelNone: "Brez meritve v zadnjih 24 urah ali neprimerljivo", mapNote: "Barve zraka kažejo zadnjo posamezno meritev senzorja; smernica in meja veljata za dnevna povprečja. Prikazana so le mesta s koordinatami v podatkih.", noCoords: "Grčija: v teh podatkih ni koordinat, zato na zemljevidu ni ničesar.", withoutPosition: "brez koordinat: {count}", pm10Latest: "Zadnji PM10", freeNow: "Prosta mesta", capacity: "Zmogljivost", bikesHere: "Kolesa", docksFree: "Prosta priklopna mesta", route: "Linija", age: "Meritev", fetchedAge: "Pridobljeno (podatki nimajo časovnega žiga)", notReported: "ni v podatkih",
     headline: "Glavne številke", showMore: "Pokaži več", freeSpaces: "Prosta parkirna mesta, Cluj-Napoca", meanIn: "Povprečni PM10, {city}", airTitle: "Dnevni PM10 v obeh mestih", airOver: "{city}: {eu} od {days} dni nad mejo EU, {who} nad smernico SZO.", euLine: "Dnevna meja EU {value}", whoLine: "24-urna smernica SZO {value}", hourTitle: "PM10 po urah dneva, Murska Sobota", hourTake: "Najvišje okoli {peak} (povprečno {peakValue} µg/m³), najnižje okoli {low} ({lowValue}).", parkTitle: "Prosta mesta po parkiriščih, Cluj-Napoca", parkTake: "{free} prostih mest na {reporting} od {total} parkirišč, ki poročajo; največ na {name}.", notReporting: "Ne poročajo: {names}", noChart: "Ni podatkov za ta graf.", chartSource: "Vir: {source}", hourAxis: "lokalni čas",
     heroTitle: "Podatki pilotov, razloženi", heroLead: "Vprašajte v svojem jeziku. Vsak odgovor navede vire.", greecePlace: "Precizno kmetijstvo, Grčija", allPilots: "Vsi piloti",
     loadingCount: "Nalaganje naborov podatkov: {done} od {total}", skip: "Nadaljuj brez čakanja", waiting: "se nalaga",
@@ -60,7 +60,7 @@ const STRINGS = {
     newestFirst: "Najnovejši najprej. Žetoni in ključi se nikoli ne beležijo.",
   },
   ro: {
-    map: "Hartă", l_areas: "Zone", areasLegend: "Zona cea mai apropiată de fiecare senzor (nu este o măsurătoare)", satellite: "Satelit", l_air: "Senzori de aer, Murska Sobota", l_ms_bikes: "Stații de biciclete, Murska Sobota", l_parking: "Parcări, Cluj-Napoca", l_cluj_bikes: "Stații ClujBike", l_buses: "Vehicule în serviciu, Cluj-Napoca", levelOk: "PM10 sub {who} µg/m³ (ghidul OMS)", levelWarning: "PM10 între {who} și {eu} µg/m³", levelOver: "PM10 peste {eu} µg/m³ (limita zilnică UE)", levelNone: "Fără măsurătoare în ultimele 24 de ore sau necomparabil", mapNote: "Culorile pentru aer arată ultima măsurătoare a fiecărui senzor; ghidul și limita sunt pentru medii zilnice. Apar doar locurile cu coordonate în date.", noCoords: "Grecia: aceste date nu au coordonate, deci nimic nu apare pe hartă.", withoutPosition: "fără coordonate: {count}", pm10Latest: "Ultimul PM10", freeNow: "Locuri libere", capacity: "Capacitate", bikesHere: "Biciclete", docksFree: "Locuri de andocare libere", route: "Traseu", age: "Măsurat", fetchedAge: "Preluat (datele nu au marcă temporală)", notReported: "nu există în date",
+    map: "Hartă", l_areas: "Zone", areasLegend: "Zona umbrită: cel mai apropiat senzor (nu este o măsurătoare)", clujAir: "Aerul din Cluj-Napoca: o singură valoare pe zi pentru tot orașul, fără locații de senzori, deci nu apare pe hartă; vedeți Comparație.", satellite: "Satelit", l_air: "Senzori de aer, Murska Sobota", l_ms_bikes: "Stații de biciclete, Murska Sobota", l_parking: "Parcări, Cluj-Napoca", l_cluj_bikes: "Stații ClujBike", l_buses: "Vehicule în serviciu, Cluj-Napoca", levelOk: "PM10 sub {who} µg/m³ (ghidul OMS)", levelWarning: "PM10 între {who} și {eu} µg/m³", levelOver: "PM10 peste {eu} µg/m³ (limita zilnică UE)", levelNone: "Fără măsurătoare în ultimele 24 de ore sau necomparabil", mapNote: "Culorile pentru aer arată ultima măsurătoare a fiecărui senzor; ghidul și limita sunt pentru medii zilnice. Apar doar locurile cu coordonate în date.", noCoords: "Grecia: aceste date nu au coordonate, deci nimic nu apare pe hartă.", withoutPosition: "fără coordonate: {count}", pm10Latest: "Ultimul PM10", freeNow: "Locuri libere", capacity: "Capacitate", bikesHere: "Biciclete", docksFree: "Locuri de andocare libere", route: "Traseu", age: "Măsurat", fetchedAge: "Preluat (datele nu au marcă temporală)", notReported: "nu există în date",
     headline: "Cifre principale", showMore: "Arată mai mult", freeSpaces: "Locuri de parcare libere, Cluj-Napoca", meanIn: "PM10 mediu, {city}", airTitle: "PM10 zilnic în cele două orașe", airOver: "{city}: {eu} din {days} zile peste limita UE, {who} peste ghidul OMS.", euLine: "Limita zilnică UE {value}", whoLine: "Ghidul OMS pe 24 de ore {value}", hourTitle: "PM10 pe ore ale zilei, Murska Sobota", hourTake: "Maxim în jurul orei {peak} ({peakValue} µg/m³ în medie), minim în jurul orei {low} ({lowValue}).", parkTitle: "Locuri libere pe parcare, Cluj-Napoca", parkTake: "{free} locuri libere în {reporting} din {total} parcări care raportează; cele mai multe la {name}.", notReporting: "Nu raportează: {names}", noChart: "Nu există date pentru acest grafic.", chartSource: "Sursa: {source}", hourAxis: "ora locală",
     heroTitle: "Datele piloților, explicate", heroLead: "Întrebați în limba dumneavoastră. Fiecare răspuns își arată sursele.", greecePlace: "Agricultură de precizie, Grecia", allPilots: "Toți piloții",
     loadingCount: "Se încarcă seturile de date: {done} din {total}", skip: "Continuă fără să aștepți", waiting: "se încarcă",
@@ -88,7 +88,7 @@ const STRINGS = {
     newestFirst: "Cele mai noi primele. Tokenurile și cheile nu sunt înregistrate niciodată.",
   },
   el: {
-    map: "Χάρτης", l_areas: "Περιοχές", areasLegend: "Περιοχή πλησιέστερη σε κάθε αισθητήρα (όχι μέτρηση)", satellite: "Δορυφόρος", l_air: "Αισθητήρες αέρα, Murska Sobota", l_ms_bikes: "Σταθμοί ποδηλάτων, Murska Sobota", l_parking: "Πάρκινγκ, Cluj-Napoca", l_cluj_bikes: "Σταθμοί ClujBike", l_buses: "Οχήματα σε υπηρεσία, Cluj-Napoca", levelOk: "PM10 κάτω από {who} µg/m³ (οδηγία ΠΟΥ)", levelWarning: "PM10 από {who} έως {eu} µg/m³", levelOver: "PM10 πάνω από {eu} µg/m³ (ημερήσιο όριο ΕΕ)", levelNone: "Καμία μέτρηση τις τελευταίες 24 ώρες ή μη συγκρίσιμη", mapNote: "Τα χρώματα του αέρα δείχνουν την τελευταία μέτρηση κάθε αισθητήρα· η οδηγία και το όριο αφορούν ημερήσιους μέσους. Εμφανίζονται μόνο σημεία με συντεταγμένες στα δεδομένα.", noCoords: "Ελλάδα: τα δεδομένα αυτά δεν έχουν συντεταγμένες, άρα τίποτα δεν τοποθετείται στον χάρτη.", withoutPosition: "χωρίς συντεταγμένες: {count}", pm10Latest: "Τελευταίο PM10", freeNow: "Ελεύθερες θέσεις", capacity: "Χωρητικότητα", bikesHere: "Ποδήλατα", docksFree: "Ελεύθερες υποδοχές", route: "Γραμμή", age: "Μέτρηση", fetchedAge: "Λήφθηκαν (τα δεδομένα δεν έχουν χρονοσφραγίδα)", notReported: "δεν υπάρχει στα δεδομένα",
+    map: "Χάρτης", l_areas: "Περιοχές", areasLegend: "Σκιασμένη περιοχή: ο πλησιέστερος αισθητήρας (όχι μέτρηση)", clujAir: "Αέρας στο Cluj-Napoca: μία τιμή την ημέρα για όλη την πόλη χωρίς θέσεις αισθητήρων, γι’ αυτό δεν εμφανίζεται στον χάρτη· δείτε το Δίπλα δίπλα.", satellite: "Δορυφόρος", l_air: "Αισθητήρες αέρα, Murska Sobota", l_ms_bikes: "Σταθμοί ποδηλάτων, Murska Sobota", l_parking: "Πάρκινγκ, Cluj-Napoca", l_cluj_bikes: "Σταθμοί ClujBike", l_buses: "Οχήματα σε υπηρεσία, Cluj-Napoca", levelOk: "PM10 κάτω από {who} µg/m³ (οδηγία ΠΟΥ)", levelWarning: "PM10 από {who} έως {eu} µg/m³", levelOver: "PM10 πάνω από {eu} µg/m³ (ημερήσιο όριο ΕΕ)", levelNone: "Καμία μέτρηση τις τελευταίες 24 ώρες ή μη συγκρίσιμη", mapNote: "Τα χρώματα του αέρα δείχνουν την τελευταία μέτρηση κάθε αισθητήρα· η οδηγία και το όριο αφορούν ημερήσιους μέσους. Εμφανίζονται μόνο σημεία με συντεταγμένες στα δεδομένα.", noCoords: "Ελλάδα: τα δεδομένα αυτά δεν έχουν συντεταγμένες, άρα τίποτα δεν τοποθετείται στον χάρτη.", withoutPosition: "χωρίς συντεταγμένες: {count}", pm10Latest: "Τελευταίο PM10", freeNow: "Ελεύθερες θέσεις", capacity: "Χωρητικότητα", bikesHere: "Ποδήλατα", docksFree: "Ελεύθερες υποδοχές", route: "Γραμμή", age: "Μέτρηση", fetchedAge: "Λήφθηκαν (τα δεδομένα δεν έχουν χρονοσφραγίδα)", notReported: "δεν υπάρχει στα δεδομένα",
     headline: "Βασικοί αριθμοί", showMore: "Περισσότερα", freeSpaces: "Ελεύθερες θέσεις στάθμευσης, Cluj-Napoca", meanIn: "Μέσο PM10, {city}", airTitle: "Ημερήσιο PM10 στις δύο πόλεις", airOver: "{city}: {eu} από {days} ημέρες πάνω από το όριο της ΕΕ, {who} πάνω από την οδηγία του ΠΟΥ.", euLine: "Ημερήσιο όριο ΕΕ {value}", whoLine: "24ωρη οδηγία ΠΟΥ {value}", hourTitle: "PM10 ανά ώρα της ημέρας, Murska Sobota", hourTake: "Υψηλότερο γύρω στις {peak} ({peakValue} µg/m³ κατά μέσο όρο), χαμηλότερο γύρω στις {low} ({lowValue}).", parkTitle: "Ελεύθερες θέσεις ανά πάρκινγκ, Cluj-Napoca", parkTake: "{free} ελεύθερες θέσεις σε {reporting} από {total} πάρκινγκ που αναφέρουν· οι περισσότερες στο {name}.", notReporting: "Δεν αναφέρουν: {names}", noChart: "Δεν υπάρχουν δεδομένα για αυτό το γράφημα.", chartSource: "Πηγή: {source}", hourAxis: "τοπική ώρα",
     heroTitle: "Τα δεδομένα των πιλότων, με εξηγήσεις", heroLead: "Ρωτήστε στη γλώσσα σας. Κάθε απάντηση δείχνει τις πηγές της.", greecePlace: "Γεωργία ακριβείας, Ελλάδα", allPilots: "Όλοι οι πιλότοι",
     loadingCount: "Φόρτωση συνόλων δεδομένων: {done} από {total}", skip: "Συνέχεια χωρίς αναμονή", waiting: "φορτώνει",
@@ -1102,13 +1102,23 @@ function popup(layer, item, result) {
   return el("div", { class: "pop" }, el("strong", {}, item.name), definitions(pairs), el("div", {}, ...result.labels.map(badge)));
 }
 
-// Voronoi cells: each district ring, cut down to the side nearer this sensor than each other one.
-// Plain half-plane clipping on a flat projection, good enough across one town.
-function nearestAreas(sensors, rings) {
+const airColour = (sensor) => LEVELS[sensor.level];
+
+const AREA_PADDING = 1500; // metres around the outermost sensors
+const DEGREE = 111320; // metres in a degree of latitude
+
+// Voronoi cells: a rectangle around all the sensors, cut down for each one to the side nearer it
+// than each other sensor. Worked in metres from the sensors' centroid, good enough over one region.
+function nearestAreas(sensors) {
   if (!sensors.length) return [];
-  const squeeze = Math.cos((sensors[0].lat * Math.PI) / 180);
-  const flat = (lat, lon) => [lon * squeeze, lat];
-  const sites = sensors.map((s) => flat(s.lat, s.lon));
+  const mean = (key) => sensors.reduce((sum, s) => sum + s[key], 0) / sensors.length;
+  const [lat0, lon0] = [mean("lat"), mean("lon")];
+  const squeeze = Math.cos((lat0 * Math.PI) / 180);
+  const sites = sensors.map((s) => [(s.lon - lon0) * squeeze * DEGREE, (s.lat - lat0) * DEGREE]);
+  const edge = (axis, pick) => pick(...sites.map((p) => p[axis]));
+  const [west, east] = [edge(0, Math.min) - AREA_PADDING, edge(0, Math.max) + AREA_PADDING];
+  const [south, north] = [edge(1, Math.min) - AREA_PADDING, edge(1, Math.max) + AREA_PADDING];
+  const box = [[west, south], [east, south], [east, north], [west, north]];
   const clip = (polygon, a, b) => {
     // Negative on a's side of the bisector between a and b.
     const side = (p) => (p[0] - (a[0] + b[0]) / 2) * (b[0] - a[0]) + (p[1] - (a[1] + b[1]) / 2) * (b[1] - a[1]);
@@ -1123,18 +1133,16 @@ function nearestAreas(sensors, rings) {
       return kept;
     });
   };
-  return sensors.flatMap((sensor, i) => rings.map((ring) => {
-    const cut = sites.reduce((polygon, other, j) => (j === i ? polygon : clip(polygon, sites[i], other)),
-      ring.map(([lat, lon]) => flat(lat, lon)));
-    return { level: sensor.level, ring: cut.map(([x, y]) => [y, x / squeeze]) };
-  }).filter((cell) => cell.ring.length >= 3));
+  return sensors.map((sensor, i) => {
+    const cut = sites.reduce((polygon, other, j) => (j === i ? polygon : clip(polygon, sites[i], other)), box);
+    return { sensor, ring: cut.map(([x, y]) => [lat0 + y / DEGREE, lon0 + x / (squeeze * DEGREE)]) };
+  });
 }
 
 function drawAreas() {
   chart.groups.areas?.remove();
-  const cells = nearestAreas(state.map.air.facts.items ?? [], state.map.areas.facts.rings ?? []);
-  chart.groups.areas = L.layerGroup(cells.map((c) => L.polygon(c.ring, {
-    color: LEVELS[c.level], weight: 1.5, opacity: 0.8, fillColor: LEVELS[c.level], fillOpacity: 0.2, interactive: false,
+  chart.groups.areas = L.layerGroup(nearestAreas(state.map.air.facts.items ?? []).map((area) => L.polygon(area.ring, {
+    color: airColour(area.sensor), weight: 1, opacity: 1, fillColor: airColour(area.sensor), fillOpacity: 0.25, interactive: false,
   })));
   if (!chart.off.has("areas")) showAreas();
 }
@@ -1151,7 +1159,7 @@ function drawLayers() {
     chart.groups[name]?.remove();
     const result = state.map[name];
     const group = L.layerGroup(result.facts.items?.map((item) => L.circleMarker([item.lat, item.lon], {
-      color: "#fff", weight: 1.5, fillOpacity: 0.95, ...style, ...(name === "air" ? { fillColor: LEVELS[item.level] } : {}),
+      color: "#fff", weight: 1.5, fillOpacity: 0.95, ...style, ...(name === "air" ? { fillColor: airColour(item) } : {}),
     }).bindPopup(() => popup(name, item, result))) ?? []);
     chart.groups[name] = group;
     if (!chart.off.has(name)) group.addTo(chart.map);
@@ -1171,7 +1179,7 @@ function fitCity() {
 function renderMap() {
   const data = state.map;
   const controls = byId("map-controls");
-  byId("map-note").textContent = `${t("mapNote")} ${t("noCoords")}`;
+  byId("map-note").textContent = `${t("mapNote")} ${t("noCoords")} ${t("clujAir")}`;
   if (!data) return controls.replaceChildren(el("p", {}, t("loading")));
   if (data.failed || typeof L === "undefined") return controls.replaceChildren(el("p", {}, t("failed")));
   if (!chart.map) {
@@ -1228,14 +1236,16 @@ function renderMap() {
       chart.groups.areas.remove();
     }
   });
-  const areasNote = [data.areas.status !== "ok" && t("unavailable"), ...data.areas.labels].filter(Boolean).join(" · ");
+  const areasNote = [data.air.status !== "ok" && t("unavailable"), ...data.air.labels].filter(Boolean).join(" · ");
   toggles.push(el("label", {}, areasBox, ` ${t("l_areas")}`, areasNote && el("span", { class: "meta" }, areasNote)));
   const { who, eu } = data.air.facts;
   const legend = Object.entries({ ok: "levelOk", warning: "levelWarning", over: "levelOver", none: "levelNone" })
     .map(([level, key]) => el("li", {}, el("span", { class: "dot", style: "background:" + LEVELS[level] }),
       fill(key, { who: who ?? 45, eu: eu ?? 50 })));
-  legend.push(el("li", {}, el("span", { class: "dot area" }), t("areasLegend")));
-  const sources = Object.values(data).flatMap((r) => r.sources);
+  const areasLine = el("li", { hidden: chart.off.has("areas") }, t("areasLegend"));
+  areasBox.addEventListener("change", () => { areasLine.hidden = !areasBox.checked; });
+  legend.push(areasLine);
+  const sources = Object.keys(LAYER_STYLE).flatMap((name) => data[name].sources);
   const unique = [...new Map(sources.map((s) => [s.dataset_id, s])).values()];
   controls.replaceChildren(el("div", {}, ...cities), el("div", { class: "bases", role: "group" }, ...bases), ...toggles, el("ul", { class: "legend" }, ...legend), sourceLines(unique));
 }
