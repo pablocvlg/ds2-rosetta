@@ -160,6 +160,18 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .plot text.end:not([fill]) { fill: var(--ink); }
 details { margin: 0.5rem 0 1rem; }
 summary { cursor: pointer; font-weight: 700; color: var(--accent); }
+.map-layout { display: grid; grid-template-columns: 24rem minmax(0, 1fr); gap: 1rem; margin-top: 0.75rem; }
+#map { height: calc(100vh - 12rem); min-height: 30rem; border: 1px solid var(--line); border-radius: var(--radius); }
+#map-controls { max-height: calc(100vh - 12rem); overflow-y: auto; }
+#map-controls label { display: block; margin-bottom: 0.4rem; }
+#map-controls .meta { display: block; margin-left: 1.5rem; font-size: 0.875rem; color: var(--muted); }
+#map-controls .from { font-size: 0.8125rem; }
+#map-controls .reload { margin-right: 0.5rem; }
+.legend { margin: 1rem 0; padding: 0; list-style: none; }
+.legend li { display: flex; gap: 0.5rem; align-items: start; }
+.legend .dot { flex: none; }
+.pop { font-size: 0.9375rem; min-width: 14rem; }
+@media (max-width: 800px) { .map-layout { grid-template-columns: 1fr; } }
 .reload { margin: 0 0 0.75rem; padding: 0.35rem 0.9rem; background: var(--panel); border: 1px solid var(--accent); border-radius: 10px; color: var(--accent); }
 
 .suggestions { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0 0.75rem; }

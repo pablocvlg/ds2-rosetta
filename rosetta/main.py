@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from rosetta.agent import tools, wording
 from rosetta.agent.chat import Agent
 from rosetta.insights.charts import all_charts
+from rosetta.insights.mapdata import map_layers
 from rosetta.insights.names import field_names, rename
 from rosetta.library import Library
 
@@ -84,6 +85,10 @@ def create_app(library: Library | None = None, agent: Agent | None = None) -> Fa
     @app.get("/api/charts")
     def charts() -> dict:
         return all_charts(library)
+
+    @app.get("/api/map")
+    def map_data() -> dict:
+        return map_layers(library)
 
     @app.post("/api/ask")
     def ask(body: Question) -> dict:

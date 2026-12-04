@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Rosetta</title>
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -21,6 +22,7 @@
       <button type="button" role="tab" id="tab-ask" data-tab="ask" aria-controls="panel-ask"></button>
       <button type="button" role="tab" id="tab-card" data-tab="card" aria-controls="panel-card"></button>
       <button type="button" role="tab" id="tab-compare" data-tab="compare" aria-controls="panel-compare"></button>
+      <button type="button" role="tab" id="tab-map" data-tab="map" aria-controls="panel-map"></button>
       <button type="button" role="tab" id="tab-owners" data-tab="owners" aria-controls="panel-owners"></button>
       <button type="button" role="tab" id="tab-connector" data-tab="connector" aria-controls="panel-connector"></button>
     </div>
@@ -47,10 +49,18 @@
       </section>
       <section id="panel-card" role="tabpanel" aria-labelledby="tab-card" hidden></section>
       <section id="panel-compare" role="tabpanel" aria-labelledby="tab-compare" hidden></section>
+      <section id="panel-map" role="tabpanel" aria-labelledby="tab-map" hidden>
+        <p id="map-note" class="subtitle"></p>
+        <div class="map-layout">
+          <div id="map-controls"></div>
+          <div id="map"></div>
+        </div>
+      </section>
       <section id="panel-owners" role="tabpanel" aria-labelledby="tab-owners" hidden></section>
       <section id="panel-connector" role="tabpanel" aria-labelledby="tab-connector" hidden></section>
     </main>
   </div>
+  <script src="vendor/leaflet/leaflet.js"></script>
   <script src="charts.js"></script>
   <script src="app.js"></script>
 </body>
