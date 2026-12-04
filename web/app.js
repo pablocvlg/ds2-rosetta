@@ -10,7 +10,7 @@ const STRINGS = {
     owners: "For data owners", answersLogged: "Answers logged", questions: "Answers that used it", lastUsed: "Last used", languages: "Languages", tools: "Tools", fieldsUsed: "Fields used", agreements: "Agreements", latest: "Latest questions", notStored: "Question texts are not stored.", noUse: "No answer has used any data yet.", usageScope: "Questions asked in this app. Opening a data card or the side by side view is not counted.", reloadUsage: "Reload",
     choose: "Choose a dataset on the left.", loading: "Loading…", failed: "Could not reach the app.",
     gr: "Greece · Precision Agriculture", si: "Slovenia · Green Deal, Murska Sobota", ro: "Romania · City Scape, Cluj-Napoca",
-    ok: "ok", stale: "stale", unavailable: "unavailable", not_loaded: "not loaded", warning: "warning", poor: "poor", unknown: "unknown",
+    ok: "ok", stale: "stale", unavailable: "unavailable", no_access: "no access set up yet", not_loaded: "not loaded", warning: "warning", poor: "poor", unknown: "unknown",
     rows: "Rows", period: "Period", interval: "Usual interval", entities: "Entities", freshness: "Newest record", newestYear: "Newest year",
     quality: "Quality", noFlags: "No problems found by these checks.", inEnglish: "Details are in English.",
     gap: "Gap", stuck: "Stuck values", impossible: "Impossible values", outlier: "Unusual values", duplicate: "Duplicates", missing: "Missing",
@@ -33,7 +33,7 @@ const STRINGS = {
     owners: "Za lastnike podatkov", answersLogged: "Zabeleženi odgovori", questions: "Odgovori, ki so jih uporabili", lastUsed: "Nazadnje uporabljeno", languages: "Jeziki", tools: "Orodja", fieldsUsed: "Uporabljena polja", agreements: "Pogodbe", latest: "Zadnja vprašanja", notStored: "Besedila vprašanj se ne shranjujejo.", noUse: "Noben odgovor še ni uporabil podatkov.", usageScope: "Vprašanja, zastavljena v tej aplikaciji. Odpiranje kartice ali vzporednega pogleda se ne šteje.", reloadUsage: "Osveži",
     choose: "Izberite nabor podatkov na levi.", loading: "Nalaganje…", failed: "Aplikacija ni dosegljiva.",
     gr: "Grčija · Precizno kmetijstvo", si: "Slovenija · Zeleni dogovor, Murska Sobota", ro: "Romunija · City Scape, Cluj-Napoca",
-    ok: "v redu", stale: "zastarelo", unavailable: "ni na voljo", not_loaded: "ni naloženo", warning: "opozorilo", poor: "slabo", unknown: "neznano",
+    ok: "v redu", stale: "zastarelo", unavailable: "ni na voljo", no_access: "dostop še ni nastavljen", not_loaded: "ni naloženo", warning: "opozorilo", poor: "slabo", unknown: "neznano",
     rows: "Vrstice", period: "Obdobje", interval: "Običajni razmik", entities: "Enote", freshness: "Najnovejši zapis", newestYear: "Najnovejše leto",
     quality: "Kakovost", noFlags: "Ta preverjanja niso našla težav.", inEnglish: "Podrobnosti so v angleščini.",
     gap: "Vrzel", stuck: "Zataknjene vrednosti", impossible: "Nemogoče vrednosti", outlier: "Neobičajne vrednosti", duplicate: "Podvojeni zapisi", missing: "Manjka",
@@ -56,7 +56,7 @@ const STRINGS = {
     owners: "Pentru proprietarii datelor", answersLogged: "Răspunsuri înregistrate", questions: "Răspunsuri care le-au folosit", lastUsed: "Ultima folosire", languages: "Limbi", tools: "Instrumente", fieldsUsed: "Câmpuri folosite", agreements: "Acorduri", latest: "Ultimele întrebări", notStored: "Textul întrebărilor nu este păstrat.", noUse: "Niciun răspuns nu a folosit încă date.", usageScope: "Întrebările puse în această aplicație. Deschiderea unei fișe sau a comparației nu se numără.", reloadUsage: "Reîncarcă",
     choose: "Alegeți un set de date din stânga.", loading: "Se încarcă…", failed: "Aplicația nu răspunde.",
     gr: "Grecia · Agricultură de precizie", si: "Slovenia · Pactul verde, Murska Sobota", ro: "România · City Scape, Cluj-Napoca",
-    ok: "în regulă", stale: "învechit", unavailable: "indisponibil", not_loaded: "neîncărcat", warning: "atenție", poor: "slab", unknown: "necunoscut",
+    ok: "în regulă", stale: "învechit", unavailable: "indisponibil", no_access: "acces încă neconfigurat", not_loaded: "neîncărcat", warning: "atenție", poor: "slab", unknown: "necunoscut",
     rows: "Rânduri", period: "Perioada", interval: "Interval obișnuit", entities: "Entități", freshness: "Cea mai nouă înregistrare", newestYear: "Cel mai recent an",
     quality: "Calitate", noFlags: "Aceste verificări nu au găsit probleme.", inEnglish: "Detaliile sunt în engleză.",
     gap: "Întrerupere", stuck: "Valori blocate", impossible: "Valori imposibile", outlier: "Valori neobișnuite", duplicate: "Duplicate", missing: "Lipsă",
@@ -79,7 +79,7 @@ const STRINGS = {
     owners: "Για κατόχους δεδομένων", answersLogged: "Καταγεγραμμένες απαντήσεις", questions: "Απαντήσεις που τα χρησιμοποίησαν", lastUsed: "Τελευταία χρήση", languages: "Γλώσσες", tools: "Εργαλεία", fieldsUsed: "Πεδία που χρησιμοποιήθηκαν", agreements: "Συμφωνίες", latest: "Τελευταίες ερωτήσεις", notStored: "Το κείμενο των ερωτήσεων δεν αποθηκεύεται.", noUse: "Καμία απάντηση δεν έχει χρησιμοποιήσει δεδομένα ακόμη.", usageScope: "Ερωτήσεις που έγιναν σε αυτή την εφαρμογή. Το άνοιγμα κάρτας ή της σύγκρισης δεν μετράει.", reloadUsage: "Ανανέωση",
     choose: "Επιλέξτε ένα σύνολο δεδομένων αριστερά.", loading: "Φόρτωση…", failed: "Η εφαρμογή δεν ανταποκρίνεται.",
     gr: "Ελλάδα · Γεωργία ακριβείας", si: "Σλοβενία · Πράσινη Συμφωνία, Murska Sobota", ro: "Ρουμανία · City Scape, Cluj-Napoca",
-    ok: "εντάξει", stale: "παλιό", unavailable: "μη διαθέσιμο", not_loaded: "δεν φορτώθηκε", warning: "προσοχή", poor: "κακή", unknown: "άγνωστη",
+    ok: "εντάξει", stale: "παλιό", unavailable: "μη διαθέσιμο", no_access: "δεν έχει οριστεί ακόμη πρόσβαση", not_loaded: "δεν φορτώθηκε", warning: "προσοχή", poor: "κακή", unknown: "άγνωστη",
     rows: "Γραμμές", period: "Περίοδος", interval: "Συνήθες διάστημα", entities: "Οντότητες", freshness: "Νεότερη εγγραφή", newestYear: "Νεότερο έτος",
     quality: "Ποιότητα", noFlags: "Οι έλεγχοι αυτοί δεν βρήκαν προβλήματα.", inEnglish: "Οι λεπτομέρειες είναι στα αγγλικά.",
     gap: "Κενό", stuck: "Κολλημένες τιμές", impossible: "Αδύνατες τιμές", outlier: "Ασυνήθιστες τιμές", duplicate: "Διπλότυπα", missing: "Λείπει",
@@ -134,7 +134,9 @@ function el(tag, attributes = {}, ...children) {
   for (const [name, value] of Object.entries(attributes)) {
     if (value !== null && value !== undefined && value !== false) node.setAttribute(name, value);
   }
-  node.append(...children.filter((c) => c !== null && c !== undefined && c !== false));
+  // A missing figure must never reach the page as "NaN" or "undefined".
+  node.append(...children.filter((c) => c !== null && c !== undefined && c !== false)
+    .map((c) => (c instanceof Node ? c : String(c).replace(/\b(NaN|undefined)\b/g, "—"))));
   return node;
 }
 
@@ -260,13 +262,14 @@ function renderHeader() {
 
 function datasetButton(dataset) {
   const meta = [];
-  if (dataset.status !== "ok") meta.push(t(dataset.status));
+  const status = dataset.no_access ? "no_access" : dataset.status;
+  if (status !== "ok") meta.push(t(status));
   if (dataset.rows !== null) meta.push(`${t("rows")}: ${number(dataset.rows)}`);
   if (dataset.fetched_at) meta.push(clock(dataset.fetched_at));
   const button = el(
     "button",
     { type: "button", class: "dataset", "data-id": dataset.id, "aria-current": String(dataset.id === state.selected), title: dataset.id },
-    el("span", { class: "dot " + dataset.status, role: "img", "aria-label": t(dataset.status) }),
+    el("span", { class: "dot " + status, role: "img", "aria-label": t(status) }),
     el("span", {}, dataset.title),
     el("span", { class: "meta" }, meta.join(" · ")),
   );
@@ -558,14 +561,16 @@ function sourceLines(sources) {
 
 function cityColumn(city, pairs) {
   if (!city.available) return el("div", { class: "city" }, el("h4", {}, city.city), english("p", { class: "answer" }, city.note));
-  return el("div", { class: "city" }, el("h4", {}, city.city), definitions(pairs(city)));
+  const names = Array.isArray(city.stations) ? city.stations.map((s) => s.name).join(", ") : "";
+  return el("div", { class: "city" }, el("h4", {}, city.city), names && el("p", { class: "subtitle" }, names),
+    definitions(pairs(city)));
 }
 
 function airPairs(city) {
   const pm = city.pm10;
   const days = (count) => `${number(count)} ${t("of")} ${number(pm.days_with_data)}`;
   const pairs = [
-    [t("period"), english("span", {}, city.period_text)],
+    [t("period"), english("span", {}, city.period_short)],
     [t("mean"), shown(pm.mean, "µg/m³")],
     [t("highest"), shown(pm.max, "µg/m³")],
   ];
@@ -581,12 +586,19 @@ function airPairs(city) {
   return pairs;
 }
 
+// A fetch age is worded by the server, which says that the data has no timestamp.
+function dataAge(age) {
+  if (!age) return t("noValue");
+  if (age.text?.startsWith("fetched")) return english("span", {}, age.text);
+  return Number.isFinite(age.age_seconds) ? duration(age.age_seconds) : t("noValue");
+}
+
 const bikePairs = (city) => [
   [t("stations"), shown(city.stations)],
   [t("docks"), shown(city.docks)],
   [t("bikesNow"), shown(city.bikes_available)],
   [t("emptyStations"), shown(city.empty_stations_total)],
-  [t("dataAge"), city.data_age ? duration(city.data_age.seconds) : t("noValue")],
+  [t("dataAge"), dataAge(city.data_age)],
 ];
 
 function comparison(heading, result, pairs) {
@@ -597,11 +609,14 @@ function comparison(heading, result, pairs) {
   if (!facts.cities) out.push(english("p", { class: "answer" }, facts.error));
   else {
     const notes = [facts.period_note, ...(facts.greece ?? []).slice(1), ...facts.cities.map((c) => c.unit_note || (c.available ? c.note : ""))];
-    const findings = [...(facts.differences ?? []), ...(facts.notes ?? [])];
+    // A missing city says so in its own card, and nowhere below the cards.
+    const gone = facts.cities.filter((c) => !c.available && c.note).map((c) => c.note);
+    const once = (line) => !gone.some((note) => line.includes(note));
+    const findings = [...(facts.differences ?? []), ...(facts.notes ?? [])].filter(once);
     out.push(
       el("div", { class: "cities" }, ...facts.cities.map((city) => cityColumn(city, pairs))),
       ...findings.map((line) => english("p", { class: "answer" }, line)),
-      ...[...new Set([...notes, ...(facts.caveats ?? [])])].filter((n) => n && !findings.includes(n))
+      ...[...new Set([...notes, ...(facts.caveats ?? [])])].filter((n) => n && once(n) && !findings.includes(n))
         .map((line) => english("p", { class: "subtitle" }, line)),
     );
   }

@@ -252,6 +252,15 @@ def range_text(first: datetime, last: datetime) -> str:
     return a if a == b else f"{a} to {b}"
 
 
+def short_range(first: datetime, last: datetime) -> str:
+    """'27 Oct – 25 Nov 2026', for narrow cards."""
+    end = f"{last.day} {last:%b %Y}"
+    if (first.year, first.month, first.day) == (last.year, last.month, last.day):
+        return end
+    start = f"{first.day} {first:%b}" + (f" {first.year}" if first.year != last.year else "")
+    return f"{start} – {end}"
+
+
 # --- Statistics --------------------------------------------------------------
 
 

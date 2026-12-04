@@ -41,6 +41,10 @@ class ConnectorError(Exception):
         self.status = status
 
 
+class NoAccess(ConnectorError):
+    """Nothing is set up to reach the dataset: no token or endpoint, and no management URL."""
+
+
 @dataclass(frozen=True)
 class Agreement:
     agreement_id: str
@@ -157,7 +161,7 @@ class Connector:
     def _management(self, method: str, path: str, body: dict | None = None, dataset: str | None = None):
         base = self.settings.edc_management_url
         if not base:
-            raise ConnectorError("ROSETTA_EDC_MANAGEMENT_URL is not set")
+            raise NoAccess("ROSETTA_EDC_MANAGEMENT_URL is not set")
         headers = {"Accept": "application/json"}
         if self.settings.edc_api_key:
             headers[self.settings.edc_api_key_header] = self.settings.edc_api_key

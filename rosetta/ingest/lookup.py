@@ -13,7 +13,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from rosetta.catalog.registry import Dataset
-from rosetta.connector.edc import Connector, ConnectorError, Provenance, Pull
+from rosetta.connector.edc import Connector, ConnectorError, NoAccess, Provenance, Pull
 from rosetta.ingest.parse import ParseError
 
 log = logging.getLogger(__name__)
@@ -52,6 +52,8 @@ def _source(connector: Connector, dataset: Dataset) -> str:
 def pull(connector: Connector, dataset: Dataset, ids: Iterable[str], data_dir: Path) -> Pull:
     """One record per id. A failed or null lookup leaves that id without a geometry."""
     ids = sorted(set(ids), key=lambda i: (len(i), i))
+    if not ids and connector.direct_entry(dataset.id) is None and not connector.settings.edc_management_url:
+        raise NoAccess("no token or endpoint is set")
     if not ids:
         raise ConnectorError("no ids to look up: the datasets that hold them are not available")
     path = Path(data_dir) / "lookup" / f"{dataset.id}.json"
@@ -81,6 +83,8 @@ def pull(connector: Connector, dataset: Dataset, ids: Iterable[str], data_dir: P
         if getattr(results[0][4], "status", None) not in (401, 403):  # a refused token: stop asking
             with ThreadPoolExecutor(max_workers=AT_ONCE) as pool:
                 results += pool.map(one, missing[1:])
+        if isinstance(results[0][4], NoAccess) and not cache["shapes"]:
+            raise results[0][4]
         for value, shape, test_data, edr, error in results:
             if error:
                 failures.append(error)

@@ -15,7 +15,7 @@ from rosetta.cards import profile, quality
 from rosetta.insights import geo
 from rosetta.insights.common import (
     NUMBERS, Loaded, Period, Session, ToolError, cell, configured, day_text, find, joined, key_text, link_key, mean,
-    name_field, parse_period, r1, range_text, spearman, strength, tool, tokens,
+    name_field, parse_period, r1, range_text, short_range, spearman, strength, tool, tokens,
 )
 
 CITIES = {
@@ -319,6 +319,7 @@ def city_facts(city: dict, pm10: Series, pm25: Series | None, points: list[Point
         "from": first.date().isoformat(),
         "to": last.date().isoformat(),
         "period_text": range_text(first, last),
+        "period_short": short_range(first, last),
         "sensors_reporting": len({p.entity for p in points}),
         "readings": len(points),
         "impossible_readings_left_out": sum(first.date() <= m.date() <= last.date() for m in pm10.excluded),
@@ -364,6 +365,11 @@ def _differences(a: dict, b: dict, shared: dict | None) -> list[str]:
     return out
 
 
+def station_name(names: dict, key: str) -> str:
+    """The registry's display name, else the id in title case: 'volos_2' -> 'Volos 2'."""
+    return str(names.get(key) or key.replace("_", " ").title())
+
+
 def greek_column(loaded: Loaded, limits: dict) -> dict:
     """The Greek stations over their own newest days, day by day, per station and together."""
     pm10 = series(loaded, "pm10")
@@ -375,7 +381,7 @@ def greek_column(loaded: Loaded, limits: dict) -> dict:
     for p in pm10.points:
         by_station[p.entity].append(p)
     daily_limits = _daily_limits(limits, "pm10") if unit_status(pm10)[0] else {}
-    out["stations"] = [{"name": str(names.get(key, key)), **daily_summary(own, daily_limits)}
+    out["stations"] = [{"name": station_name(names, key), **daily_summary(own, daily_limits)}
                        for key, own in sorted(by_station.items())]
     out["own_period"] = True
     return out
@@ -893,7 +899,8 @@ def explain_air(session: Session, city: str, period: str | None = None) -> dict:
              if key in place}
     sensors, listed = sensor_places(extra.get("geo"), readings, pm10.points)
     names = readings.dataset.roles.get("station_names") or {}
-    sensors = {key: Sensor(str(names[key]), s.position) if key in names else s for key, s in sensors.items()}
+    if names:
+        sensors = {key: Sensor(station_name(names, key), s.position) for key, s in sensors.items()}
     districts, streets = shapes(extra.get("districts"), extra.get("geo")), shapes(extra.get("streets"), extra.get("geo"))
 
     limits = limits_for(readings)

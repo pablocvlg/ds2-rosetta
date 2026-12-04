@@ -16,7 +16,7 @@ from pathlib import Path
 
 from rosetta.catalog.registry import Dataset, Registry
 from rosetta.config import Settings
-from rosetta.connector.edc import Connector, ConnectorError, Provenance, Pull
+from rosetta.connector.edc import Connector, ConnectorError, NoAccess, Provenance, Pull
 from rosetta.ingest import lookup, parse
 
 log = logging.getLogger(__name__)
@@ -32,6 +32,7 @@ class Entry:
     records: list[dict] = field(default_factory=list)
     provenance: Provenance | None = None
     error: str = ""
+    no_access: bool = False  # never set up, as opposed to a failure
 
 
 def snapshot_path(data_dir: Path, dataset_id: str) -> Path:
@@ -184,6 +185,8 @@ class Store:
                 entry = replace(previous, status="stale", error=message)
             else:
                 entry = self._last_snapshot(dataset, message)
+                if entry.status == "unavailable":
+                    entry.no_access = isinstance(error, NoAccess)
         self._entries[dataset_id] = entry
         self._tried[dataset_id] = self._now()
         return entry

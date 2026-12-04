@@ -152,6 +152,7 @@ class Library:
             "default_lang": dataset.default_lang,
             "status": entry.status if entry else "not_loaded",
             "error": entry.error if entry else "",
+            "no_access": bool(entry and entry.no_access),
             "rows": len(entry.records) if provenance else None,
             "fetched_at": provenance.fetched_at.isoformat(timespec="seconds") if provenance else None,
             "labels": labels_for(provenance),
