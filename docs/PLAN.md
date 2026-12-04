@@ -219,7 +219,7 @@ Times are Claude Code wall time including your reviews:
 - **If time is short:** do Phases 0, 1 and 2, Phase 4 without the router and eval, and Phase 5 with only Ask, Data card and Connector (about 5 h 30). Build Phase 3 on the day against real samples.
 
 ### Phase 0: scaffold and safety (30 min, must)
-- requirements.txt and requirements-dev.txt; rosetta/config.py; FastAPI app with /healthz serving web/index.html; .env.example (every variable in section 4, no secrets); pytest setup.
+- requirements.txt and requirements-dev.txt; rosetta/config.py; FastAPI app where /healthz returns 200 {"status": "ok"} whenever the process is up (it never touches the data, the Connector or the LLM) and / serves web/index.html; .env.example (every variable in section 4, no secrets); pytest setup.
 - Hermetic tests: conftest forces ROSETTA_LLM_PROVIDER=template, clears ROSETTA_LLM_API_KEY and makes any real network call fail.
 - Done when: `python -m pytest -q` passes; `uvicorn rosetta.main:app --port 8080` shows a page; `git status` shows no .env.
 

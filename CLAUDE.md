@@ -28,12 +28,20 @@ Event: DS2 hackathon "Make the Pilot Data Make Sense", Friday 4 December 2026, 1
 ## Environment
 
 - Windows with WSL 2 (Ubuntu 24.04). Project at ~/ds2-rosetta. Python 3.12 virtual environment in .venv: `source .venv/bin/activate`.
-- Install: `pip install -r requirements-dev.txt` (Phase 0 creates the files).
-- Tests: `python -m pytest -q`. All must pass before every commit.
-- Run the agent: `uvicorn rosetta.main:app --port 8080`, then http://localhost:8080 in the Windows browser.
+- Install: `.venv/bin/python -m pip install -r requirements-dev.txt`.
+- Tests: `.venv/bin/python -m pytest -q`. All must pass before every commit.
+- Run the agent: `uvicorn rosetta.main:app --port 8080 --env-file .env`, then http://localhost:8080 in the Windows browser.
 - Mock DS2 Connector: `uvicorn mock.connector:app --port 19193`. Agent against it: `ROSETTA_MODE=live` and `ROSETTA_EDC_MANAGEMENT_URL=http://localhost:19193/api/management` in .env.
 - Containers: `docker compose up --build` (mock Connector plus agent).
 - Git: commit after each phase, then `git push` (private repository on GitHub).
+
+## Conventions
+
+- Use the project's .venv for everything (`.venv/bin/python -m pip ...`, `.venv/bin/python -m pytest -q`). Never use a global pip or `--break-system-packages`.
+- Dependencies are pinned exactly (`==`) to versions pip actually installed.
+- rosetta/config.py reads environment variables only and never opens .env. The app gets .env through `uvicorn ... --env-file .env`; CLI commands load it in their entry point only; tests never load it.
+- Tests block connect() on IPv4 and IPv6 sockets, 127.0.0.1 included. Run the mock Connector in-process through an injected HTTP client, never on a port.
+- /healthz only says the process is up. In web/, use relative URLs (styles.css, app.js, api/...), never a leading slash.
 
 ## Planned layout (docs/PLAN.md section 3 has the details)
 
