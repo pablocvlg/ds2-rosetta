@@ -3,6 +3,7 @@
     python -m rosetta.agent.eval                 all questions in all four languages
     python -m rosetta.agent.eval --lang en       one language
     python -m rosetta.agent.eval --video         only the four video questions
+    python -m rosetta.agent.eval --ids gr-3,x-4  only these questions, in all four languages
 
 A case passes when the LLM wrote the answer and called the expected tool.
 Answers are not written to the usage log the owner view reads.
@@ -67,7 +68,15 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--lang", choices=LANGUAGES)
     parser.add_argument("--video", action="store_true")
+    parser.add_argument("--ids", help="comma-separated question ids")
     args = parser.parse_args(argv)
+    bank = load_bank()
+    if args.ids is not None:
+        wanted = [i.strip() for i in args.ids.split(",") if i.strip()]
+        unknown = sorted(set(wanted) - {item["id"] for item in bank})
+        if unknown or not wanted:
+            parser.error(f"unknown question ids: {', '.join(unknown) or 'none given'}")
+        bank = [item for item in bank if item["id"] in wanted]
     load_dotenv(".env")
     settings = get_settings()
     if not settings.llm_enabled:
@@ -75,7 +84,7 @@ def main(argv=None) -> int:
         return 1
     with tempfile.TemporaryDirectory() as scratch:
         agent = Agent(Library(settings), usage=UsageLog(Path(scratch)))
-        selected = cases(load_bank(), [args.lang] if args.lang else LANGUAGES, args.video)
+        selected = cases(bank, [args.lang] if args.lang else LANGUAGES, args.video)
         return evaluate(agent, selected)
 
 
