@@ -6,11 +6,13 @@ once, and physically impossible values are left out; both are reported.
 """
 
 import operator
+from collections import defaultdict
 from datetime import datetime
+from statistics import median
 
 from rosetta.cards import profile, quality, suspect_sentence
 from rosetta.insights import agri, geo
-from rosetta.insights.names import field_names
+from rosetta.insights.names import field_names, prefecture_name
 from rosetta.ingest import parse
 from rosetta.insights.common import Loaded, Session, ToolError, key_text, name_field, parse_period, tool
 
@@ -176,15 +178,33 @@ def _convert(loaded: Loaded, column: str | None, aggregate: str, figures: list[d
     return {"from_unit": unit, "to_unit": target, "key": key}
 
 
-def _vehicle_types(loaded: Loaded, conditions: list) -> str | None:
-    """'vehicle type code 3 (bus in the GTFS standard, not confirmed)' for each code asked about."""
+def _vehicle_codes(loaded: Loaded, conditions: list) -> list[str]:
+    """The vehicle type codes asked about whose GTFS meaning the registry gives."""
     column, kinds = loaded.dataset.roles.get("vehicle_type"), loaded.dataset.roles.get("gtfs_route_type")
     if not column or not kinds:
-        return None
-    names = {str(k): v for k, v in kinds.items()}
-    codes = [key_text(v) for name, op, v in conditions if name == column and op == "="]
-    return "; ".join(f"vehicle type code {c} ({names[c]} in the GTFS standard, not confirmed)"
-                     for c in codes if c in names) or None
+        return []
+    known = {str(k) for k in kinds}
+    return [key_text(v) for name, op, v in conditions if name == column and op == "=" and key_text(v) in known]
+
+
+def _per_prefecture(library, meta, entities: list, cases: list) -> list[dict]:
+    """The median of the distinct meteo sources' totals in each prefecture."""
+    meteo = parse.meteo_sources(meta)
+    catalogue = (meta or {}).get("sources") or []
+    places = {str(s.get("field_id")): s.get("prefecture")
+              for s in (catalogue.values() if isinstance(catalogue, dict) else catalogue) if isinstance(s, dict)}
+    totals: dict[str, float] = defaultdict(float)
+    home: dict[str, str] = {}
+    for value, _, row in cases:  # already one reading per source and time
+        source = meteo.get(entities[row], entities[row])
+        totals[source] += value
+        home.setdefault(source, prefecture_name(library, places.get(entities[row])) or "prefecture not stated")
+    found: dict[str, list] = defaultdict(list)
+    for source, total in totals.items():
+        found[home[source]].append(total)
+    out = [{"group": place, "value": profile.rounded(round(median(own), 2)), "sources": len(own), "count": len(own)}
+           for place, own in found.items()]
+    return sorted(out, key=lambda r: (-r["value"], r["group"]))
 
 
 @tool
@@ -270,7 +290,15 @@ def query_dataset(
         return found is not None and geo.haversine_m(point, found) <= radius
 
     least = profile.field_context(loaded.dataset, column or "").get("suspect_repeat_from")
-    suspect = quality.suspect_repeats(table, column, least) if least and aggregate in ("max", "sum") else set()
+    ranked = aggregate in ("max", "sum") or (group_by not in (None, "") and aggregate != "count")
+    suspect = quality.suspect_repeats(table, column, least) if least and ranked else set()
+    context = profile.field_context(loaded.dataset, column or "")
+    per_source = bool(context.get("per_source_totals")) and aggregate in ("sum", "mean")
+    held = set()
+    if column and (ranked or per_source):
+        held = quality.repeated_runs(table, column) | suspect
+        if per_source:
+            held |= quality.suspect_repeats(table, column, context.get("suspect_repeat_from") or float("inf"))
     left_out = 0
     cells = {name: table.cells(name) for name in {c[0] for c in conditions}}
     low = high = None
@@ -304,7 +332,7 @@ def query_dataset(
             continue
         seen.add(record)
         matched += 1
-        if row in suspect:
+        if row in held:
             left_out += 1
             continue
         if column is None:
@@ -374,9 +402,14 @@ def query_dataset(
                 item["year"] = years[row]
             rows.append(item)
     total_groups = len(groups) if group_column or part else None
+    by_prefecture = None
+    if per_source and everything:
+        by_prefecture = _per_prefecture(session.library, meta, entities, everything)
 
     context = profile.field_context(loaded.dataset, kind or column or "")
     total = _figure(aggregate, everything) if everything else None
+    if by_prefecture is not None:  # never a sum across fields or sources
+        rows, total, total_groups = by_prefecture, None, len(by_prefecture)
     conversion = _convert(loaded, column, aggregate, rows[:top] + ([total] if total else []))
     return {
         "dataset_id": dataset_id,
@@ -395,7 +428,7 @@ def query_dataset(
         # Vehicles only: a number of one route has no "not on a route" beside it.
         "route_split": {"in_service_on_a_route": on_route, "not_on_a_route": off_route}
         if route and not any(c[0] == route and c[1] != "is_set" for c in conditions) else None,
-        "vehicle_type_text": _vehicle_types(loaded, conditions),
+        "vehicle_type_codes": _vehicle_codes(loaded, conditions) or None,
         "values_used": len(everything),
         "total": total,
         "conversion": conversion,
@@ -403,8 +436,12 @@ def query_dataset(
         "groups_total": total_groups,
         "repeated_records_left_out": repeated,
         "impossible_values_left_out": impossible,
-        "note": "No records match." if not everything
+        "note": "For each distinct meteo source, its total over the period; per prefecture, the median of those "
+        "totals and the number of sources." if by_prefecture is not None else "No records match." if not everything
         else f"Showing {top} of {total_groups} groups." if total_groups and total_groups > top else "",
-        "suspect_readings_left_out": left_out,
-        "caveats": [str(c) for c in loaded.dataset.caveats] + ([suspect_sentence(column, left_out)] if left_out else []),
+        "readings_left_out": left_out,
+        "suspect_readings_left_out": len(suspect),
+        "per_prefecture": by_prefecture is not None,
+        "caveats": [str(c) for c in loaded.dataset.caveats] + ([quality.left_out_sentence(left_out)] if left_out else [])
+        + ([suspect_sentence(column, len(suspect))] if suspect else []),
     }

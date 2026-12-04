@@ -1,9 +1,12 @@
 """The tools the agent can call: their schemas and one dispatcher that never raises."""
 
-from datetime import UTC
+import re
+from datetime import UTC, datetime
+from zoneinfo import ZoneInfo
 
 from rosetta.agent import wording
-from rosetta.clock import local_text
+from rosetta.agent.wording import vehicle_words
+from rosetta.clock import PILOT_TIME, local_text, pilot_text
 from rosetta.connector.edc import ConnectorError
 from rosetta.insights import agri, air, mobility, query
 from rosetta.insights.names import field_names, rename
@@ -92,7 +95,9 @@ def dataset_usage(session: Session, dataset_id: str | None = None, usage=None, z
     connector = session.library.store.connector if settings.mode == "live" else None
     for item in summary["datasets"]:
         try:
-            item["last_used_text"] = local_text(item["last_used"], zone)
+            own = session.library.store.registry.get(dataset_id or summary["datasets"][0]["dataset_id"])
+            item["last_used_text"] = (pilot_text(item["last_used"], own.timezone)
+                                      if own and own.timezone in PILOT_TIME else local_text(item["last_used"], zone))
         except (TypeError, ValueError):  # no time, or a damaged log line
             item["last_used_text"] = None
         try:
@@ -169,7 +174,7 @@ def _failed(name: str, message: str) -> dict:
     return {"tool": name, "status": "error", "facts": {"error": message}, "sources": [], "labels": []}
 
 
-def run(library, usage, name: str, arguments, zone=UTC) -> dict:
+def run(library, usage, name: str, arguments, zone=UTC, lang: str = "en") -> dict:
     function = FUNCTIONS.get(name)
     if function is None:
         return _failed(str(name), "There is no such tool.")
@@ -183,10 +188,32 @@ def run(library, usage, name: str, arguments, zone=UTC) -> dict:
         result = function(library, **kwargs)
         facts = wording.tidy(result["facts"])
         if any(s["dataset_id"].startswith("gr-") and s["dataset_id"] != "gr-air-quality-v2" for s in result["sources"]):
-            facts = rename(facts, field_names(library))
+            facts = rename(facts, field_names(library, lang))
+        kinds = facts.get("vehicle_type_codes")
+        if kinds:
+            facts["vehicle_type_text_in_answer_language"] = "; ".join(vehicle_words(code, lang) for code in kinds)
+        pilots = [d.timezone for s in result["sources"] if (d := library.store.registry.get(s["dataset_id"]))]
+        if pilots and pilots[0] in PILOT_TIME:
+            facts = _local_times(facts, pilots[0])
+            facts["times_are"] = PILOT_TIME[pilots[0]][lang]
         return {**result, "facts": facts}
     except TypeError:  # a required argument is missing
         return _failed(name, "A required argument is missing.")
+
+
+UTC_TIME = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|\+00:00)")
+
+
+def _local_times(value, zone: str):
+    """Every UTC time in the facts as the pilot's local time, so that an answer mixes no zones."""
+    if isinstance(value, str):
+        return UTC_TIME.sub(lambda m: datetime.fromisoformat(m.group()).astimezone(ZoneInfo(zone))
+                            .isoformat(timespec="minutes"), value)
+    if isinstance(value, dict):
+        return {k: _local_times(v, zone) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_local_times(v, zone) for v in value]
+    return value
 
 
 def fields_used(result: dict) -> dict:

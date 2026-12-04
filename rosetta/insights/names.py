@@ -5,7 +5,19 @@ import re
 YIELD, IRRIGATION, SOIL = "gr-crop-yield", "gr-irrigation", "gr-soil-weather"
 
 
-def field_names(library) -> dict[str, str]:
+def prefecture_name(library, prefecture: dict | None, lang: str = "en") -> str | None:
+    """The display name for a slug; an unlisted one is written from the slug itself."""
+    slug = str((prefecture or {}).get("slug") or (prefecture or {}).get("name") or "").strip()
+    if not slug:
+        return None
+    dataset = library.store.registry.get(SOIL)
+    known = (dataset.roles.get("prefecture_names") or {}) if dataset else {}
+    if slug in known:
+        return str(known[slug].get(lang) or known[slug]["en"])
+    return slug.lower().removeprefix("n-").removeprefix("n. ").replace("-", " ").title()
+
+
+def field_names(library, lang: str = "en") -> dict[str, str]:
     """{field_id: "field_uuid, prefecture"}, from the yield rows and the soil source catalogue."""
     short: dict[str, str] = {}
     places: dict[str, str] = {}
@@ -21,8 +33,9 @@ def field_names(library) -> dict[str, str]:
         key = str(source["field_id"])
         if source.get("field_uuid"):
             short[key] = str(source["field_uuid"])
-        if (source.get("prefecture") or {}).get("name"):
-            places[key] = str(source["prefecture"]["name"])
+        place = prefecture_name(library, source.get("prefecture"), lang)
+        if place:
+            places[key] = place
     return {key: f"{name}, {places[key]}" if key in places else name for key, name in short.items()}
 
 

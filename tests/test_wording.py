@@ -64,7 +64,7 @@ def test_running_means_on_a_route_and_comes_first(question):
     text = Agent(library(), client=None).answer(question, "en")["text"]
     buses = [r for r in ROWS if r["vehicle_type"] == 3]
     on = sum(r["route_id"] is not None for r in buses)
-    assert text.startswith(f"vehicle type code 3 (bus in the GTFS standard, not confirmed): {on} vehicles running")
+    assert text.startswith(f"buses (type code 3 means bus in the GTFS standard, not confirmed): {on} vehicles running")
     assert f"Not on a route: {len(buses) - on}." in text
 
 

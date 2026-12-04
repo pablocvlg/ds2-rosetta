@@ -385,12 +385,32 @@ datasets:
       paging: *soil_paging
     ttl_seconds: 3600
     # timestamp is the UTC start of the hour. "measurements" holds a varying set of values.
-    roles: {time: timestamp, entity: field_id, spread: measurements, units_to_confirm: true}
+    roles:
+      time: timestamp
+      entity: field_id
+      spread: measurements
+      units_to_confirm: true
+      # Display names by prefecture slug; the source's own capitals are never shown.
+      prefecture_names:
+        n-dramas: {en: Drama, el: Δράμα, sl: Drama, ro: Drama}
+        n-evvias: {en: Evia, el: Εύβοια, sl: Evboja, ro: Eubeea}
+        n-florinas: {en: Florina, el: Φλώρινα, sl: Florina, ro: Florina}
+        n-fthiotidas: {en: Phthiotis, el: Φθιώτιδα, sl: Ftiotida, ro: Ftiotida}
+        n-imathias: {en: Imathia, el: Ημαθία, sl: Imatija, ro: Imathia}
+        n-karditsas: {en: Karditsa, el: Καρδίτσα, sl: Karditsa, ro: Karditsa}
+        n-kozanis: {en: Kozani, el: Κοζάνη, sl: Kozani, ro: Kozani}
+        n-lakonias: {en: Lakonia, el: Λακωνία, sl: Lakonija, ro: Laconia}
+        n-larisas: {en: Larisa, el: Λάρισα, sl: Larisa, ro: Larisa}
+        n-magnisias: {en: Magnesia, el: Μαγνησία, sl: Magnezija, ro: Magnezia}
+        n-pellas: {en: Pella, el: Πέλλα, sl: Pela, ro: Pella}
+        n-pierias: {en: Pieria, el: Πιερία, sl: Pierija, ro: Pieria}
+        n-thessalonikis: {en: Thessaloniki, el: Θεσσαλονίκη, sl: Solun, ro: Salonic}
+        agio-oros: {en: Mount Athos, el: Άγιο Όρος, sl: Atos, ro: Muntele Athos}
     # Units only where the name states them.
     fields:
       # suspect_repeat_from: the same value of at least this much, at the same hour on consecutive
       # days, may be a running total; it is left out of maxima and totals.
-      RAINMM: {meaning: "Rain; whether per hour or a running total is not confirmed", unit: mm, suspect_repeat_from: 5}
+      RAINMM: {per_source_totals: true, meaning: "Rain; whether per hour or a running total is not confirmed", unit: mm, suspect_repeat_from: 5}
       WINDSPEEDKMH: {meaning: Wind speed, unit: km/h}
     caveats:
       - "The DS2 catalogue doesn't define the measurement fields (e.g. whether RAINMM is per hour or a running total); ask the provider, UTH (agronit.gr)."

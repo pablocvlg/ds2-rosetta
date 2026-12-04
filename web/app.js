@@ -495,15 +495,17 @@ function markdown(text) {
 function answerBlock(result) {
   if (!result) return el("p", { class: "answer" }, t("thinking"));
   if (result.failed) return el("p", { class: "answer" }, t("failed"));
-  const writer = result.written_by === "template" ? t("template") : result.written_by;
+  // An answer's labels stay in the language it was asked in, whatever is selected now.
+  const own = (key) => STRINGS[result.requested_lang]?.[key] ?? STRINGS.en[key];
+  const writer = result.written_by === "template" ? own("template") : result.written_by;
   return el(
     "div",
     { class: "reply" },
     el("div", { class: "chips" }, ...result.labels.map(badge)),
     el("div", { class: "answer text", lang: LOCALES[result.lang] }, ...markdown(result.text)),
-    el("p", { class: "from" }, result.sources_line || `${t("sources")}: ${t("noSources")}`),
-    el("p", { class: "from" }, `${t("writtenBy")}: ${writer}`),
-    result.notes.length ? el("p", { class: "from" }, `${t("notes")}: `, el("span", { lang: "en-GB" }, result.notes.join(" "))) : null,
+    el("p", { class: "from" }, result.sources_line || `${own("sources")}: ${own("noSources")}`),
+    el("p", { class: "from" }, `${own("writtenBy")}: ${writer}`),
+    result.notes.length ? el("p", { class: "from" }, `${own("notes")}: `, el("span", { lang: "en-GB" }, result.notes.join(" "))) : null,
   );
 }
 

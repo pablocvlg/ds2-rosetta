@@ -11,9 +11,10 @@ def test_local_text_names_the_zone():
         assert local_text(moment, viewer_zone(unknown)) == "2026-12-04 08:04 UTC"
 
 
-def test_the_sources_line_uses_the_viewers_zone():
+def test_the_sources_line_uses_one_pilot_zone():
     result = Agent(library()).answer("How does Murska Sobota's air compare with Cluj's?", "en", "Europe/Madrid")
-    assert "CET" in result["sources_line"] and "UTC" not in result["sources_line"]
+    line = result["sources_line"]  # one zone for all of it: the first pilot's
+    assert "Murska Sobota time" in line and "UTC" not in line and "CET" not in line and "Cluj time" not in line
 
 
 def test_the_page_has_no_utc_labels_and_names_the_source_row():

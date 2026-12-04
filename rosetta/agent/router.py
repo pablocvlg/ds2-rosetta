@@ -60,7 +60,10 @@ CROPS = {
 YESTERDAY = _words("yesterday", "včeraj", "ieri", "χθες", "χτες")
 TODAY = _words("today", "danes", "astăzi", "azi$", "σήμερα")
 
+RAIN = _words("rain", "dež", "deževal", "ploaie", "ploi", "plouat", "βροχ", "έβρεξ")
+
 SOIL_TYPES = (
+    ("RAINMM", RAIN),
     ("soil_moisture", _words("moisture", "humidity", "vlag", "vlaž", "umidit", "υγρασ")),
     ("soil_temperature", _words("soil temperature", "temperatura tal", "temperatura solului", "θερμοκρασία εδάφους",
                                 "θερμοκρασία του εδάφους")),
@@ -203,6 +206,9 @@ def route(question: str, lang: str = "en") -> tuple[str | None, dict]:
         if period and period.isdigit():
             arguments["year"] = int(period)
         return "water_vs_yield", arguments
+    if RAIN.search(folded) and not AIR.search(folded):
+        return "query_dataset", {"dataset_id": "gr-soil-weather", "measure": "RAINMM", "aggregate": "sum",
+                                 **with_period}
     if SOIL.search(folded):
         kind = next((name for name, pattern in SOIL_TYPES if pattern.search(folded)), "soil_moisture")
         return "query_dataset", {"dataset_id": "gr-soil-weather", "measure": kind, "aggregate": "mean", **with_period}

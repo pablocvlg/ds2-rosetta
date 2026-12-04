@@ -11,7 +11,7 @@ from pathlib import Path
 from string import Template
 
 from rosetta.agent import guard, llm, router, sources, templates, tools, wording
-from rosetta.clock import local_text, viewer_zone
+from rosetta.clock import PILOT_TIME, local_text, pilot_text, viewer_zone
 from rosetta.config import LANGUAGES
 from rosetta.library import Library
 from rosetta.usage import UsageLog
@@ -43,7 +43,17 @@ def labels_of(results: list[dict]) -> list[str]:
     return sorted({label for r in results for label in r["labels"]}, reverse=True)
 
 
-def sources_line(results: list[dict], lang: str, zone: tzinfo = UTC) -> str:
+def pilot_zone(results: list[dict], registry) -> str | None:
+    """The zone of the first pilot the answer draws on: every time in it is given in that one."""
+    for source in sources_of([r for r in results if r["tool"] != "list_datasets"]):
+        dataset = registry.get(source["dataset_id"]) if registry else None
+        if dataset and dataset.timezone in PILOT_TIME:
+            return dataset.timezone
+    return None
+
+
+def sources_line(results: list[dict], lang: str, zone: tzinfo = UTC, registry=None) -> str:
+    pilot = pilot_zone(results, registry)
     heading, agreement, fetched, unavailable, usage = SOURCE_WORDS[lang]
     parts = []
     # A list of datasets would otherwise name all fifteen: it says how many instead.
@@ -55,7 +65,9 @@ def sources_line(results: list[dict], lang: str, zone: tzinfo = UTC) -> str:
         if source["agreement_id"]:
             details.append(f"{agreement} {source['agreement_id']}")
         if source["fetched_at"]:
-            details.append(f"{fetched} {local_text(source['fetched_at'], zone)}")
+            when = (pilot_text(source["fetched_at"], pilot, lang) if pilot
+                    else local_text(source["fetched_at"], zone))
+            details.append(f"{fetched} {when}")
         if source["status"] == "stale":
             details.append("stale")
         parts.append(source["dataset_id"] + (f" ({', '.join(details)})" if details else ""))
@@ -108,13 +120,13 @@ class Agent:
         zone = viewer_zone(tz)
         done: dict[str, dict] = {}  # each tool call runs once per question
 
-        def run_tool(name, arguments):
+        def run_tool(name, arguments, tool_lang=lang):
             if name == "explain_air" and isinstance(arguments, dict) and not router.names_a_place(question):
                 greek = self.library.table("gr-air-quality-v2")[0].status != "unavailable" if lang == "el" else False
                 arguments = {**arguments, "city": router.default_city(lang, greek)}
-            key = json.dumps([name, arguments], sort_keys=True, default=str)
+            key = json.dumps([name, arguments, tool_lang], sort_keys=True, default=str)
             if key not in done:
-                done[key] = tools.run(self.library, self.usage, name, arguments, zone)
+                done[key] = tools.run(self.library, self.usage, name, arguments, zone, tool_lang)
             return done[key]
 
         trace = {"rejections": 0, "rejected_numbers": [], "words": [], "model_failures": []}
@@ -123,11 +135,11 @@ class Agent:
             text, results, written_by = written
             answer_lang = lang
         else:
-            text, results = self._from_template(question, lang, run_tool, trace.pop("results", []))
+            text, results = self._from_template(question, lang, lambda n, a: run_tool(n, a, "en"), trace.pop("results", []))
             text = wording.numbers(wording.plain(text))
             written_by, answer_lang = "template", "en"
         used = sources.used(results, text)
-        line = sources_line(used, answer_lang, zone)
+        line = sources_line(used, answer_lang, zone, self.library.store.registry)
         labels = labels_of(results)
         if not line and labels:
             line = " · ".join(labels)

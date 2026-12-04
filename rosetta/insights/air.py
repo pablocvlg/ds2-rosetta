@@ -6,7 +6,7 @@ values, and a likely cause is only ever "most consistent with".
 
 import math
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, time, timedelta
 from statistics import median
 from zoneinfo import ZoneInfo
@@ -92,6 +92,7 @@ class Point:
     entity: str
     value: float
     row: int
+    repeated: bool = False  # in a run of 3+ equal readings: not for maxima or rankings
 
 
 @dataclass
@@ -100,6 +101,7 @@ class Series:
     points: list[Point]
     excluded: list[datetime]  # when the impossible values left out were read
     unit: str  # as declared in the registry, or ""
+    repeated: list = field(default_factory=list)  # when readings repeated 3+ times were read
 
 
 def _named_column(loaded: Loaded, quantity: str, matches) -> str | None:
@@ -133,7 +135,8 @@ def series(loaded: Loaded, quantity: str) -> Series | None:
     context = profile.field_context(loaded.dataset, name) or profile.field_context(loaded.dataset, column)
     low, high = quality.bounds(name, context)
     times, entities, cells = profile.times(table), profile.entity_keys(table), table.cells(column)
-    points, seen, excluded = [], set(), []
+    held = quality.repeated_runs(table, column) if quantity in ("pm10", "pm25") else set()
+    points, seen, excluded, repeats = [], set(), [], []
     for row in range(table.rows):
         value, moment = cells[row], times[row]
         if variable is not None and str(variable[row]) != name:
@@ -146,9 +149,11 @@ def series(loaded: Loaded, quantity: str) -> Series | None:
         if (low is not None and value < low) or (high is not None and value > high):
             excluded.append(moment.astimezone(table.zone))
             continue
-        points.append(Point(moment.astimezone(table.zone), entities[row], float(value), row))
+        if row in held:
+            repeats.append(moment.astimezone(table.zone))
+        points.append(Point(moment.astimezone(table.zone), entities[row], float(value), row, row in held))
     points.sort(key=lambda p: (p.moment, p.entity))
-    return Series(name, points, excluded, str(context.get("unit") or "")) if points else None
+    return Series(name, points, excluded, str(context.get("unit") or ""), repeats) if points else None
 
 
 # --- Summaries ---------------------------------------------------------------
@@ -173,6 +178,11 @@ def unit_status(found: Series) -> tuple[bool, str]:
     if found.unit.replace(" ", "") in MICROGRAM_UNITS:
         return True, ""
     return False, f"The data is in {found.unit}, so it is not compared with limits in µg/m³."
+
+
+def usable(points: list[Point]) -> list[Point]:
+    """The points that maxima and rankings may rest on; all of them if every one repeats."""
+    return [p for p in points if not p.repeated] or points
 
 
 def daily_means(points: list[Point]) -> dict[date, float]:
@@ -212,8 +222,9 @@ def daily_summary(points: list[Point], daily_limits: dict[str, float]) -> dict:
     daily = city_daily(points)
     if not daily:
         return {"mean": None, "max": None, "max_on": None, "days_with_data": 0, **{n: 0 for n in daily_limits}}
-    top = max(daily, key=daily.get)
-    out = {"mean": r1(mean(daily.values())), "max": r1(daily[top]), "max_on": day_text(top),
+    ranked = city_daily(usable(points)) or daily
+    top = max(ranked, key=ranked.get)
+    out = {"mean": r1(mean(daily.values())), "max": r1(ranked[top]), "max_on": day_text(top),
            "days_with_data": len(daily)}
     for name, limit in daily_limits.items():
         out[name] = sum(v > limit for v in daily.values())
@@ -291,7 +302,7 @@ def daily_pattern(points: list[Point]) -> dict:
 def particle_summary(points: list[Point], daily_limits: dict[str, float]) -> dict:
     """Mean, highest reading and the days whose mean is over each limit."""
     daily = daily_means(points)
-    top = max(points, key=lambda p: p.value)
+    top = max(usable(points), key=lambda p: p.value)
     out = {
         "mean": r1(mean(p.value for p in points)),
         "max": r1(top.value),
@@ -325,6 +336,7 @@ def city_facts(city: dict, pm10: Series, pm25: Series | None, points: list[Point
         "readings": len(points),
         "impossible_readings_left_out": sum(first.date() <= m.date() <= last.date() for m in pm10.excluded),
         "unit_note": note,
+        "repeated_readings_left_out": sum(first.date() <= m.date() <= last.date() for m in pm10.repeated),
         "pm10": daily_summary(points, _daily_limits(limits, "pm10") if comparable else {}),
         "pm25": None,
         **daily_pattern(points),
@@ -939,7 +951,8 @@ def explain_air(session: Session, city: str, period: str | None = None) -> dict:
         summary = particle_summary(own, daily_limits)
         del summary["max_sensor"]
         sensor = sensors[entity]
-        table.append({"sensor": entity, "name": sensor.name, "readings": len(own), **summary,
+        ranked_mean = r1(mean(p.value for p in usable(own)))
+        table.append({"sensor": entity, "name": sensor.name, "readings": len(own), **summary, "mean": ranked_mean,
                       **where(sensor.position, districts, streets)})
     table.sort(key=lambda s: (-s["mean"], s["name"]))
     worst = table[0]
@@ -983,6 +996,9 @@ def explain_air(session: Session, city: str, period: str | None = None) -> dict:
         notes.append("The districts are not available, so sensors are not placed in one.")
     if "streets" in place and not any(shape for _, shape in streets):
         notes.append("The streets are not available, so no nearest street is given.")
+    held = sum(m.date() in {p.moment.date() for p in points} for m in pm10.repeated)
+    if held:
+        notes.append(quality.left_out_sentence(held))
     if place is GREECE:
         notes.append("The Greek figures are for their own period, not the air now.")
     if all(sensors[e].position is None for e in by_sensor):

@@ -70,7 +70,13 @@ def source_notes(dataset: Dataset, entry: Entry) -> list[str]:
     entity, time = dataset.roles.get("entity"), dataset.roles.get("time")
     with_data = {str(r.get(entity)) for r in entry.records}
     out = [f"Fields with data: {len(with_data)} of {len(listed)} in the source catalogue."]
-    places = [(s.get("prefecture") or {}).get("name") for s in listed]
+    known = dataset.roles.get("prefecture_names") or {}
+
+    def shown(prefecture: dict | None) -> str | None:
+        slug = str((prefecture or {}).get("slug") or "")
+        return (known.get(slug) or {}).get("en") or slug.removeprefix("n-").replace("-", " ").title() or None
+
+    places = [shown(s.get("prefecture")) for s in listed]
     names = sorted({p for p in places if p})
     out.append(f"Prefectures: {', '.join(names) or 'none stated'}; fields with none stated: {places.count(None)}.")
     present = sorted({k for r in entry.records for k, v in r.items() if k not in (entity, time) and v is not None})
@@ -263,10 +269,13 @@ def build_card(dataset: Dataset, entry: Entry, now: datetime | None = None) -> d
     for item in card["fields"]:
         least = profile.field_context(dataset, item["name"]).get("suspect_repeat_from")
         suspect = quality.suspect_repeats(table, item["name"], least) if least else set()
-        if suspect:
+        held = suspect | (quality.repeated_runs(table, item["name"]) if item["name"] in table.roles.measures else set())
+        if held:
             kept = [v for i, v in enumerate(table.columns[item["name"]].cells)
-                    if i not in suspect and isinstance(v, (int, float))]
+                    if i not in held and isinstance(v, (int, float))]
             item["max"] = profile.rounded(max(kept)) if kept else None
+            card["caveats"] = [*card["caveats"], f"{item['name']}: {quality.left_out_sentence(len(held))}"]
+        if suspect:
             card["caveats"] = [*card["caveats"], suspect_sentence(item["name"], len(suspect))]
             card["quality"]["overall"] = "warning" if card["quality"]["overall"] == "ok" else card["quality"]["overall"]
     if dataset.roles.get("units_to_confirm"):

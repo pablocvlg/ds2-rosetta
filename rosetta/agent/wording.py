@@ -20,6 +20,24 @@ INTERNAL = re.compile(
 ZERO_DECIMAL = {".": re.compile(r"(?<![\w.,])(\d+)\.0(?!\d|\.\d)"), ",": re.compile(r"(?<![\w.,])(\d+),0(?!\d|,\d)")}
 
 
+VEHICLE_PHRASE = {  # drafts in sl, ro and el
+    "en": ("{many} (type code {code} means {one} in the GTFS standard, not confirmed)",
+           {"0": ("trams", "tram"), "3": ("buses", "bus"), "11": ("trolleybuses", "trolleybus")}),
+    "ro": ("{many} (codul de tip {code} înseamnă {one} în standardul GTFS, neconfirmat)",
+           {"0": ("tramvaie", "tramvai"), "3": ("autobuze", "autobuz"), "11": ("troleibuze", "troleibuz")}),
+    "sl": ("{many} (koda vrste {code} po standardu GTFS pomeni {one}, ni potrjeno)",
+           {"0": ("tramvaji", "tramvaj"), "3": ("avtobusi", "avtobus"), "11": ("trolejbusi", "trolejbus")}),
+    "el": ("{many} (ο κωδικός τύπου {code} σημαίνει {one} στο πρότυπο GTFS, μη επιβεβαιωμένο)",
+           {"0": ("τραμ", "τραμ"), "3": ("λεωφορεία", "λεωφορείο"), "11": ("τρόλεϊ", "τρόλεϊ")}),
+}
+
+
+def vehicle_words(code: str, lang: str = "en") -> str:
+    phrase, names = VEHICLE_PHRASE.get(lang, VEHICLE_PHRASE["en"])
+    many, one = names[code]
+    return phrase.format(many=many, one=one, code=code)
+
+
 def internal_words(text: str) -> list[str]:
     found = [m.group() for pattern in (INTERNAL, UNCONFIRMED, FIELD_NAME) for m in pattern.finditer(text)]
     return list(dict.fromkeys(found))

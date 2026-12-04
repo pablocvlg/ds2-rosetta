@@ -176,7 +176,7 @@ def test_missing_context_datasets():
     assert len(facts["unavailable_datasets"]) == 4
     assert facts["worst_place"]["district"] is None and facts["worst_place"]["name"] == "sensor 105"
     assert facts["traffic"]["available"] is False and facts["likely_cause"]["category"] == "heating"
-    assert len(facts["notes"]) == 3
+    assert len([n for n in facts["notes"] if "left out" not in n]) == 3
     gone = explain_air(library(broken=[MS]), "ms")
     assert not gone["facts"]["available"] and "not available" in gone["facts"]["note"]
 

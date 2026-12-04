@@ -90,7 +90,14 @@ def test_total_matches_the_records_and_repeats_count_once():
     rows = datasets.rows(TRAFFIC, NOW)
     unique = {(r["entity_id"], r["time"]): r["count"] for r in rows}
     facts = facts_of(TRAFFIC, "count", "sum", group_by="entity_id")
-    assert facts["total"]["value"] == sum(unique.values())
+    # Counts repeated three or more times in a row by one counter are left out of the total.
+    held, runs = 0, {}
+    for (counter, _), count in sorted(unique.items()):
+        run = runs.get(counter, [None, 0])
+        runs[counter] = [count, run[1] + 1 if run[0] == count else 1]
+        if count and runs[counter][1] >= 3:
+            held += count * (3 if runs[counter][1] == 3 else 1)
+    assert facts["total"]["value"] == sum(unique.values()) - held
     assert facts["repeated_records_left_out"] == len(rows) - len(unique) == 1
     values = [r["value"] for r in facts["rows"]]
     assert values == sorted(values, reverse=True) and facts["groups_total"] == 4

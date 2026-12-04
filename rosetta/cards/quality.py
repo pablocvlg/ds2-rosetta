@@ -16,6 +16,7 @@ FLAG_TYPES = ("gap", "stuck", "impossible", "outlier", "duplicate", "missing")
 
 GAP_FACTOR = 3  # silent for more than this many usual intervals
 STUCK_RUN = 6  # identical values in a row
+REPEATED = 3  # in a row: left out of maxima, totals and rankings
 OUTLIER_Z = 6.0  # robust z-score
 OUTLIER_MIN_VALUES = 12
 POOR_BAD_ROWS = 0.05  # share of rows with impossible or duplicate data
@@ -439,6 +440,36 @@ def suspect_repeats(table: Table, name: str, least: float) -> set[int]:
             if following:
                 out.update(rows, following)
     return out
+
+
+def repeated_runs(table: Table, name: str, length: int = REPEATED) -> set[int]:
+    """Rows of any value, zero aside, given `length` or more times in a row by one source."""
+    column = table.columns.get(name)
+    if (column is None or column.nested or table.kind != "readings" or table.roles.time_type != "datetime"
+            or set(words(name)) & STATIC):
+        return set()
+    times, entities, kinds = profile.times(table), profile.entity_keys(table), table.cells(table.roles.variable)
+    series: dict[tuple, list] = {}
+    for row, value in enumerate(column.cells):
+        if times[row] is not None and isinstance(value, (int, float)) and not isinstance(value, bool):
+            series.setdefault((entities[row], str(kinds[row])), []).append((times[row], value, row))
+    out: set[int] = set()
+    for cases in series.values():
+        cases.sort(key=lambda c: c[0])
+        run: list = []
+        for moment, value, row in [*cases, (None, None, None)]:
+            if run and value == run[-1][1]:
+                if moment != run[-1][0]:  # a repeated record is not a repeated reading
+                    run.append((moment, value, row))
+                continue
+            if len(run) >= length and run[0][1] != 0:
+                out.update(r for *_, r in run)
+            run = [(moment, value, row)]
+    return out
+
+
+def left_out_sentence(count: int) -> str:
+    return f"{count} repeated or suspect readings were left out of maxima, totals and rankings."
 
 
 def check(dataset: Dataset, table: Table) -> dict:

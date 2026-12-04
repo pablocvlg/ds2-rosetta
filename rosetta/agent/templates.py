@@ -116,11 +116,15 @@ def _compare_bikes(facts: dict) -> str:
 
 
 def _query(facts: dict) -> str:
+    if facts.get("per_prefecture"):
+        lines = [f"{r['group']}: median total {r['value']} {facts['unit']}, meteo sources: {r['sources']}."
+                 for r in facts["rows"]]
+        return _join(facts["note"], *lines, *facts["caveats"])
     if not facts["available"] or facts["total"] is None:
         return facts["note"]
     split = facts.get("route_split")
     if split and facts["aggregate"] == "count":
-        kind = f"{facts['vehicle_type_text']}: " if facts.get("vehicle_type_text") else ""
+        kind = f"{facts['vehicle_type_text_in_answer_language']}: " if facts.get("vehicle_type_codes") else ""
         running = any(w["op"] == "is_set" for w in facts["where"])
         first = f"{kind}{split['in_service_on_a_route']} vehicles running (on a route)."
         if not running and any(w["field"] != "vehicle_type" for w in facts["where"]):
