@@ -122,6 +122,8 @@ button:disabled { opacity: 0.6; cursor: default; }
 .city { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 0.6rem 1rem; font-size: 1.125rem; }
 .city h4 { margin: 0 0 0.4rem; font-size: 1.2rem; }
 .from ul { margin: 0; }
+.used { margin-bottom: 0.75rem; }
+.used ul { margin: 0; padding-left: 1.2rem; }
 
 @media (max-width: 800px) {
   body { height: auto; }
