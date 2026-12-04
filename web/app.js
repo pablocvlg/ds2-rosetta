@@ -4,6 +4,7 @@
 // speaker of each language has not yet checked.
 const STRINGS = {
   en: {
+    heroTitle: "The pilot data, explained", heroLead: "Ask in your own language. Every answer shows its sources.", greecePlace: "Precision agriculture, Greece", allPilots: "All three pilots",
     loadingCount: "Loading datasets: {done} of {total}", skip: "Continue without waiting", waiting: "loading",
     askAbout: "Ask about this dataset", allData: "Answers use all the datasets, whatever is selected.", aboutQuestion: "What can I learn from the dataset “{title}”, and can I trust it?",
     ask: "Ask", card: "Data card", connector: "DS2 Connector", datasets: "Datasets",
@@ -29,6 +30,7 @@ const STRINGS = {
     newestFirst: "Newest first. Tokens and keys are never logged.",
   },
   sl: {
+    heroTitle: "Podatki pilotov, razloženi", heroLead: "Vprašajte v svojem jeziku. Vsak odgovor navede vire.", greecePlace: "Precizno kmetijstvo, Grčija", allPilots: "Vsi trije piloti",
     loadingCount: "Nalaganje naborov podatkov: {done} od {total}", skip: "Nadaljuj brez čakanja", waiting: "se nalaga",
     askAbout: "Vprašaj o tem naboru", allData: "Odgovori uporabljajo vse nabore podatkov, ne glede na izbiro.", aboutQuestion: "Kaj lahko izvem iz nabora podatkov »{title}« in ali mu lahko zaupam?",
     ask: "Vprašaj", card: "Podatkovna kartica", connector: "DS2 Connector", datasets: "Nabori podatkov",
@@ -54,6 +56,7 @@ const STRINGS = {
     newestFirst: "Najnovejši najprej. Žetoni in ključi se nikoli ne beležijo.",
   },
   ro: {
+    heroTitle: "Datele piloților, explicate", heroLead: "Întrebați în limba dumneavoastră. Fiecare răspuns își arată sursele.", greecePlace: "Agricultură de precizie, Grecia", allPilots: "Toți cei trei piloți",
     loadingCount: "Se încarcă seturile de date: {done} din {total}", skip: "Continuă fără să aștepți", waiting: "se încarcă",
     askAbout: "Întreabă despre acest set", allData: "Răspunsurile folosesc toate seturile de date, indiferent de selecție.", aboutQuestion: "Ce pot afla din setul de date „{title}” și pot avea încredere în el?",
     ask: "Întreabă", card: "Fișa datelor", connector: "DS2 Connector", datasets: "Seturi de date",
@@ -79,6 +82,7 @@ const STRINGS = {
     newestFirst: "Cele mai noi primele. Tokenurile și cheile nu sunt înregistrate niciodată.",
   },
   el: {
+    heroTitle: "Τα δεδομένα των πιλότων, με εξηγήσεις", heroLead: "Ρωτήστε στη γλώσσα σας. Κάθε απάντηση δείχνει τις πηγές της.", greecePlace: "Γεωργία ακριβείας, Ελλάδα", allPilots: "Και οι τρεις πιλότοι",
     loadingCount: "Φόρτωση συνόλων δεδομένων: {done} από {total}", skip: "Συνέχεια χωρίς αναμονή", waiting: "φορτώνει",
     askAbout: "Ρωτήστε για αυτό το σύνολο", allData: "Οι απαντήσεις χρησιμοποιούν όλα τα σύνολα δεδομένων, ανεξάρτητα από την επιλογή.", aboutQuestion: "Τι μπορώ να μάθω από το σύνολο δεδομένων «{title}» και μπορώ να το εμπιστευτώ;",
     ask: "Ρωτήστε", card: "Κάρτα δεδομένων", connector: "DS2 Connector", datasets: "Σύνολα δεδομένων",
@@ -131,7 +135,7 @@ const LOCALES = { en: "en-GB", sl: "sl-SI", ro: "ro-RO", el: "el-GR" };
 const PILOTS = ["gr", "si", "ro"];
 const TABS = ["ask", "card", "compare", "owners", "connector"];
 
-const state = { lang: "en", tab: "ask", selected: null, list: null, card: null, log: null, listFailed: false, chat: [], asking: false, compare: null, usage: null };
+const state = { focus: null, lang: "en", tab: "ask", selected: null, list: null, card: null, log: null, listFailed: false, chat: [], asking: false, compare: null, usage: null };
 
 const t = (key) => STRINGS[state.lang][key] ?? STRINGS.en[key] ?? key;
 const byId = (id) => document.getElementById(id);
@@ -220,13 +224,15 @@ async function loadList(load) {
   }
   renderHeader();
   renderSidebar();
+  renderHero(); // the selected dataset's pilot is known once the list is
   if (state.tab === "owners") renderUsage(); // for the dataset titles and badges
 }
 
 async function openDataset(id) {
   state.selected = id;
+  state.focus = null;
   state.card = null;
-  document.querySelector("main").scrollTop = 0;
+  window.scrollTo(0, 0);
   showTab("card");
   renderSidebar();
   let card;
@@ -305,6 +311,65 @@ async function loadEach() {
   }));
   closeLoader();
   await loadList(false);
+}
+
+// --- Hero: one photo per pilot ----------------------------------------------
+
+// Captions name the place only.
+const HEROES = {
+  si: { file: "img/murska-sobota.jpg", caption: () => "Murska Sobota" },
+  ro: { file: "img/cluj-napoca.jpg", caption: () => "Cluj-Napoca" },
+  gr: { file: "img/greece.jpg", caption: () => t("greecePlace") },
+};
+const LANGUAGE_PILOT = { sl: "si", ro: "ro", el: "gr" };
+const HERO_TABS = ["ask", "card"];
+
+// The pilot clicked in the strip, else the selected dataset's, else the language's; none means all three.
+function focusPilot() {
+  const selected = state.list?.datasets.find((d) => d.id === state.selected);
+  return state.focus ?? selected?.pilot ?? LANGUAGE_PILOT[state.lang] ?? null;
+}
+
+// A missing photo leaves a plain coloured banner with the pilot's name, never a broken image.
+function photo(pilot) {
+  const image = el("img", { src: HEROES[pilot].file, alt: "" });
+  image.addEventListener("error", () => {
+    image.parentElement?.classList.add("missing", pilot);
+    image.remove();
+  });
+  return image;
+}
+
+const caption = (pilot) => el("span", { class: "caption" }, HEROES[pilot].caption());
+
+let heroShown = "";
+
+function renderHero() {
+  const box = byId("hero");
+  box.hidden = !HERO_TABS.includes(state.tab);
+  box.classList.toggle("compact", state.tab === "card");
+  const pilot = focusPilot();
+  const key = `${pilot}|${state.lang}|${state.focus}`;
+  if (box.hidden || key === heroShown) return;
+  heroShown = key;
+  const words = el("div", { class: "words" }, el("h2", {}, t("heroTitle")), el("p", {}, t("heroLead")));
+  if (pilot) {
+    const back = state.focus && el("button", { type: "button", class: "hero-back" }, t("allPilots"));
+    back?.addEventListener("click", () => {
+      state.focus = null;
+      renderHero();
+    });
+    return box.replaceChildren(el("div", { class: "photo single " + pilot }, photo(pilot), words, caption(pilot), back));
+  }
+  const strip = ["si", "ro", "gr"].map((id) => {
+    const button = el("button", { type: "button", class: "photo" }, photo(id), caption(id));
+    button.addEventListener("click", () => {
+      state.focus = id;
+      renderHero();
+    });
+    return button;
+  });
+  box.replaceChildren(words, el("div", { class: "strip" }, ...strip));
 }
 
 // --- Header and sidebar -----------------------------------------------------
@@ -807,6 +872,7 @@ function showTab(tab) {
   // The dataset list belongs to the data card view; Ask covers all datasets.
   byId("datasets").hidden = tab !== "card";
   renderSidebar();
+  renderHero();
   if (tab === "ask") renderAsk();
   if (tab === "card") renderCard();
   if (tab === "compare") {
@@ -826,6 +892,7 @@ function showTab(tab) {
 function setLanguage(lang) {
   if (!STRINGS[lang]) return;
   state.lang = lang;
+  state.focus = null;
   renderLoader();
   renderHeader();
   renderSidebar();

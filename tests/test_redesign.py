@@ -56,3 +56,28 @@ def test_the_loader_counts_and_cannot_block_the_page():
     assert "load=false" in SCRIPT or "loadList(false)" in SCRIPT
     assert '"/status"' in SCRIPT and "setTimeout(closeLoader" in SCRIPT
     assert 'id="loader"' in PAGE and 'id="loader-skip"' in PAGE and "<progress" in PAGE
+
+
+def test_a_missing_photo_becomes_a_named_banner():
+    from fastapi.testclient import TestClient
+
+    from rosetta.main import app
+
+    styles = (WEB_DIR / "styles.css").read_text(encoding="utf-8")
+    body = SCRIPT[SCRIPT.index("function photo("):SCRIPT.index("let heroShown")]
+    assert 'addEventListener("error"' in body and "image.remove()" in body and '"missing"' in body
+    assert "...strip" in SCRIPT and "HEROES[pilot].caption()" in body  # the name stays on the banner
+    for pilot in ("si", "ro", "gr"):
+        assert f".photo.missing.{pilot} {{ background:" in styles
+    assert TestClient(app).get("/img/no-such-photo.jpg").status_code == 404
+
+
+def test_white_hero_text_has_enough_contrast_even_on_a_white_photo():
+    styles = (WEB_DIR / "styles.css").read_text(encoding="utf-8")
+    value = {n: float(re.search(rf"--hero-{n}: ([\d.]+);", styles)[1]) for n in ("brightness", "shade")}
+    under = [255 * value["brightness"] * (1 - value["shade"]) + c * value["shade"] for c in (8, 18, 34)]
+    linear = [((c / 255 + 0.055) / 1.055) ** 2.4 for c in under]
+    luminance = 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+    assert 1.05 / (luminance + 0.05) >= 4.5
+    assert "filter: saturate(var(--hero-saturate)) brightness(var(--hero-brightness))" in styles
+    assert all((WEB_DIR / "img" / f"{n}.jpg").is_file() for n in ("murska-sobota", "cluj-napoca", "greece"))
