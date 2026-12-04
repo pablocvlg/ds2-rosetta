@@ -224,3 +224,14 @@ input:not([type="checkbox"]), button, select, textarea { border-radius: 4px; }
 .leaflet-bar a:last-child { border-radius: 0 0 4px 4px; }
 .loader progress { border-radius: 2px; }
 .languages button:not(:first-child):not(:last-child) { border-radius: 0; }
+
+.landing { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; align-items: start; }
+.landing .column { overflow: hidden; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+.landing img { display: block; width: 100%; height: 180px; object-fit: cover; }
+.landing h3 { margin: 0.75rem 1rem 0.35rem; }
+.landing ul { margin: 0; padding: 0 0.5rem 0.75rem; list-style: none; }
+.landing button { display: block; width: 100%; padding: 0.3rem 0.5rem; background: none; border: 0; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.landing button:hover { background: var(--ground); color: var(--accent); }
+.landing .dot { display: inline-block; margin-right: 0.5rem; }
+.all-datasets { display: inline-block; margin-bottom: 0.5rem; color: var(--accent); }
+@media (max-width: 800px) { .landing { grid-template-columns: 1fr; } }

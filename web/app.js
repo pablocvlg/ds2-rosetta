@@ -13,7 +13,7 @@ const STRINGS = {
     question: "Type a question about the pilot data", send: "Ask", writtenBy: "Written by", template: "template", sources: "Sources", noSources: "none", notes: "Notes", suggested: "Suggested questions", thinking: "Thinking…",
     compare: "Side by side", air: "Air (PM10)", bikes: "Bike hire", mean: "Mean PM10", highest: "Highest daily mean", overEu: "Days over the EU daily limit", overWho: "Days over the WHO 24-hour guideline", pattern: "Daily pattern", peakHours: "Highest hours", sensors: "Sensors reporting", readings: "Readings", leftOut: "Impossible readings left out", stations: "Stations", docks: "Docks", bikesNow: "Bikes available now", nearby: "In nearby towns", emptyStations: "Empty stations", dataAge: "Data age", noValue: "not in the data", of: "of",
     owners: "For data owners", answersLogged: "Dataset uses logged", questions: "Answers that used it", lastUsed: "Last used", languages: "Languages", tools: "Tools", fieldsUsed: "Fields used", agreements: "Agreements", latest: "Latest questions", notStored: "Question texts are not stored.", noUse: "No answer has used any data yet.", usageScope: "Questions asked in this app. Opening a data card or the side by side view is not counted.", reloadUsage: "Reload", uses: "Uses", openAll: "Open all", closeAll: "Close all",
-    choose: "Choose a dataset on the left.", loading: "Loading…", failed: "Could not reach the app.",
+    choose: "Choose a dataset on the left.", allDatasets: "All datasets", loading: "Loading…", failed: "Could not reach the app.",
     gr: "Greece · Precision Agriculture", si: "Slovenia · Green Deal, Murska Sobota", ro: "Romania · City Scape, Cluj-Napoca",
     ok: "ok", stale: "stale", unavailable: "unavailable", no_access: "no access set up yet", not_loaded: "not loaded", warning: "warning", poor: "poor", unknown: "unknown",
     rows: "Rows", period: "Period", interval: "Usual interval", entities: "Entities", freshness: "Newest record", newestYear: "Newest year",
@@ -41,7 +41,7 @@ const STRINGS = {
     question: "Vpišite vprašanje o podatkih pilotov", send: "Vprašaj", writtenBy: "Napisal", template: "predloga", sources: "Viri", noSources: "brez", notes: "Opombe", suggested: "Predlagana vprašanja", thinking: "Razmišljam…",
     compare: "Vzporedno", air: "Zrak (PM10)", bikes: "Izposoja koles", mean: "Povprečni PM10", highest: "Najvišje dnevno povprečje", overEu: "Dnevi nad dnevno mejo EU", overWho: "Dnevi nad 24-urno smernico SZO", pattern: "Dnevni vzorec", peakHours: "Najvišje ure", sensors: "Senzorji s podatki", readings: "Meritve", leftOut: "Izločene nemogoče meritve", stations: "Postaje", docks: "Priklopna mesta", bikesNow: "Razpoložljiva kolesa zdaj", nearby: "V bližnjih krajih", emptyStations: "Prazne postaje", dataAge: "Starost podatkov", noValue: "ni v podatkih", of: "od",
     owners: "Za lastnike podatkov", answersLogged: "Zabeležene uporabe naborov", questions: "Odgovori, ki so jih uporabili", lastUsed: "Nazadnje uporabljeno", languages: "Jeziki", tools: "Orodja", fieldsUsed: "Uporabljena polja", agreements: "Pogodbe", latest: "Zadnja vprašanja", notStored: "Besedila vprašanj se ne shranjujejo.", noUse: "Noben odgovor še ni uporabil podatkov.", usageScope: "Vprašanja, zastavljena v tej aplikaciji. Odpiranje kartice ali vzporednega pogleda se ne šteje.", reloadUsage: "Osveži", uses: "Uporabe", openAll: "Odpri vse", closeAll: "Zapri vse",
-    choose: "Izberite nabor podatkov na levi.", loading: "Nalaganje…", failed: "Aplikacija ni dosegljiva.",
+    choose: "Izberite nabor podatkov na levi.", allDatasets: "Vsi nabori podatkov", loading: "Nalaganje…", failed: "Aplikacija ni dosegljiva.",
     gr: "Grčija · Precizno kmetijstvo", si: "Slovenija · Zeleni dogovor, Murska Sobota", ro: "Romunija · City Scape, Cluj-Napoca",
     ok: "v redu", stale: "zastarelo", unavailable: "ni na voljo", no_access: "dostop še ni nastavljen", not_loaded: "ni naloženo", warning: "opozorilo", poor: "slabo", unknown: "neznano",
     rows: "Vrstice", period: "Obdobje", interval: "Običajni razmik", entities: "Enote", freshness: "Najnovejši zapis", newestYear: "Najnovejše leto",
@@ -69,7 +69,7 @@ const STRINGS = {
     question: "Scrieți o întrebare despre datele piloților", send: "Întreabă", writtenBy: "Scris de", template: "șablon", sources: "Surse", noSources: "niciuna", notes: "Note", suggested: "Întrebări sugerate", thinking: "Se gândește…",
     compare: "Comparație", air: "Aer (PM10)", bikes: "Închiriere de biciclete", mean: "PM10 mediu", highest: "Cea mai mare medie zilnică", overEu: "Zile peste limita zilnică UE", overWho: "Zile peste ghidul OMS pe 24 de ore", pattern: "Tipar zilnic", peakHours: "Orele cu valori maxime", sensors: "Senzori care transmit", readings: "Măsurători", leftOut: "Valori imposibile excluse", stations: "Stații", docks: "Locuri de andocare", bikesNow: "Biciclete disponibile acum", nearby: "În localitățile din apropiere", emptyStations: "Stații goale", dataAge: "Vechimea datelor", noValue: "nu există în date", of: "din",
     owners: "Pentru proprietarii datelor", answersLogged: "Utilizări de seturi înregistrate", questions: "Răspunsuri care le-au folosit", lastUsed: "Ultima folosire", languages: "Limbi", tools: "Instrumente", fieldsUsed: "Câmpuri folosite", agreements: "Acorduri", latest: "Ultimele întrebări", notStored: "Textul întrebărilor nu este păstrat.", noUse: "Niciun răspuns nu a folosit încă date.", usageScope: "Întrebările puse în această aplicație. Deschiderea unei fișe sau a comparației nu se numără.", reloadUsage: "Reîncarcă", uses: "Utilizări", openAll: "Deschide tot", closeAll: "Închide tot",
-    choose: "Alegeți un set de date din stânga.", loading: "Se încarcă…", failed: "Aplicația nu răspunde.",
+    choose: "Alegeți un set de date din stânga.", allDatasets: "Toate seturile de date", loading: "Se încarcă…", failed: "Aplicația nu răspunde.",
     gr: "Grecia · Agricultură de precizie", si: "Slovenia · Pactul verde, Murska Sobota", ro: "România · City Scape, Cluj-Napoca",
     ok: "în regulă", stale: "învechit", unavailable: "indisponibil", no_access: "acces încă neconfigurat", not_loaded: "neîncărcat", warning: "atenție", poor: "slab", unknown: "necunoscut",
     rows: "Rânduri", period: "Perioada", interval: "Interval obișnuit", entities: "Entități", freshness: "Cea mai nouă înregistrare", newestYear: "Cel mai recent an",
@@ -97,7 +97,7 @@ const STRINGS = {
     question: "Γράψτε μια ερώτηση για τα δεδομένα των πιλότων", send: "Ρωτήστε", writtenBy: "Συντάκτης", template: "πρότυπο", sources: "Πηγές", noSources: "καμία", notes: "Σημειώσεις", suggested: "Προτεινόμενες ερωτήσεις", thinking: "Σκέφτεται…",
     compare: "Δίπλα δίπλα", air: "Αέρας (PM10)", bikes: "Ενοικίαση ποδηλάτων", mean: "Μέσο PM10", highest: "Υψηλότερος ημερήσιος μέσος", overEu: "Ημέρες πάνω από το ημερήσιο όριο της ΕΕ", overWho: "Ημέρες πάνω από την 24ωρη οδηγία του ΠΟΥ", pattern: "Ημερήσιο μοτίβο", peakHours: "Ώρες με τις υψηλότερες τιμές", sensors: "Αισθητήρες με δεδομένα", readings: "Μετρήσεις", leftOut: "Αδύνατες μετρήσεις που εξαιρέθηκαν", stations: "Σταθμοί", docks: "Θέσεις", bikesNow: "Διαθέσιμα ποδήλατα τώρα", nearby: "Σε κοντινές πόλεις", emptyStations: "Άδειοι σταθμοί", dataAge: "Ηλικία δεδομένων", noValue: "δεν υπάρχει στα δεδομένα", of: "από",
     owners: "Για κατόχους δεδομένων", answersLogged: "Καταγεγραμμένες χρήσεις συνόλων", questions: "Απαντήσεις που τα χρησιμοποίησαν", lastUsed: "Τελευταία χρήση", languages: "Γλώσσες", tools: "Εργαλεία", fieldsUsed: "Πεδία που χρησιμοποιήθηκαν", agreements: "Συμφωνίες", latest: "Τελευταίες ερωτήσεις", notStored: "Το κείμενο των ερωτήσεων δεν αποθηκεύεται.", noUse: "Καμία απάντηση δεν έχει χρησιμοποιήσει δεδομένα ακόμη.", usageScope: "Ερωτήσεις που έγιναν σε αυτή την εφαρμογή. Το άνοιγμα κάρτας ή της σύγκρισης δεν μετράει.", reloadUsage: "Ανανέωση", uses: "Χρήσεις", openAll: "Άνοιγμα όλων", closeAll: "Κλείσιμο όλων",
-    choose: "Επιλέξτε ένα σύνολο δεδομένων αριστερά.", loading: "Φόρτωση…", failed: "Η εφαρμογή δεν ανταποκρίνεται.",
+    choose: "Επιλέξτε ένα σύνολο δεδομένων αριστερά.", allDatasets: "Όλα τα σύνολα δεδομένων", loading: "Φόρτωση…", failed: "Η εφαρμογή δεν ανταποκρίνεται.",
     gr: "Ελλάδα · Γεωργία ακριβείας", si: "Σλοβενία · Πράσινη Συμφωνία, Murska Sobota", ro: "Ρουμανία · City Scape, Cluj-Napoca",
     ok: "εντάξει", stale: "παλιό", unavailable: "μη διαθέσιμο", no_access: "δεν έχει οριστεί ακόμη πρόσβαση", not_loaded: "δεν φορτώθηκε", warning: "προσοχή", poor: "κακή", unknown: "άγνωστη",
     rows: "Γραμμές", period: "Περίοδος", interval: "Συνήθες διάστημα", entities: "Οντότητες", freshness: "Νεότερη εγγραφή", newestYear: "Νεότερο έτος",
@@ -233,15 +233,18 @@ async function loadList(load) {
   renderHeader();
   renderSidebar();
   renderHero(); // the selected dataset's pilot is known once the list is
+  if (state.tab === "card" && !state.selected) renderCard();
   if (state.tab === "owners") renderUsage(); // for the dataset titles and badges
 }
 
 async function openDataset(id) {
+  const fromLanding = state.tab === "card" && !state.selected;
   state.selected = id;
   state.card = null;
   window.scrollTo(0, 0);
   showTab("card");
   renderSidebar();
+  if (fromLanding) enterCard();
   if (CARD_CHARTS[id]) loadCharts();
   let card;
   try {
@@ -378,7 +381,7 @@ let heroShown = "";
 
 function renderHero() {
   const box = byId("hero");
-  box.hidden = !HERO_TABS.includes(state.tab);
+  box.hidden = !HERO_TABS.includes(state.tab) || (state.tab === "card" && !state.selected); // the landing view has the photos
   box.classList.toggle("compact", state.tab === "card" || state.chat.length > 0);
   const key = `${state.focus}|${state.lang}`;
   if (box.hidden || key === heroShown) return;
@@ -439,6 +442,7 @@ function datasetButton(dataset) {
 function renderSidebar() {
   const nav = byId("datasets");
   nav.setAttribute("aria-label", t("datasets"));
+  nav.hidden = state.tab !== "card" || !state.selected; // the landing view has its own list
   const focused = document.activeElement?.dataset?.id;
   if (!state.list) {
     nav.replaceChildren(el("p", {}, t(state.listFailed ? "failed" : "loading")));
@@ -556,14 +560,44 @@ function askAbout(card) {
   return button;
 }
 
+// The tab's first view, before any dataset is chosen: one column per pilot.
+function landingColumn(pilot) {
+  const image = el("img", { src: HEROES[pilot].file, alt: "", loading: "lazy" });
+  image.addEventListener("error", () => image.remove());
+  const items = state.list.datasets.filter((d) => d.pilot === pilot).map((d) => {
+    const status = d.no_access ? "no_access" : d.status;
+    const dot = !["ok", "not_loaded"].includes(status) && el("span", { class: "dot " + status, role: "img", "aria-label": t(status), title: t(status) });
+    const button = el("button", { type: "button", "data-id": d.id, title: d.title }, ...[dot, d.title].filter(Boolean));
+    button.addEventListener("click", () => {
+      location.hash = "card=" + encodeURIComponent(d.id);
+    });
+    return el("li", {}, button);
+  });
+  return el("div", { class: "column" }, image, el("h3", {}, HEROES[pilot].caption()), el("ul", {}, ...items));
+}
+
+function renderLanding(panel) {
+  if (!state.list) return panel.replaceChildren(el("p", { class: "answer" }, t(state.listFailed ? "failed" : "loading")));
+  const key = JSON.stringify([state.lang, state.list.datasets.map((d) => [d.id, d.title, d.status, d.no_access])]);
+  if (panel.firstElementChild?.dataset.key === key) return; // unchanged: keep the focus
+  panel.replaceChildren(el("div", { class: "landing", "data-key": key }, ...["si", "ro", "gr"].map(landingColumn)));
+}
+
+// The card slides in when it is opened from the landing view.
+function enterCard() {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  byId("panel-card").animate([{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: 200, easing: "ease-out" });
+}
+
 function renderCard() {
   const panel = byId("panel-card");
   const card = state.card;
-  if (!state.selected) return panel.replaceChildren(el("p", { class: "answer" }, t("choose")));
+  if (!state.selected) return renderLanding(panel);
   if (!card) return panel.replaceChildren(el("p", { class: "answer" }, t("loading")));
   if (card.failed) return panel.replaceChildren(el("p", { class: "answer" }, t("failed")));
 
   const parts = [
+    el("a", { href: "#card", class: "all-datasets" }, t("allDatasets")),
     el("h2", {}, card.title),
     el("p", { class: "subtitle" }, [card.id, card.persona].filter(Boolean).join(" · ")),
     el("div", { class: "chips" }, ...card.labels.map(badge)),
@@ -1297,6 +1331,10 @@ function followAddress() {
   if (tab === "card" && id) {
     const wanted = decodeURIComponent(id);
     if (wanted !== state.selected || state.card?.failed) return openDataset(wanted);
+  }
+  if (tab === "card" && !id) { // "All datasets"
+    state.selected = null;
+    state.card = null;
   }
   showTab(TABS.includes(tab) ? tab : state.tab);
 }

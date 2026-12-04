@@ -137,3 +137,10 @@ def test_data_owners_see_every_dataset_as_a_collapsed_row():
 def test_every_way_of_loading_ends_in_a_prefetch():
     body = SCRIPT[SCRIPT.index("async function loadEach()"):SCRIPT.index("// --- Hero")]
     assert body.count("return prefetch();") == 2 and "closeLoader();" in body
+
+
+def test_the_data_card_tab_opens_on_a_landing_view():
+    assert "if (!state.selected) return renderLanding(panel);" in SCRIPT
+    assert '["si", "ro", "gr"].map(landingColumn)' in SCRIPT and 'loading: "lazy"' in SCRIPT
+    assert 'href: "#card", class: "all-datasets"' in SCRIPT and "prefers-reduced-motion: reduce" in SCRIPT
+    assert len(re.findall(r'allDatasets: "', SCRIPT)) == 4
