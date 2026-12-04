@@ -3,6 +3,7 @@ from dataclasses import replace
 from fastapi.testclient import TestClient
 
 from mock import datasets
+from mock.connector import SHARED_ENDPOINT
 from rosetta.config import get_settings
 from rosetta.library import LIVE_BADGE, Library
 from rosetta.main import create_app
@@ -108,13 +109,31 @@ def test_connector_log():
     client.get("/api/datasets/cluj-parking/card")
     response = client.get("/api/connector/log")
     calls = response.json()["calls"]
-    assert {"time", "method", "path", "status", "duration_ms"} == set(calls[0])
+    assert {"time", "dataset", "method", "path", "status", "duration_ms"} == set(calls[0])
+    assert {c["dataset"] for c in calls} == {"cluj-parking"}
     assert any(c["path"].endswith("/v3/transferprocesses") for c in calls)
     assert calls[-1]["path"].startswith("/public") and calls[-1]["status"] == 200
     tokens = {h["authorization"] for _, p, h in rig.mock.requests if p.startswith("/public")}
     assert tokens
     for secret in tokens | {"syn-secret-management-key"}:
         assert secret not in response.text
+
+
+def test_connector_log_names_every_dataset_even_behind_one_data_address():
+    rig = Rig()
+    client, _ = live(rig)
+    client.get("/api/datasets")
+    calls = client.get("/api/connector/log").json()["calls"]
+    ids = {d.id for d in rig.registry}
+    assert all(c["dataset"] in ids for c in calls)
+    shared = [c for c in calls if c["path"] == "/public"]  # one address, several datasets
+    assert {c["dataset"] for c in shared} == SHARED_ENDPOINT
+    # Every dataset's whole flow is there under its own name.
+    for dataset_id in ids:
+        paths = [c["path"] for c in calls if c["dataset"] == dataset_id]
+        assert any(p.endswith("/transferprocesses") for p in paths), dataset_id
+        assert any(p.endswith("/dataaddress") for p in paths), dataset_id
+        assert any(p.startswith("/public") for p in paths), dataset_id
 
 
 def test_connector_log_is_empty_without_a_connector():

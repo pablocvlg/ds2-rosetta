@@ -1,7 +1,8 @@
 """DS2 Connector client: EDC management API v3 and data plane (docs/PLAN.md section 5).
 
-No token or key is ever logged: the call log holds method, path (without query
-string), status and duration, and error messages are built from those only.
+No token or key is ever logged: the call log holds the dataset id, method, path
+(without query string), status and duration, and error messages are built from
+method, path and status only.
 """
 
 import logging
@@ -122,7 +123,11 @@ class Connector:
 
     # --- HTTP ------------------------------------------------------------
 
-    def _send(self, method: str, url: str, headers: dict, body: dict | None = None):
+    def _send(self, method: str, url: str, headers: dict, body: dict | None = None, dataset: str | None = None):
+        """`dataset` is the id the call is made for, so that the log can name it.
+
+        It is passed down rather than stored: several pulls share one client.
+        """
         path = "?"
         started = self._clock()
         status = None
@@ -137,18 +142,19 @@ class Connector:
             raise ConnectorError(f"{method} {path}: {type(error).__name__}") from None
         finally:
             self.calls.append({
-                "time": datetime.now(UTC).isoformat(timespec="seconds"), "method": method, "path": path,
+                "time": datetime.now(UTC).isoformat(timespec="seconds"), "dataset": dataset,
+                "method": method, "path": path,
                 "status": status, "duration_ms": round((self._clock() - started) * 1000),
             })
 
-    def _management(self, method: str, path: str, body: dict | None = None):
+    def _management(self, method: str, path: str, body: dict | None = None, dataset: str | None = None):
         base = self.settings.edc_management_url
         if not base:
             raise ConnectorError("ROSETTA_EDC_MANAGEMENT_URL is not set")
         headers = {"Accept": "application/json"}
         if self.settings.edc_api_key:
             headers[self.settings.edc_api_key_header] = self.settings.edc_api_key
-        response = self._send(method, base + path, headers, body)
+        response = self._send(method, base + path, headers, body, dataset)
         if not 200 <= response.status_code < 300:
             raise ConnectorError(f"{method} {path}: HTTP {response.status_code}", response.status_code)
         try:
@@ -158,12 +164,11 @@ class Connector:
 
     # --- Agreements ------------------------------------------------------
 
-    def _query_all(self, path: str) -> list[dict]:
+    def _query_all(self, path: str, dataset: str | None = None) -> list[dict]:
         items, previous, offset = [], None, 0
         for _ in range(MAX_QUERY_PAGES):
-            page = self._management(
-                "POST", path, {"@context": CONTEXT, "@type": "QuerySpec", "offset": offset, "limit": QUERY_LIMIT}
-            )
+            query = {"@context": CONTEXT, "@type": "QuerySpec", "offset": offset, "limit": QUERY_LIMIT}
+            page = self._management("POST", path, query, dataset)
             if not isinstance(page, list):
                 raise ConnectorError(f"POST {path}: expected a list")
             if not page or page == previous:
@@ -172,18 +177,21 @@ class Connector:
             previous, offset = page, offset + len(page)
         return items
 
-    def agreements(self, refresh: bool = False) -> dict[str, Agreement]:
-        """The newest usable agreement for each asset id."""
+    def agreements(self, refresh: bool = False, dataset: str | None = None) -> dict[str, Agreement]:
+        """The newest usable agreement for each asset id.
+
+        The two queries cover every asset; `dataset` is the pull that needed them.
+        """
         if self._agreements is not None and not refresh:
             return self._agreements
         providers = {}
-        for negotiation in self._query_all(self.settings.edc_negotiations_path):
+        for negotiation in self._query_all(self.settings.edc_negotiations_path, dataset):
             agreement_id = get_value(negotiation, "contractAgreementId")
             address = get_value(negotiation, "counterPartyAddress")
             if agreement_id and address:
                 providers[agreement_id] = address
         found: dict[str, tuple[float, Agreement]] = {}
-        for item in self._query_all(self.settings.edc_agreements_path):
+        for item in self._query_all(self.settings.edc_agreements_path, dataset):
             agreement_id, asset_id = get_value(item, "@id"), get_value(item, "assetId")
             if not asset_id or agreement_id not in providers:
                 continue
@@ -203,10 +211,10 @@ class Connector:
             raise ConnectorError(f"{what}: gave up after {self.settings.edc_poll_timeout:g} s")
         self._sleep(self.settings.edc_poll_interval)
 
-    def _new_edr(self, asset_id: str) -> Edr:
-        agreement = self.agreements().get(asset_id)
+    def _new_edr(self, asset_id: str, dataset: str) -> Edr:
+        agreement = self.agreements(dataset=dataset).get(asset_id)
         if agreement is None:
-            agreement = self.agreements(refresh=True).get(asset_id)
+            agreement = self.agreements(refresh=True, dataset=dataset).get(asset_id)
         if agreement is None:
             raise ConnectorError(f"no agreement for asset {asset_id!r}")
         try:
@@ -217,7 +225,7 @@ class Connector:
                 "contractId": agreement.agreement_id,
                 "protocol": self.settings.edc_protocol,
                 "transferType": self.settings.edc_transfer_type,
-            })
+            }, dataset)
         except ConnectorError:
             self._agreements = None  # it may have been replaced: look again next time
             raise
@@ -229,7 +237,7 @@ class Connector:
 
         state_path = self.settings.edc_state_path.replace("{id}", quoted)
         while True:
-            state = get_value(self._management("GET", state_path), "state")
+            state = get_value(self._management("GET", state_path, dataset=dataset), "state")
             if state == "STARTED":
                 break
             if state in ("TERMINATED", "TERMINATING"):
@@ -239,7 +247,7 @@ class Connector:
         address_path = self.settings.edc_dataaddress_path.replace("{id}", quoted)
         while True:
             try:
-                address = self._management("GET", address_path)
+                address = self._management("GET", address_path, dataset=dataset)
                 break
             except ConnectorError as error:
                 if error.status != 404:  # the EDR can lag just behind STARTED
@@ -250,20 +258,21 @@ class Connector:
             raise ConnectorError("the data address has no endpoint or authorization")
         return Edr(str(endpoint), str(token), str(transfer_id), agreement.agreement_id)
 
-    def _edr(self, asset_id: str) -> Edr:
+    def _edr(self, asset_id: str, dataset: str) -> Edr:
         if asset_id not in self._edrs:
-            self._edrs[asset_id] = self._new_edr(asset_id)
+            self._edrs[asset_id] = self._new_edr(asset_id, dataset)
         return self._edrs[asset_id]
 
     # --- Data ------------------------------------------------------------
 
-    def _get_data(self, asset_id: str, url_for: Callable[[Edr], str]):
+    def _get_data(self, dataset: Dataset, url_for: Callable[[Edr], str]):
         """(response, url, edr). A 401 or 403 gets one new transfer and one retry."""
+        asset_id = dataset.asset_id
         for attempt in (1, 2):
-            edr = self._edr(asset_id)
+            edr = self._edr(asset_id, dataset.id)
             url = url_for(edr)
             headers = {"Authorization": f"{self.settings.edc_auth_prefix}{edr.token}"}
-            response = self._send("GET", url, headers)
+            response = self._send("GET", url, headers, dataset=dataset.id)
             if response.status_code in (401, 403) and attempt == 1:
                 del self._edrs[asset_id]
                 continue
@@ -316,7 +325,7 @@ class Connector:
             log.warning("%s: %s", dataset.id, reason)
 
         while True:
-            response, url, edr = self._get_data(dataset.asset_id, url_for)
+            response, url, edr = self._get_data(dataset, url_for)
             visited.add(url)
             kind, document = parse.load_document(response.content, response.headers.get("content-type", ""))
             page = parse.records_from(kind, document, dataset.timezone, parse.time_fields(dataset.roles))

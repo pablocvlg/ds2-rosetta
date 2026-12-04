@@ -18,7 +18,7 @@ const STRINGS = {
     reference: "Reference values", caveats: "Caveats", source: "Where the data came from", fetched: "Fetched",
     agreement: "Agreement", transfer: "Transfer", pages: "Pages", truncated: "Some pages may be missing", reason: "Reason",
     synthetic: "Synthetic test data", connectorSource: "DS2 Connector", snapshot: "Saved snapshot",
-    time: "Time (UTC)", method: "Method", path: "Path", status: "Status", duration: "Duration", reload: "Reload the log",
+    time: "Time (UTC)", dataset: "Dataset", method: "Method", path: "Path", status: "Status", duration: "Duration", reload: "Reload the log",
     noCalls: "No Connector calls yet.",
     noConnectorSynthetic: "The app is using synthetic test data, so it makes no Connector calls.",
     noConnectorReplay: "The app is showing saved snapshots, so it makes no Connector calls.",
@@ -39,7 +39,7 @@ const STRINGS = {
     reference: "Referenčne vrednosti", caveats: "Omejitve", source: "Izvor podatkov", fetched: "Pridobljeno",
     agreement: "Pogodba", transfer: "Prenos", pages: "Strani", truncated: "Nekatere strani morda manjkajo", reason: "Razlog",
     synthetic: "Sintetični testni podatki", connectorSource: "DS2 Connector", snapshot: "Shranjeni posnetek",
-    time: "Čas (UTC)", method: "Metoda", path: "Pot", status: "Stanje", duration: "Trajanje", reload: "Osveži dnevnik",
+    time: "Čas (UTC)", dataset: "Nabor podatkov", method: "Metoda", path: "Pot", status: "Stanje", duration: "Trajanje", reload: "Osveži dnevnik",
     noCalls: "Klicev konektorja še ni.",
     noConnectorSynthetic: "Aplikacija uporablja sintetične testne podatke, zato konektorja ne kliče.",
     noConnectorReplay: "Aplikacija prikazuje shranjene posnetke, zato konektorja ne kliče.",
@@ -60,7 +60,7 @@ const STRINGS = {
     reference: "Valori de referință", caveats: "Rezerve", source: "De unde provin datele", fetched: "Preluat",
     agreement: "Acord", transfer: "Transfer", pages: "Pagini", truncated: "Unele pagini pot lipsi", reason: "Motiv",
     synthetic: "Date de test sintetice", connectorSource: "DS2 Connector", snapshot: "Instantaneu salvat",
-    time: "Ora (UTC)", method: "Metoda", path: "Cale", status: "Stare", duration: "Durată", reload: "Reîncarcă jurnalul",
+    time: "Ora (UTC)", dataset: "Set de date", method: "Metoda", path: "Cale", status: "Stare", duration: "Durată", reload: "Reîncarcă jurnalul",
     noCalls: "Încă nu există apeluri către conector.",
     noConnectorSynthetic: "Aplicația folosește date de test sintetice, deci nu apelează conectorul.",
     noConnectorReplay: "Aplicația afișează instantanee salvate, deci nu apelează conectorul.",
@@ -81,7 +81,7 @@ const STRINGS = {
     reference: "Τιμές αναφοράς", caveats: "Επιφυλάξεις", source: "Από πού ήρθαν τα δεδομένα", fetched: "Λήφθηκαν",
     agreement: "Συμφωνία", transfer: "Μεταφορά", pages: "Σελίδες", truncated: "Ίσως λείπουν σελίδες", reason: "Αιτία",
     synthetic: "Συνθετικά δοκιμαστικά δεδομένα", connectorSource: "DS2 Connector", snapshot: "Αποθηκευμένο στιγμιότυπο",
-    time: "Ώρα (UTC)", method: "Μέθοδος", path: "Διαδρομή", status: "Κατάσταση", duration: "Διάρκεια", reload: "Ανανέωση καταγραφής",
+    time: "Ώρα (UTC)", dataset: "Σύνολο δεδομένων", method: "Μέθοδος", path: "Διαδρομή", status: "Κατάσταση", duration: "Διάρκεια", reload: "Ανανέωση καταγραφής",
     noCalls: "Δεν υπάρχουν ακόμη κλήσεις προς τον συνδετήρα.",
     noConnectorSynthetic: "Η εφαρμογή χρησιμοποιεί συνθετικά δοκιμαστικά δεδομένα, άρα δεν καλεί τον συνδετήρα.",
     noConnectorReplay: "Η εφαρμογή δείχνει αποθηκευμένα στιγμιότυπα, άρα δεν καλεί τον συνδετήρα.",
@@ -400,13 +400,14 @@ function renderLog() {
       "tr",
       {},
       el("td", {}, String(call.time).slice(11, 19)),
+      el("td", { class: "code" }, call.dataset || "—"),
       el("td", {}, call.method),
       el("td", { class: "code" }, call.path),
       el("td", { class: good ? null : "failed" }, call.status === null ? "—" : String(call.status)),
       el("td", {}, `${number(call.duration_ms)} ms`),
     );
   });
-  const headings = ["time", "method", "path", "status", "duration"].map(t);
+  const headings = ["time", "dataset", "method", "path", "status", "duration"].map(t);
   panel.replaceChildren(reload, el("p", { class: "subtitle" }, t("newestFirst")), table(headings, rows));
 }
 
