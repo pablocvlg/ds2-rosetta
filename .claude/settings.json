@@ -1,5 +1,8 @@
 {
   "permissions": {
-    "deny": ["Read(./.env)"]
+    "deny": [
+      "Read(./.env)",
+      "Read(./data/edrs.json)"
+    ]
   }
 }

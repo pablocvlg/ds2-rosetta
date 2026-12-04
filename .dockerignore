@@ -6,6 +6,7 @@
 
 .venv
 data/
+**/edrs.json
 .git
 tests
 .claude

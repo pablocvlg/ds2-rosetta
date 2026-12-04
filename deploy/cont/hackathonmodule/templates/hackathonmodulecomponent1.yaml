@@ -1,0 +1,29 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: {{ .Release.Name }}-hackathonmodulecomponent1
+  namespace: {{ .Release.Namespace }}
+spec:
+  interval: 10m
+  chart:
+    spec:
+      chart: ./charts/ds2modulebase4
+      version: '1.0.0'
+      sourceRef:
+        kind: GitRepository
+        name: ds2charts
+        namespace: ds2
+      interval: 10m
+  values:
+    app:
+      name: hackathonmodulecomponent1
+      port: 80
+      env: true
+    image:
+      name: hackathonmodulecomponent1
+      tag: "0.0.1"
+    service:
+      port: 8080
+    module:
+      name: {{ .Release.Name }}
+    {{- toYaml .Values.hackathonmodulecomponent1 | nindent 4 }}

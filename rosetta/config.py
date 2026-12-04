@@ -43,6 +43,7 @@ class Settings:
     llm_effort: str = "low"
     default_lang: str = "en"
     data_dir: Path = Path("./data")
+    edr_file: Path = Path("./data/edrs.json")
     usage_log_questions: bool = True
     app_name: str = "Rosetta"
 
@@ -116,6 +117,7 @@ def get_settings(env: Mapping[str, str] | None = None) -> Settings:
         llm_effort=choice("ROSETTA_LLM_EFFORT", defaults.llm_effort, EFFORTS),
         default_lang=choice("ROSETTA_DEFAULT_LANG", defaults.default_lang, LANGUAGES),
         data_dir=Path(text("ROSETTA_DATA_DIR", str(defaults.data_dir))),
+        edr_file=Path(text("ROSETTA_EDR_FILE", str(Path(text("ROSETTA_DATA_DIR", str(defaults.data_dir))) / "edrs.json"))),
         usage_log_questions=flag("ROSETTA_USAGE_LOG_QUESTIONS", defaults.usage_log_questions),
         app_name=text("ROSETTA_APP_NAME", defaults.app_name),
     )

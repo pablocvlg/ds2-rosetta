@@ -16,7 +16,7 @@ log = logging.getLogger(__name__)
 PILOT_ZONES = {"gr": "Europe/Athens", "si": "Europe/Ljubljana", "ro": "Europe/Bucharest"}
 KINDS = ("readings", "metadata", "live", "annual", "geo", "stations")
 LANGUAGES = ("en", "sl", "ro", "el")
-PAGING_STYLES = ("page", "offset", "next")
+PAGING_STYLES = ("page", "offset", "next", "page-total")
 
 
 @dataclass(frozen=True)
@@ -42,6 +42,11 @@ class Dataset:
     conversions: dict = field(default_factory=dict)
     codes: dict = field(default_factory=dict)
     caveats: list = field(default_factory=list)
+    # Used instead of path, query, paging and filters for a hand-fetched endpoint.
+    direct_path: str = ""
+    direct_query: dict = field(default_factory=dict)
+    direct_paging: dict | None = None
+    direct_filters: dict = field(default_factory=dict)
 
 
 @dataclass
@@ -71,7 +76,18 @@ def _typed(entry: dict, name: str, kind: type):
     return value
 
 
-def _parse(entry: dict) -> Dataset:
+def _paging(paging):
+    if paging is None:
+        return None
+    if not isinstance(paging, dict) or paging.get("style") not in PAGING_STYLES:
+        raise ValueError(f"paging.style must be one of {', '.join(PAGING_STYLES)}")
+    for name in ("size", "max_pages", "first_page"):
+        if name in paging and (not isinstance(paging[name], int) or paging[name] < 0):
+            raise ValueError(f"paging.{name} must be a whole number")
+    return paging
+
+
+def _parse(entry: dict, defaults: dict | None = None) -> Dataset:
     if not isinstance(entry, dict):
         raise ValueError("entry must be a mapping")
     for name in ("id", "pilot", "title", "kind"):
@@ -91,13 +107,9 @@ def _parse(entry: dict) -> Dataset:
     except Exception:
         raise ValueError(f"unknown time zone {zone!r}") from None
     access = _typed(entry, "access", dict)
-    paging = access.get("paging")
-    if paging is not None:
-        if not isinstance(paging, dict) or paging.get("style") not in PAGING_STYLES:
-            raise ValueError(f"paging.style must be one of {', '.join(PAGING_STYLES)}")
-        for name in ("size", "max_pages", "first_page"):
-            if name in paging and (not isinstance(paging[name], int) or paging[name] < 0):
-                raise ValueError(f"paging.{name} must be a whole number")
+    paging = _paging(access.get("paging"))
+    defaults = defaults or {}
+    direct = _typed(entry, "direct", dict)
     ttl = entry.get("ttl_seconds", 3600)
     if not isinstance(ttl, int) or ttl < 0:
         raise ValueError("ttl_seconds must be a whole number")
@@ -123,6 +135,12 @@ def _parse(entry: dict) -> Dataset:
         conversions=_typed(entry, "conversions", dict),
         codes=_typed(entry, "codes", dict),
         caveats=_typed(entry, "caveats", list),
+        direct_path=str(direct.get("path") or ""),
+        direct_query=_typed(direct, "query", dict),
+        direct_paging=_paging(direct["paging"] if "paging" in direct else defaults.get("paging")),
+        direct_filters={
+            **_typed(access, "filters", dict), **_typed(defaults, "filters", dict), **_typed(direct, "filters", dict),
+        },
     )
 
 
@@ -142,9 +160,17 @@ def load_registry(path: Path | str) -> Registry:
         problem(f"cannot read the registry ({type(error).__name__})")
         return registry
 
+    try:
+        defaults = _typed(document, "direct_defaults", dict)
+        _paging(defaults.get("paging"))
+        _typed(defaults, "filters", dict)
+    except ValueError as error:
+        problem(f"direct_defaults ignored: {error}")
+        defaults = {}
+
     for number, entry in enumerate(entries, start=1):
         try:
-            dataset = _parse(entry)
+            dataset = _parse(entry, defaults)
             if dataset.id in registry.datasets:
                 raise ValueError(f"duplicate id {dataset.id!r}")
             if registry.by_asset(dataset.asset_id):

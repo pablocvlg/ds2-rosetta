@@ -17,6 +17,7 @@ import httpx
 
 from rosetta.catalog.registry import Dataset
 from rosetta.config import Settings
+from rosetta.connector import direct
 from rosetta.ingest import parse
 
 # httpx logs full URLs at INFO level, query strings included.
@@ -30,6 +31,7 @@ HTTP_TIMEOUT = 30.0
 QUERY_LIMIT = 200
 MAX_QUERY_PAGES = 50
 DEFAULT_MAX_PAGES = 50
+TOKEN_EXPIRED = "token expired: fetch a new one in the Portal"
 
 
 class ConnectorError(Exception):
@@ -263,6 +265,30 @@ class Connector:
             self._edrs[asset_id] = self._new_edr(asset_id, dataset)
         return self._edrs[asset_id]
 
+    # --- Direct mode -----------------------------------------------------
+
+    def direct_entry(self, dataset_id: str) -> "direct.DirectEntry | None":
+        """Read on every pull, so that a new token needs no restart."""
+        try:
+            entry = direct.load(self.settings.edr_file).get(dataset_id)
+        except direct.EdrFileError as error:
+            raise ConnectorError(str(error)) from None
+        if entry is not None:
+            problem = direct.check(entry.endpoint, entry.token)
+            if problem:
+                raise ConnectorError(f"direct entry: {problem}")
+        return entry
+
+    def _get_direct(self, dataset: Dataset, url_for: Callable[[Edr], str], edr: Edr):
+        """The token exactly as given, no prefix, and no retry: only the Portal can renew it."""
+        url = url_for(edr)
+        response = self._send("GET", url, {"Authorization": edr.token}, dataset=dataset.id)
+        if response.status_code in (401, 403):
+            raise ConnectorError(TOKEN_EXPIRED, response.status_code)
+        if not 200 <= response.status_code < 300:
+            raise ConnectorError(f"GET {urlsplit(url).path}: HTTP {response.status_code}", response.status_code)
+        return response, url, edr
+
     # --- Data ------------------------------------------------------------
 
     def _get_data(self, dataset: Dataset, url_for: Callable[[Edr], str]):
@@ -285,13 +311,17 @@ class Connector:
 
     def pull(self, dataset: Dataset, filters: dict | None = None) -> Pull:
         """All records of a dataset. `filters` uses the registry's filter names."""
-        params = {k: str(v) for k, v in dataset.query.items()}
+        entry = self.direct_entry(dataset.id)
+        by_hand = Edr(entry.endpoint, entry.token) if entry else None
+        names = dataset.direct_filters if entry else dataset.filters
+        path = dataset.direct_path if entry else dataset.path
+        params = {k: str(v) for k, v in (dataset.direct_query if entry else dataset.query).items()}
         for name, value in (filters or {}).items():
-            if name not in dataset.filters:
+            if name not in names:
                 raise ValueError(f"{dataset.id} has no filter {name!r}")
-            params[dataset.filters[name]] = str(value)
+            params[names[name]] = str(value)
 
-        paging = dataset.paging or {}
+        paging = (dataset.direct_paging if entry else dataset.paging) or {}
         style = paging.get("style")
         max_pages = paging.get("max_pages", DEFAULT_MAX_PAGES) if style else 1
         size = paging.get("size")
@@ -303,9 +333,9 @@ class Connector:
             if next_url:
                 return next_url
             url = edr.endpoint
-            if dataset.path:
+            if path:
                 parts = urlsplit(url)
-                url = urlunsplit(parts._replace(path=parts.path.rstrip("/") + "/" + dataset.path.lstrip("/")))
+                url = urlunsplit(parts._replace(path=parts.path.rstrip("/") + "/" + path.lstrip("/")))
             query = dict(params)
             if style == "page":
                 query[paging.get("page_param", "page")] = str(paging.get("first_page", 1) + provenance.pages)
@@ -315,6 +345,10 @@ class Connector:
                 query[paging.get("offset_param", "offset")] = str(len(records))
                 if size:
                     query[paging.get("limit_param", "limit")] = str(size)
+            elif style == "page-total":
+                query[paging.get("page_param", "page")] = str(paging.get("first_page", 1) + provenance.pages)
+                if size:
+                    query[paging.get("size_param", "pageSize")] = str(size)
             elif style == "next" and size:
                 query[paging.get("size_param", "size")] = str(size)
             return _with_query(url, query)
@@ -325,12 +359,26 @@ class Connector:
             log.warning("%s: %s", dataset.id, reason)
 
         while True:
-            response, url, edr = self._get_data(dataset, url_for)
+            if by_hand:
+                response, url, edr = self._get_direct(dataset, url_for, by_hand)
+            else:
+                response, url, edr = self._get_data(dataset, url_for)
             visited.add(url)
             kind, document = parse.load_document(response.content, response.headers.get("content-type", ""))
+            total, enveloped = None, False
+            if style == "page-total" and isinstance(document, dict):
+                items = document.get(paging.get("items_field", "items"))
+                if isinstance(items, list):
+                    kind, document, enveloped = "json", items, True
+                    total = response.json().get(paging.get("total_field", "total"))
+                    total = total if isinstance(total, int) else None
+            if style == "page-total" and not enveloped and provenance.pages:
+                raise ConnectorError(f"GET {urlsplit(url).path}: a later page has no list of items")
             page = parse.records_from(kind, document, dataset.timezone, parse.time_fields(dataset.roles))
-            if style in ("page", "offset"):
+            if style in ("page", "offset") or enveloped:
                 if not page:
+                    if total is not None and len(records) < total:
+                        truncate("the pages ended before the stated total")
                     break
                 if page == previous:
                     truncate("a page was repeated: the paging parameters may be ignored")
@@ -342,11 +390,18 @@ class Connector:
             records += page
             previous = page
             provenance.pages += 1
-            provenance.agreement_id, provenance.transfer_id = edr.agreement_id, edr.transfer_id
+            provenance.agreement_id, provenance.transfer_id = edr.agreement_id or None, edr.transfer_id or None
             if response.headers.get(TEST_DATA_HEADER, "").lower() == "true":
                 provenance.test_data = True
             if style is None:
                 break
+            if style == "page-total":
+                if not enveloped:  # not the expected shape: the answer is taken as it is
+                    if size and len(page) >= size:
+                        truncate("the answer has no list of items: further pages were not requested")
+                    break
+                if total is not None and len(records) >= total:
+                    break
             if style == "next":
                 link = document.get(paging.get("next_field", "next")) if isinstance(document, dict) else None
                 if not link:

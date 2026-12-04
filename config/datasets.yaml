@@ -12,6 +12,15 @@
 # unit "stremma" or "kg/stremma" turns on the conversion for that field.
 # expected: true flags the data when no field has that name or one of the words in any_of.
 
+# direct_defaults: used for a dataset whose endpoint and token were fetched by hand in the
+# DS2 Portal (python -m rosetta.ingest.edr set <id>). A dataset can override any of path,
+# query, paging and filters under its own "direct:" key; "paging: null" turns paging off.
+direct_defaults:
+  # TO CONFIRM against the real endpoints: parameter names, page size and field names.
+  paging: {style: page-total, page_param: page, size_param: pageSize, first_page: 1, size: 500, max_pages: 200, total_field: total, items_field: items}
+  # TO CONFIRM: time filter parameter names.
+  filters: {from_time: fromTime, to_time: toTime}
+
 datasets:
   - id: moms-settlements
     pilot: si

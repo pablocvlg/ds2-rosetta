@@ -10,6 +10,7 @@ from pathlib import Path
 
 from rosetta.catalog.registry import Registry, load_registry
 from rosetta.config import Settings, get_settings
+from rosetta.connector import direct
 from rosetta.connector.edc import Connector, ConnectorError
 from rosetta.ingest.parse import ParseError
 from rosetta.store import save_snapshot
@@ -39,7 +40,10 @@ def fetch_dataset(connector: Connector, registry: Registry, settings: Settings, 
     if p.test_data:
         print("TEST DATA")
     print(f"{dataset.id}: {p.rows} rows in {p.pages} page(s)")
-    print(f"agreement {p.agreement_id}, transfer {p.transfer_id}")
+    if p.agreement_id:
+        print(f"agreement {p.agreement_id}, transfer {p.transfer_id}")
+    else:
+        print("direct endpoint (token from the Portal)")
     print(f"fetched at {p.fetched_at.isoformat(timespec='seconds')}")
     if p.truncated:
         print(f"TRUNCATED: {'; '.join(p.notes)}")
@@ -58,7 +62,12 @@ def main(argv: list[str] | None = None, settings: Settings | None = None, connec
     args = parser.parse_args(argv)
 
     settings = settings or get_settings()
-    if not settings.edc_management_url:
+    try:
+        by_hand = args.dataset in direct.load(settings.edr_file)
+    except direct.EdrFileError as error:
+        print(f"Failed: {error}", file=sys.stderr)
+        return 1
+    if not settings.edc_management_url and not by_hand:
         print("ROSETTA_EDC_MANAGEMENT_URL is not set (see .env.example).", file=sys.stderr)
         return 2
     registry = load_registry(settings.datasets_file)

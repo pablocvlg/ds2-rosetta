@@ -13,12 +13,14 @@ import os
 import secrets
 from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, FastAPI, HTTPException, Request, Response
 
 from mock import datasets
 from rosetta.catalog.registry import Dataset, Registry, load_registry
 from rosetta.config import get_settings
+from rosetta.ingest import parse
 
 TEST_DATA_HEADER = "X-Rosetta-Test-Data"
 VOCAB = "https://w3id.org/edc/v0.0.1/ns/"
@@ -83,12 +85,18 @@ class MockState:
         self.terminated: set[str] = set()  # dataset ids whose transfer is terminated
         self.never_starts: set[str] = set()
         self.requests: list[tuple[str, str, dict]] = []  # method, path, headers
+        self.portal_tokens: dict[str, str] = {}  # dataset id -> token handed out by hand
         self._counter = itertools.count(1)
         # One old, superseded agreement first: the client must take the newest.
         if self.datasets:
             self.agreements["syn-agreement-old"] = next(iter(self.datasets))
         for dataset_id in self.datasets:
             self.agreements[f"syn-agreement-{dataset_id}"] = dataset_id
+
+    def portal_token(self, dataset_id: str) -> str:
+        """As the DS2 Portal would: a token for /direct/<asset id>. A new one replaces the old."""
+        self.portal_tokens[dataset_id] = f"syn-portal-{secrets.token_hex(16)}"
+        return self.portal_tokens[dataset_id]
 
     def number(self) -> int:
         return next(self._counter)
@@ -292,7 +300,45 @@ def create_app(
         body, content_type = datasets.render(dataset_id, rows)
         return Response(body, headers={"content-type": content_type, TEST_DATA_HEADER: "true"})
 
+    @app.get("/direct/{asset_id}")
+    def direct_data(asset_id: str, request: Request):
+        """The Portal style: the bare token, page/pageSize/total/items, fromTime/toTime."""
+        dataset = state.registry.by_asset(asset_id)
+        header = request.headers.get("authorization", "")
+        expected = state.portal_tokens.get(dataset.id) if dataset else None
+        if expected is None or not secrets.compare_digest(header.encode(), expected.encode()):
+            raise HTTPException(401, "missing, unknown or expired token")
+        if dataset.id in state.broken_data:
+            raise HTTPException(500, "dataset broken")
+        query = request.query_params
+        paging = dataset.direct_paging or {}
+        rows = filtered(dataset, all_rows(dataset.id), query)
+        zone = ZoneInfo(dataset.timezone)
+        for logical, keep in (("from_time", lambda a, b: a >= b), ("to_time", lambda a, b: a <= b)):
+            value = query.get(dataset.direct_filters.get(logical, ""))
+            if not value:
+                continue
+            limit = parse.parse_time(value, zone)
+            if limit is None:
+                raise HTTPException(400, f"bad value for {logical}")
+            rows = [r for r in rows if (moment := _row_time(r, zone)) is None or keep(moment, limit)]
+        try:
+            page = max(1, int(query.get(paging.get("page_param", "page"), 1)))
+            size = max(1, int(query.get(paging.get("size_param", "pageSize"), 50)))
+        except ValueError:
+            raise HTTPException(400, "bad page or page size") from None
+        document = {"page": page, "pageSize": size, "total": len(rows), "items": rows[(page - 1) * size : page * size]}
+        return Response(json.dumps(document, ensure_ascii=False),
+                        headers={"content-type": "application/json", TEST_DATA_HEADER: "true"})
+
     return app
+
+
+def _row_time(row: dict, zone: ZoneInfo) -> datetime | None:
+    for name in ("time", "stamp", "timestamp"):
+        if isinstance(row.get(name), str):
+            return parse.parse_time(row[name], zone)
+    return None
 
 
 app = create_app()

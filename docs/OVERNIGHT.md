@@ -1,5 +1,34 @@
 # Overnight runs, 4 December 2026
 
+## Run 5: direct mode (endpoints and tokens fetched in the Portal)
+
+For each dataset: Portal → Request Access → Transfer with Saved Agreement → Fetch Data. Then, in the
+project folder:
+
+```
+source .venv/bin/activate
+python -m rosetta.ingest.edr set <dataset-id>     # endpoint shown, token hidden
+python -m rosetta.ingest.edr list                 # host and date, never the token
+python -m rosetta.ingest.fetch --dataset <id>     # check it
+```
+
+Set `ROSETTA_MODE=live` in `.env`. No management URL is needed. A dataset with no entry still uses the
+management flow, so it shows as unavailable when there is no management URL. A new token is picked up
+without a restart (within 60 s).
+
+- Saved to `data/edrs.json` (permissions 600, git-ignored, denied to Claude). `ROSETTA_EDR_FILE` moves it;
+  the deny rule covers only the default path.
+- The header is `Authorization: <token>`, whatever `ROSETTA_EDC_AUTH_PREFIX` says.
+- 401 or 403: "token expired: fetch a new one in the Portal", no retry. The last good copy is kept as
+  stale while the app runs; after a restart there is none in memory, so the dataset is unavailable.
+- Paging and time filters for direct entries are `direct_defaults` in `config/datasets.yaml`, **TO
+  CONFIRM**: `page`/`pageSize`/`total`/`items`, `fromTime`/`toTime`, 500 per page, at most 200 pages.
+  Override per dataset under `direct:` (path, query, paging, filters). To limit a period, set
+  `direct: {query: {fromTime: ...}}`.
+- An answer with no `items` list is read as it comes, in one request.
+- Tested only against the mock (`/direct/<asset id>`), never against the real Portal.
+- The deployed chart or container has no `edrs.json`: direct mode works only where the file exists.
+
 Done, committed and pushed: Phases 0 to 5, and Phase 6's Docker files (image not built yet, see Run 4).
 **Next: build and check the image, then `deploy/cont/`.**
 
