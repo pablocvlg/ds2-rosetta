@@ -72,6 +72,7 @@ ds2-rosetta/
 | ROSETTA_LLM_PROVIDER | template | anthropic or template |
 | ROSETTA_LLM_API_KEY | (empty) | Claude API key (never ANTHROPIC_API_KEY) |
 | ROSETTA_LLM_MODEL | claude-sonnet-5-5 | Fallback for cost or speed: claude-haiku-5-5 |
+| ROSETTA_LLM_EFFORT | low | low, medium, high, xhigh or max |
 | ROSETTA_DEFAULT_LANG | en | en, sl, ro or el |
 | ROSETTA_DATA_DIR | ./data | Snapshots and usage log |
 | ROSETTA_USAGE_LOG_QUESTIONS | true | Store question text in the usage log |
@@ -198,7 +199,7 @@ Geometry in plain Python: point in polygon (ray casting on GeoJSON Polygon and M
 
 ## 11. The agent
 
-- **LLM loop (rosetta/agent/llm.py, chat.py):** the official anthropic SDK; model ROSETTA_LLM_MODEL; max_tokens about 1,000; timeout 30 s; up to 5 tool steps. After a tool_use response, append the assistant's full content unchanged (every block), then the tool results. Gather every tool result's facts for the guard.
+- **LLM loop (rosetta/agent/llm.py, chat.py):** the official anthropic SDK; model ROSETTA_LLM_MODEL, effort ROSETTA_LLM_EFFORT; max_tokens 2,000 (thinking counts against it); timeout 30 s, no SDK retries, about 60 s per question; up to 5 tool steps. If the model fails, claude-haiku-5-5 is tried once, then the template. After a tool_use response, append the assistant's full content unchanged (every block), then the tool results. Gather every tool result's facts for the guard.
 - **System prompt (prompts/system.md):** the rules in CLAUDE.md; answer in the selected language; a tone for each person; answers under 120 words unless asked for more; end with a sources line built by code.
 - **Guard (guard.py):** extract every number from the answer and accept it only if it matches a fact: equal to it rounded to 0, 1 or 2 decimals, or within 1%. Always allowed: 0 to 10, 12, 24, 60, 100, 1,000, years 1990 to 2035, and dates and times present in the facts. Ignore numbers inside dataset ids, pollutant names (PM10, PM2.5, NO2, CO2, O3) and the sources line. Read locale formats: decimal commas ("3,8") in Slovenian, Romanian and Greek; thousands separators (".", ",", a space, a no-break or narrow no-break space); percentages. If numbers are rejected, retry once and tell the LLM which ones; then fall back to the template text.
 - **Templates and router (templates.py, router.py):** deterministic English text for every tool, and a keyword router in the four languages, so the agent answers with no LLM key. Answers show "Written by: template".

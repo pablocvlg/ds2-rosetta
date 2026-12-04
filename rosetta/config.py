@@ -16,6 +16,7 @@ log = logging.getLogger(__name__)
 MODES = ("synthetic", "live", "replay")
 PROVIDERS = ("anthropic", "template")
 LANGUAGES = ("en", "sl", "ro", "el")
+EFFORTS = ("low", "medium", "high", "xhigh", "max")
 
 
 @dataclass(frozen=True)
@@ -39,6 +40,7 @@ class Settings:
     llm_provider: str = "template"
     llm_api_key: str = field(default="", repr=False)
     llm_model: str = "claude-sonnet-5-5"
+    llm_effort: str = "low"
     default_lang: str = "en"
     data_dir: Path = Path("./data")
     usage_log_questions: bool = True
@@ -111,6 +113,7 @@ def get_settings(env: Mapping[str, str] | None = None) -> Settings:
         llm_provider=choice("ROSETTA_LLM_PROVIDER", defaults.llm_provider, PROVIDERS),
         llm_api_key=text("ROSETTA_LLM_API_KEY", ""),
         llm_model=text("ROSETTA_LLM_MODEL", defaults.llm_model),
+        llm_effort=choice("ROSETTA_LLM_EFFORT", defaults.llm_effort, EFFORTS),
         default_lang=choice("ROSETTA_DEFAULT_LANG", defaults.default_lang, LANGUAGES),
         data_dir=Path(text("ROSETTA_DATA_DIR", str(defaults.data_dir))),
         usage_log_questions=flag("ROSETTA_USAGE_LOG_QUESTIONS", defaults.usage_log_questions),

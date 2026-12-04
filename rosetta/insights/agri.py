@@ -250,7 +250,10 @@ def _finding(crop: str, fields: int, r: float | None, area: str) -> str:
     return f"In this data, {crop} fields that got more water {per} tended to yield {more} ({strength(r)} link, {fields} fields)."
 
 
-def _crop_facts(crop: str, points: dict, area_unit: str, factors: dict, yield_unit: str, field_years: int) -> dict:
+def _crop_facts(
+    crop: str, points: dict, area_unit: str, factors: dict, yield_unit: str, field_years: int,
+    in_cubic_metres_per_stremma: bool,
+) -> dict:
     """`points`: {(project, field): [(water per area, yield per area), ...]} for one crop."""
     per_field = {
         key: (median(w for w, _ in cases), median(y for _, y in cases)) for key, cases in sorted(points.items())
@@ -263,6 +266,11 @@ def _crop_facts(crop: str, points: dict, area_unit: str, factors: dict, yield_un
         converted = profile.convert(value, "kg/stremma", factors) if yield_unit == "kg per stremma" else None
         return round(converted[0], 2) if converted else None
 
+    def per_hectare(value: float) -> float | None:
+        """Water in m³ per stremma as m³ per hectare."""
+        hectares = profile.convert(1, "stremma", factors) if in_cubic_metres_per_stremma else None
+        return round(value / hectares[0]) if hectares and hectares[0] else None
+
     ordered = sorted(per_field, key=lambda k: per_field[k][0])
     chosen = dict.fromkeys([ordered[0], ordered[len(ordered) // 2], ordered[-1]])
     return {
@@ -270,6 +278,7 @@ def _crop_facts(crop: str, points: dict, area_unit: str, factors: dict, yield_un
         "fields": len(per_field),
         "field_years": field_years,
         "median_water_per_area": round(median(water), 1),
+        "median_water_m3_per_ha": per_hectare(median(water)),
         "median_yield_per_area": round(median(crop_yield), 1),
         "median_yield_t_per_ha": tonnes(median(crop_yield)),
         "spearman": None if r is None else round(r, 2),
@@ -279,6 +288,7 @@ def _crop_facts(crop: str, points: dict, area_unit: str, factors: dict, yield_un
         "finding": _finding(crop, len(per_field), r, area_unit),
         "example_fields": [
             {"field": key[1], "water_per_area": round(per_field[key][0], 1),
+             "water_m3_per_ha": per_hectare(per_field[key][0]),
              "yield_per_area": round(per_field[key][1], 1), "yield_t_per_ha": tonnes(per_field[key][1])}
             for key in list(chosen)[:EXAMPLES]
         ],
@@ -344,11 +354,12 @@ def water_vs_yield(session: Session, crop: str | None = None, year: int | str | 
 
     area_unit = yield_how["area_unit"]
     factors = yields_data.dataset.conversions
+    water_unit = water_how["water_unit"]
+    cubic_per_stremma = water_unit == "m³" and area_unit == "stremma"
     results = [
-        _crop_facts(name, points[name], area_unit, factors, yield_how["yield_unit"], counts[name])
+        _crop_facts(name, points[name], area_unit, factors, yield_how["yield_unit"], counts[name], cubic_per_stremma)
         for name in sorted(points) if wanted in (None, name)
     ]
-    water_unit = water_how["water_unit"]
     caveats = ["A link in this data does not show that one thing causes the other: soil, weather and farming "
                "practice also differ between fields."]
     if mixed:

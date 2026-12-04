@@ -1,0 +1,152 @@
+# 20 questions in four languages, each with the tool that should answer it.
+# `video` marks the four questions of the demo video and the language each is asked in.
+# The Slovenian, Romanian and Greek wordings are drafts, not checked by native speakers.
+questions:
+  # --- Greece ---------------------------------------------------------------
+  - id: gr-1
+    tool: water_vs_yield
+    video: el
+    text:
+      en: "Did the fields that got more water yield more?"
+      sl: "So polja, ki so dobila več vode, dala večji pridelek?"
+      ro: "Câmpurile care au primit mai multă apă au avut o recoltă mai mare?"
+      el: "Τα χωράφια που πήραν περισσότερο νερό απέδωσαν περισσότερο;"
+  - id: gr-2
+    tool: water_vs_yield
+    text:
+      en: "How did cotton yield change with irrigation in 2024?"
+      sl: "Kako je bil pridelek bombaža povezan z namakanjem leta 2024?"
+      ro: "Cum a variat producția de bumbac în funcție de irigare în 2024?"
+      el: "Πώς σχετίστηκε η απόδοση του βαμβακιού με την άρδευση το 2024;"
+  - id: gr-3
+    tool: query_dataset
+    text:
+      en: "What is the average soil moisture?"
+      sl: "Kakšna je povprečna vlažnost tal?"
+      ro: "Care este umiditatea medie a solului?"
+      el: "Ποια είναι η μέση υγρασία του εδάφους;"
+  - id: gr-4
+    tool: data_card
+    text:
+      en: "What is in the irrigation dataset?"
+      sl: "Kaj vsebuje nabor podatkov o namakanju?"
+      ro: "Ce conține setul de date despre irigare?"
+      el: "Τι περιέχει το σύνολο δεδομένων της άρδευσης;"
+  - id: gr-5
+    tool: quality_check
+    text:
+      en: "Can I trust the soil and weather data?"
+      sl: "Ali lahko zaupam podatkom o tleh in vremenu?"
+      ro: "Pot avea încredere în datele despre sol și vreme?"
+      el: "Μπορώ να εμπιστευτώ τα δεδομένα εδάφους και καιρού;"
+  # --- Murska Sobota ----------------------------------------------------------
+  - id: si-1
+    tool: explain_air
+    video: sl
+    text:
+      en: "Where was the air worst yesterday, and is traffic to blame?"
+      sl: "Kje je bil zrak včeraj najslabši in ali je za to kriv promet?"
+      ro: "Unde a fost aerul cel mai poluat ieri și este traficul de vină?"
+      el: "Πού ήταν χειρότερος ο αέρας χθες, και φταίει η κυκλοφορία;"
+  - id: si-2
+    tool: explain_air
+    text:
+      en: "When is air pollution highest in Murska Sobota?"
+      sl: "Kdaj je onesnaženost zraka v Murski Soboti največja?"
+      ro: "Când este poluarea aerului cea mai mare în Murska Sobota?"
+      el: "Πότε είναι μεγαλύτερη η ρύπανση του αέρα στη Murska Sobota;"
+  - id: si-3
+    tool: query_dataset
+    text:
+      en: "How much traffic do the counters in Murska Sobota record?"
+      sl: "Koliko prometa beležijo števci v Murski Soboti?"
+      ro: "Cât trafic înregistrează contoarele din Murska Sobota?"
+      el: "Πόση κυκλοφορία καταγράφουν οι μετρητές στη Murska Sobota;"
+  - id: si-4
+    tool: compare_bikes
+    text:
+      en: "Can I hire a bike in Murska Sobota?"
+      sl: "Ali si v Murski Soboti lahko izposodim kolo?"
+      ro: "Pot închiria o bicicletă în Murska Sobota?"
+      el: "Μπορώ να νοικιάσω ποδήλατο στη Murska Sobota;"
+  - id: si-5
+    tool: data_card
+    text:
+      en: "What is in the streets dataset?"
+      sl: "Kaj vsebuje nabor podatkov o ulicah?"
+      ro: "Ce conține setul de date despre străzi?"
+      el: "Τι περιέχει το σύνολο δεδομένων με τους δρόμους;"
+  # --- Cluj-Napoca ------------------------------------------------------------
+  - id: ro-1
+    tool: mobility_now
+    video: ro
+    text:
+      en: "Where can I park and take a bike near the centre right now?"
+      sl: "Kje lahko zdaj parkiram in vzamem kolo blizu centra?"
+      ro: "Unde pot parca și lua o bicicletă aproape de centru chiar acum?"
+      el: "Πού μπορώ να παρκάρω και να πάρω ποδήλατο κοντά στο κέντρο τώρα;"
+  - id: ro-2
+    tool: explain_air
+    text:
+      en: "Is traffic behind the air pollution in Cluj?"
+      sl: "Ali je promet vzrok za onesnažen zrak v Cluju?"
+      ro: "Este traficul cauza poluării aerului în Cluj?"
+      el: "Φταίει η κυκλοφορία για τη ρύπανση του αέρα στο Cluj;"
+  - id: ro-3
+    tool: query_dataset
+    text:
+      en: "How many buses and trams are reporting in Cluj right now?"
+      sl: "Koliko avtobusov in tramvajev v Cluju trenutno sporoča položaj?"
+      ro: "Câte autobuze și tramvaie transmit poziția în Cluj chiar acum?"
+      el: "Πόσα λεωφορεία και τραμ στέλνουν θέση στο Cluj αυτή τη στιγμή;"
+  - id: ro-4
+    tool: mobility_now
+    text:
+      en: "How many free parking spaces are there in Cluj?"
+      sl: "Koliko prostih parkirnih mest je v Cluju?"
+      ro: "Câte locuri de parcare libere sunt în Cluj?"
+      el: "Πόσες ελεύθερες θέσεις στάθμευσης υπάρχουν στο Cluj;"
+  - id: ro-5
+    tool: quality_check
+    text:
+      en: "How reliable is the parking data in Cluj?"
+      sl: "Kako zanesljivi so podatki o parkiriščih v Cluju?"
+      ro: "Cât de fiabile sunt datele despre parcare din Cluj?"
+      el: "Πόσο αξιόπιστα είναι τα δεδομένα στάθμευσης στο Cluj;"
+  # --- Across pilots, data consumers and data owners ----------------------------
+  - id: x-1
+    tool: compare_air
+    video: en
+    text:
+      en: "How does Murska Sobota's air compare with Cluj's?"
+      sl: "Kakšen je zrak v Murski Soboti v primerjavi s Clujem?"
+      ro: "Cum este aerul din Murska Sobota în comparație cu cel din Cluj?"
+      el: "Πώς συγκρίνεται ο αέρας της Murska Sobota με του Cluj;"
+  - id: x-2
+    tool: compare_bikes
+    text:
+      en: "Compare bike hire in Murska Sobota and Cluj."
+      sl: "Primerjaj izposojo koles v Murski Soboti in Cluju."
+      ro: "Compară închirierea de biciclete în Murska Sobota și Cluj."
+      el: "Σύγκρινε τα ποδήλατα προς ενοικίαση στη Murska Sobota και στο Cluj."
+  - id: x-3
+    tool: list_datasets
+    text:
+      en: "Which datasets do you have?"
+      sl: "Katere podatke imate?"
+      ro: "Ce seturi de date aveți?"
+      el: "Ποια σύνολα δεδομένων έχετε;"
+  - id: x-4
+    tool: data_card
+    text:
+      en: "What is in the Cluj air quality dataset, and can I trust it?"
+      sl: "Kaj je v naboru podatkov o kakovosti zraka v Cluju in ali mu lahko zaupam?"
+      ro: "Ce conține setul de date despre calitatea aerului din Cluj și pot avea încredere în el?"
+      el: "Τι περιέχει το σύνολο δεδομένων για την ποιότητα του αέρα στο Cluj, και μπορώ να το εμπιστευτώ;"
+  - id: x-5
+    tool: dataset_usage
+    text:
+      en: "How was my data used?"
+      sl: "Kako so bili uporabljeni moji podatki?"
+      ro: "Cum au fost folosite datele mele?"
+      el: "Πώς χρησιμοποιήθηκαν τα δεδομένα μου;"

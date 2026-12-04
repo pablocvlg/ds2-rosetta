@@ -9,6 +9,7 @@ import operator
 from datetime import datetime
 
 from rosetta.cards import profile, quality
+from rosetta.insights import agri
 from rosetta.insights.common import Loaded, Session, ToolError, key_text, name_field, parse_period, tool
 
 AGGREGATES = ("latest", "mean", "min", "max", "sum", "count")
@@ -139,6 +140,24 @@ def _figure(aggregate: str, cases: list) -> dict:
     if moment is not None:
         out["at"] = _plain(moment)
     return out
+
+
+def _convert(loaded: Loaded, column: str | None, aggregate: str, figures: list[dict]) -> dict | None:
+    """Adds t/ha or hectares beside each figure given in stremma units. Only code converts."""
+    if column is None or aggregate == "count":
+        return None
+    unit = profile.stremma_unit(column, str(profile.field_context(loaded.dataset, column).get("unit") or ""))
+    if unit is None and column == agri.yield_column(loaded)[0] and agri.yield_column(loaded)[1] == "kg per stremma":
+        unit = "kg/stremma"
+    factors = loaded.dataset.conversions
+    if unit is None or profile.convert(1, unit, factors) is None:
+        return None
+    target = profile.convert(1, unit, factors)[1]
+    key = "value_t_per_ha" if target == "t/ha" else "value_ha"
+    for figure in figures:
+        if isinstance(figure.get("value"), (int, float)):
+            figure[key] = round(profile.convert(figure["value"], unit, factors)[0], 2)
+    return {"from_unit": unit, "to_unit": target, "key": key}
 
 
 @tool
@@ -283,6 +302,8 @@ def query_dataset(
     total_groups = len(groups) if group_column or part else None
 
     context = profile.field_context(loaded.dataset, kind or column or "")
+    total = _figure(aggregate, everything) if everything else None
+    conversion = _convert(loaded, column, aggregate, rows[:top] + ([total] if total else []))
     return {
         "dataset_id": dataset_id,
         "available": True,
@@ -295,7 +316,8 @@ def query_dataset(
         "period_asked": period or None,
         "records_matched": matched,
         "values_used": len(everything),
-        "total": _figure(aggregate, everything) if everything else None,
+        "total": total,
+        "conversion": conversion,
         "rows": rows[:top],
         "groups_total": total_groups,
         "repeated_records_left_out": repeated,

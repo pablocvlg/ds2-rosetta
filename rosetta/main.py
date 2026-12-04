@@ -4,14 +4,22 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
 
+from rosetta.agent.chat import Agent
 from rosetta.library import Library
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 
 
-def create_app(library: Library | None = None) -> FastAPI:
-    library = library or Library()
+class Question(BaseModel):
+    question: str = Field(min_length=1, max_length=1000, pattern=r"\S")
+    lang: str | None = None
+
+
+def create_app(library: Library | None = None, agent: Agent | None = None) -> FastAPI:
+    library = library or (agent.library if agent else Library())
+    agent = agent or Agent(library)
     app = FastAPI(title="Rosetta")
     app.state.library = library
 
@@ -34,6 +42,14 @@ def create_app(library: Library | None = None) -> FastAPI:
     @app.get("/api/connector/log")
     def connector_log() -> dict:
         return library.connector_log()
+
+    @app.post("/api/ask")
+    def ask(body: Question) -> dict:
+        return agent.answer(body.question, body.lang)
+
+    @app.get("/api/usage")
+    def usage(dataset_id: str | None = None) -> dict:
+        return agent.usage.summary(dataset_id)
 
     # Mounted last so that API routes take precedence. Serves index.html at "/".
     app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")
