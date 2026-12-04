@@ -206,5 +206,5 @@ def test_traffic_that_ended_before_the_period():
     assert facts["traffic"]["available"] is False and facts["traffic"]["data_ends"] == "20 November 2026"
     assert "traffic data ends on 20 November 2026" in facts["traffic"]["finding"]
     cause = facts["likely_cause"]
-    assert cause["text"].startswith("Most consistent with heating") and cause["confidence"] == "low"
+    assert cause["text"].startswith("Most consistent with home heating") and cause["confidence"] == "low"
     assert [e["indicator"] for e in cause["evidence"]] == ["time of day", "traffic counts"]

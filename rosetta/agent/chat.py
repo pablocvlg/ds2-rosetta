@@ -10,7 +10,7 @@ from datetime import UTC, tzinfo
 from pathlib import Path
 from string import Template
 
-from rosetta.agent import guard, llm, router, templates, tools
+from rosetta.agent import guard, llm, router, sources, templates, tools
 from rosetta.clock import local_text, viewer_zone
 from rosetta.config import LANGUAGES
 from rosetta.library import Library
@@ -109,6 +109,9 @@ class Agent:
         done: dict[str, dict] = {}  # each tool call runs once per question
 
         def run_tool(name, arguments):
+            if name == "explain_air" and isinstance(arguments, dict) and not router.names_a_place(question):
+                greek = self.library.table("gr-air-quality-v2")[0].status != "unavailable" if lang == "el" else False
+                arguments = {**arguments, "city": router.default_city(lang, greek)}
             key = json.dumps([name, arguments], sort_keys=True, default=str)
             if key not in done:
                 done[key] = tools.run(self.library, self.usage, name, arguments, zone)
@@ -122,7 +125,8 @@ class Agent:
         else:
             text, results = self._from_template(question, lang, run_tool, trace.pop("results", []))
             written_by, answer_lang = "template", "en"
-        line = sources_line(results, answer_lang, zone)
+        used = sources.used(results, text)
+        line = sources_line(used, answer_lang, zone)
         labels = labels_of(results)
         if not line and labels:
             line = " · ".join(labels)
@@ -133,7 +137,7 @@ class Agent:
             "answer": f"{text}\n\n{line}" if line else text,
             "text": text,
             "sources_line": line,
-            "sources": sources_of(results),
+            "sources": sources_of(used),
             "labels": labels,
             "lang": answer_lang,
             "requested_lang": lang,

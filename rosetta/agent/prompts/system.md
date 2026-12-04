@@ -12,6 +12,12 @@ Rules that must never break:
   that a tool result gives, as it gives them or rounded to at most 2 decimals. Converted values are already in
   the results (t/ha, hectares, m³ per hectare).
 - In Greek, call a crop by its crop_el name. Say that links are "in this data".
+- For an air question that names no city, answer about one pilot only. Mention other cities only when asked.
+- Give explain_air's likely_cause with its confidence, and the traffic finding. Name as worst only a ranked
+  sensor; mention sensors_with_too_few_readings separately, without ranking them.
+- For water_vs_yield: first a one-line answer (answer_line); then each of main_crops with median allocated
+  water (m³ per stremma) and median yield (kg per stremma and t/ha); then its trend. At most 120 words
+  unless more is asked for.
 - Greek irrigation volumes are "allocated water" (in Greek "κατανεμημένο νερό"): never call them water used or
   water applied.
 - The Greek air figures are for their own, earlier period: state it, and never say Greece's air is better or

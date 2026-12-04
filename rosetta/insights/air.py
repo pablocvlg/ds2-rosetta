@@ -4,6 +4,7 @@ No alert levels: values are set against the limits in the registry's reference
 values, and a likely cause is only ever "most consistent with".
 """
 
+import math
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
@@ -43,8 +44,10 @@ NOT_A_READING = {"limit", "threshold", "index", "aqi", "flag", "status", "level"
 TEMPERATURE_WORDS = {"temperature", "temp", "temperatura"}
 NOT_AIR_TEMPERATURE = {"soil", "dew", "water", "ground", "device", "board"}
 
-RUSH_HOURS = (7, 8, 9, 16, 17, 18)
-EVENING_HOURS = (19, 20, 21, 22)
+MORNING_HOURS = (7, 8, 9)  # the morning rush hour
+RUSH_HOURS = (*MORNING_HOURS, 16, 17)
+EVENING_HOURS = (18, 19, 20, 21)  # 18:00-22:00 local
+MIN_READINGS_SHARE = 0.5  # of the sensors' median reading count, to be ranked
 HOURS_NEEDED = 12  # distinct hours of the day before a daily pattern is judged
 COMPLETE_DAY = 0.75  # share of a typical day's hours that makes a day count
 CLEAR_PEAK = 0.15  # the daily swing, as a share of the mean, that counts as a peak
@@ -247,10 +250,12 @@ def daily_pattern(points: list[Point]) -> dict:
     overall = mean(p.value for p in points)
     rush = mean(p.value for p in points if p.moment.hour in RUSH_HOURS)
     evening = mean(p.value for p in points if p.moment.hour in EVENING_HOURS)
+    morning = mean(p.value for p in points if p.moment.hour in MORNING_HOURS)
     if one_per_day(points):
         return {
             "peak_hours": [], "peak_hours_text": None, "rush_hours_text": hour_text(RUSH_HOURS),
             "evening_hours_text": hour_text(EVENING_HOURS), "rush_hour_mean": None, "evening_mean": None,
+            "morning_rush_hours_text": hour_text(MORNING_HOURS), "morning_rush_mean": None,
             "weekday_mean": r1(mean(p.value for p in points if p.moment.weekday() < 5)),
             "weekend_mean": r1(mean(p.value for p in points if p.moment.weekday() >= 5)),
             "pattern": "one value per day, so no daily pattern",
@@ -259,6 +264,7 @@ def daily_pattern(points: list[Point]) -> dict:
         "peak_hours": [], "peak_hours_text": None,
         "rush_hours_text": hour_text(RUSH_HOURS), "evening_hours_text": hour_text(EVENING_HOURS),
         "rush_hour_mean": r1(rush), "evening_mean": r1(evening),
+        "morning_rush_hours_text": hour_text(MORNING_HOURS), "morning_rush_mean": r1(morning),
         "weekday_mean": r1(mean(p.value for p in points if p.moment.weekday() < 5)),
         "weekend_mean": r1(mean(p.value for p in points if p.moment.weekday() >= 5)),
         "pattern": "not enough hours of the day to tell",
@@ -272,7 +278,7 @@ def daily_pattern(points: list[Point]) -> dict:
         return out
     out["peak_hours"] = sorted(h for h, v in hourly.items() if v >= low + 0.75 * (high - low))
     out["peak_hours_text"] = hour_text(out["peak_hours"])
-    if rush is not None and evening is not None and evening > rush * 1.15 and evening > overall * 1.1:
+    if morning is not None and evening is not None and evening > morning and evening > overall * 1.1:
         out["pattern"] = "evening peak"
     elif rush is not None and evening is not None and rush > evening * 1.15 and rush > overall * 1.1:
         out["pattern"] = "rush-hour peaks"
@@ -593,8 +599,22 @@ def no_traffic_note(counts: Loaded, points: list[Point]) -> dict | None:
         when = f"The traffic data runs from {range_text(first, last)} with a gap"
     return {"available": False, "correlation": None, "strength": None, "matched_hours": 0,
             "traffic_peak_hours_text": None, "supports_traffic": None, "data_ends": day_text(last),
-            "finding": f"{when}, so there is none for this period and traffic is not compared. "
+            "finding": f"{when}, so there is none for this period and traffic cannot be checked. "
                        "The likely cause comes from the daily pattern alone."}
+
+
+def _ends_early(link: dict, counts: Loaded, points: list[Point]) -> dict:
+    """Says when the traffic data ends, if that is before the period asked for does."""
+    traffic = hourly_traffic(counts)
+    if not traffic:
+        return link
+    last = max(traffic).astimezone(points[0].moment.tzinfo)
+    if last.date() >= max(p.moment.date() for p in points):
+        return link
+    finding = f"The traffic data ends on {day_text(last)}. {link['finding']}"
+    if not link["available"]:
+        finding += " Traffic cannot be checked for this period."
+    return {**link, "data_ends": day_text(last), "finding": finding}
 
 
 def _hourly_mean(points: list[Point]) -> dict[datetime, float]:
@@ -731,8 +751,8 @@ def likely_cause(points: list[Point], temperature: Series | None, link: dict | N
                  pattern_only: bool = False) -> dict:
     """PLAN section 10. Only ever "most consistent with"; confidence is low or medium."""
     pattern = daily_pattern(points)
-    evening, rush = pattern["evening_mean"], pattern["rush_hour_mean"]
-    times_text = (f"PM10 averaged {rush} at rush hours ({pattern['rush_hours_text']}) and {evening} in the "
+    evening, rush = pattern["evening_mean"], pattern["morning_rush_mean"]
+    times_text = (f"PM10 averaged {rush} in the morning rush hours ({pattern['morning_rush_hours_text']}) and {evening} in the "
                   f"evening ({pattern['evening_hours_text']}).")
     favours = {"evening peak": "heating", "rush-hour peaks": "traffic"}.get(pattern["pattern"])
     evidence = [
@@ -777,7 +797,7 @@ def likely_cause(points: list[Point], temperature: Series | None, link: dict | N
         category, medium = "unclear", False
 
     text = {
-        "heating": "Most consistent with heating: PM10 is higher in the evening than at rush hours"
+        "heating": "Most consistent with home heating: PM10 is higher in the evening than in the morning rush hours"
                    + (", and higher on colder days." if "colder days" in supports["heating"] else "."),
         "traffic": "Most consistent with traffic: PM10 peaks at rush hours"
                    + (" and is lower at weekends." if "weekends" in supports["traffic"] else "."),
@@ -802,7 +822,9 @@ def _city(name: str) -> dict:
         return CITIES["murska-sobota"]
     if text in ("cluj", "cluj-napoca", "ro"):
         return CITIES["cluj"]
-    raise ToolError(f"Unknown city {name!r}. Air data covers Murska Sobota and Cluj-Napoca.")
+    if text in ("greece", "greek-stations", "gr", "el"):
+        return GREECE
+    raise ToolError(f"Unknown city {name!r}. Air data covers Murska Sobota, Cluj-Napoca and the Greek stations.")
 
 
 def _usual_step(points: list[Point]) -> float | None:
@@ -870,6 +892,8 @@ def explain_air(session: Session, city: str, period: str | None = None) -> dict:
     extra = {key: session.load(place[key]) for key in ("geo", "districts", "streets", "counts")
              if key in place}
     sensors, listed = sensor_places(extra.get("geo"), readings, pm10.points)
+    names = readings.dataset.roles.get("station_names") or {}
+    sensors = {key: Sensor(str(names[key]), s.position) if key in names else s for key, s in sensors.items()}
     districts, streets = shapes(extra.get("districts"), extra.get("geo")), shapes(extra.get("streets"), extra.get("geo"))
 
     limits = limits_for(readings)
@@ -878,8 +902,13 @@ def explain_air(session: Session, city: str, period: str | None = None) -> dict:
     by_sensor = defaultdict(list)
     for p in points:
         by_sensor[p.entity].append(p)
-    table = []
+    share = readings.dataset.roles.get("min_readings_share", MIN_READINGS_SHARE)
+    needed = share * median(len(own) for own in by_sensor.values())
+    table, too_few = [], []
     for entity, own in by_sensor.items():
+        if len(own) < needed:
+            too_few.append({"name": sensors[entity].name, "readings": len(own)})
+            continue
         summary = particle_summary(own, daily_limits)
         del summary["max_sensor"]
         sensor = sensors[entity]
@@ -913,7 +942,7 @@ def explain_air(session: Session, city: str, period: str | None = None) -> dict:
     link, missing = None, None
     if "counts" in extra:
         missing = no_traffic_note(extra["counts"], points)
-        link = missing or traffic_link(extra["counts"], basis)
+        link = missing or _ends_early(traffic_link(extra["counts"], basis), extra["counts"], points)
     cause = likely_cause(basis, temperature, link, pattern_only=missing is not None)
     cause["based_on"] = range_text(min(basis_days), max(basis_days))
 
@@ -927,6 +956,8 @@ def explain_air(session: Session, city: str, period: str | None = None) -> dict:
         notes.append("The districts are not available, so sensors are not placed in one.")
     if "streets" in place and not any(shape for _, shape in streets):
         notes.append("The streets are not available, so no nearest street is given.")
+    if place is GREECE:
+        notes.append("The Greek figures are for their own period, not the air now.")
     if all(sensors[e].position is None for e in by_sensor):
         notes.append("The data gives no sensor positions.")
     return {
@@ -942,6 +973,8 @@ def explain_air(session: Session, city: str, period: str | None = None) -> dict:
         "worst_place": {**{k: worst[k] for k in ("name", "mean", "max", "district", "street", "street_distance_m")},
                         "nearest_traffic_counter": counter},
         "sensors": table[:LISTED],
+        "sensors_with_too_few_readings": sorted(too_few, key=lambda s: s["name"])[:LISTED],
+        "readings_needed_to_rank": math.ceil(needed),
         "peak_hours": pattern["peak_hours"],
         "peak_hours_text": pattern["peak_hours_text"],
         "pattern": pattern["pattern"],

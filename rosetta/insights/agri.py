@@ -5,6 +5,7 @@ about this data only, never a statement of cause. A unit that neither the field
 name nor the registry states is reported as not stated, never assumed.
 """
 
+import unicodedata
 from collections import defaultdict
 from statistics import median
 
@@ -19,6 +20,7 @@ YIELD = "gr-crop-yield"
 IRRIGATION = "gr-irrigation"
 MIN_FIELDS = 8
 EXAMPLES = 3
+MAIN_CROPS = 3
 
 FIELD_WORDS = {"field", "parcel", "plot", "αγρός", "χωράφι", "agros"}
 CROP_WORDS = {"crop", "culture", "cultivation", "species", "καλλιέργεια", "kalliergeia"}
@@ -248,7 +250,20 @@ def _local_names(loaded: Loaded) -> dict[str, str]:
         crop, other = cell(loaded, name, row), cell(loaded, local, row)
         if crop is not None and other is not None:
             seen[str(crop).strip()][str(other).strip()] += 1
-    return {crop: max(names, key=names.get) for crop, names in seen.items()}
+    return {crop: _display_name(loaded, max(names, key=names.get)) for crop, names in seen.items()}
+
+
+def _display_name(loaded: Loaded, name: str) -> str:
+    """'ΜΗΛΑ' -> 'Μήλα'. Accents come from the registry; an unlisted name is only lower-cased."""
+    known = loaded.dataset.roles.get("crop_names") or {}
+    if name in known:
+        return str(known[name])
+    return name.capitalize() if name.isupper() else name
+
+
+def _plain(text: str) -> str:
+    """Without case or accents, for matching a name that was asked for."""
+    return "".join(c for c in unicodedata.normalize("NFD", text.casefold()) if not unicodedata.combining(c))
 
 
 # --- The tool ----------------------------------------------------------------
@@ -269,6 +284,29 @@ def _finding(crop: str, fields: int, r: float | None, area: str) -> str:
         return (f"In this data, {crop} fields that were allocated more water {per} showed only a weak tendency to yield {more} "
                 f"({fields} fields), which could easily be chance.")
     return f"In this data, {crop} fields that were allocated more water {per} tended to yield {more} ({strength(r)} link, {fields} fields)."
+
+
+def _trend(item: dict) -> str:
+    if item["strength"] == "too few fields":
+        return "too few fields to say"
+    if item["direction"] is None:
+        return "no clear link"
+    more = "more" if item["spearman"] > 0 else "less"
+    if item["strength"] == "weak":
+        return f"weak tendency to yield {more}, which could be chance"
+    return f"tended to yield {more} ({item['strength']} link)"
+
+
+def _answer_line(results: list[dict]) -> str:
+    clear = {"more": [], "less": []}
+    for item in results:
+        if item["strength"] in ("moderate", "strong"):
+            clear["more" if item["spearman"] > 0 else "less"].append(item["crop"].replace("_", " "))
+    parts = [f"{', '.join(names)} fields allocated more water tended to yield {way}"
+             for way, names in clear.items() if names]
+    if parts:
+        return f"In this data, {'; '.join(parts)}."
+    return "In this data, fields allocated more water did not clearly yield more."
 
 
 def within_fields(crop: str, points: dict) -> dict:
@@ -374,7 +412,7 @@ def water_vs_yield(session: Session, crop: str | None = None, year: int | str | 
             (c for c in crops if text in c.lower() or c.lower() in text), None)
         if wanted is None:  # asked by the name in the data's own language
             local = _local_names(yields_data)
-            wanted = next((c for c, name in local.items() if name.lower() == text and c in crops), None)
+            wanted = next((c for c, name in local.items() if _plain(name) == _plain(text) and c in crops), None)
         if wanted is None:
             raise ToolError(f"No crop {crop!r} in the data. It has: {', '.join(crops)}.")
 
@@ -415,6 +453,9 @@ def water_vs_yield(session: Session, crop: str | None = None, year: int | str | 
     local = _local_names(yields_data)
     for item in results:
         item["crop_el"] = local.get(item["crop"])
+    results.sort(key=lambda item: (-item["fields"], item["crop"]))  # main crops first
+    for item in results:
+        item["trend"] = _trend(item)
     caveats = ["A link in this data does not show that one thing causes the other: soil, weather and farming "
                "practice also differ between fields."]
     if "incomplete" in water_how and water_how["incomplete"]:
@@ -436,6 +477,8 @@ def water_vs_yield(session: Session, crop: str | None = None, year: int | str | 
         "field_years_matched": matched_years,
         "water_unit": f"{water_unit} per {area_unit}" if water_unit == "m³" else water_unit,
         "yield_unit": yield_how["yield_unit"],
+        "answer_line": _answer_line(results) if results else "",
+        "main_crops": [item["crop"] for item in results[:MAIN_CROPS]],
         "crops": results,
         "method": "Each field's median over the matched years; Spearman rank correlation across fields.",
         "caveats": caveats,

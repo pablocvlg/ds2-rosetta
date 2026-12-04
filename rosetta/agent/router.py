@@ -45,8 +45,11 @@ VEHICLES = _words("bus$", "buses", "tram", "vehicle", "public transport", "avtob
                   "tramvai", "vehicul", "λεωφορεί", "όχημα", "οχήματ")
 TRAFFIC = _words("traffic", "promet", "trafic", "κίνηση", "κυκλοφορ")
 
-SLOVENIAN_CITY = _words("murska", "sobot", "μούρσκα", "σόμποτα")
-ROMANIAN_CITY = _words("cluj", "κλουζ")
+SLOVENIAN_CITY = _words("murska", "sobot", "sloveni", "μούρσκα", "σόμποτα", "σλοβενί")
+ROMANIAN_CITY = _words("cluj", "romania$", "româniei", "κλουζ", "ρουμανί")
+GREEK_PLACE = _words("greece", "greek", "grčij", "grecia", "greciei", "ελλάδ", "kozani", "κοζάν", "patras", "πάτρα",
+                     "volos", "βόλο")
+DEFAULT_CITY = {"sl": "murska-sobota", "ro": "cluj", "el": "greece", "en": "murska-sobota"}
 
 CROPS = {
     "cotton": _words("cotton", "bombaž", "bumbac", "βαμβάκ", "βαμβακ"),
@@ -83,6 +86,17 @@ def city(folded: str, lang: str) -> str | None:
     if romanian and not slovenian:
         return "cluj"
     return None
+
+
+def names_a_place(question: str) -> bool:
+    folded = fold(question)
+    return any(p.search(folded) for p in (SLOVENIAN_CITY, ROMANIAN_CITY, GREEK_PLACE))
+
+
+def default_city(lang: str, greek_air: bool = True) -> str:
+    """The pilot of the selected language, for an air question that names no city."""
+    city_ = DEFAULT_CITY.get(lang, "murska-sobota")
+    return "murska-sobota" if city_ == "greece" and not greek_air else city_
 
 
 def dataset(question: str, lang: str) -> str | None:
@@ -137,7 +151,9 @@ def route(question: str, lang: str = "en") -> tuple[str | None, dict]:
     if AIR.search(folded):
         if both or (COMPARE.search(folded) and not where):
             return "compare_air", with_period
-        return "explain_air", {"city": where or ("cluj" if lang == "ro" else "murska-sobota"), **with_period}
+        if not where:
+            where = "greece" if GREEK_PLACE.search(folded) else default_city(lang)
+        return "explain_air", {"city": where, **with_period}
     if PARKING.search(folded) or BIKE.search(folded):
         if where == "murska-sobota":
             return "compare_bikes", {}

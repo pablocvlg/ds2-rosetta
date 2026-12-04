@@ -116,7 +116,9 @@ datasets:
     direct:
       paging: *air_paging
     ttl_seconds: 3600
-    roles: {time: time, entity: entity_id}
+    # min_readings_share: a sensor is ranked as worst place only with at least this share
+    # of the sensors' median reading count in the period.
+    roles: {time: time, entity: entity_id, min_readings_share: 0.5}
     fields:
       pm1: {meaning: Particles up to 1 micrometre, unit: µg/m³}
       pm10: {meaning: Particles up to 10 micrometres, unit: µg/m³}
@@ -283,7 +285,13 @@ datasets:
     ttl_seconds: 3600
     # Joined to irrigation on fieldId and year (not on the project).
     roles: {time: year, entity: fieldId, field: fieldId, use_project: false, crop: normalizedCrop, crop_local: crop,
-            area: areaStremma, yield_per_area: yieldKgPerStremma, total_yield: yieldKg, discrepancy: areaDiscrepancy}
+            area: areaStremma, yield_per_area: yieldKgPerStremma, total_yield: yieldKg, discrepancy: areaDiscrepancy,
+            # How answers write the crop names (the data has capitals without accents).
+            crop_names: {ΣΥΜΠΥΡΗΝΟ: Συμπύρηνο, ΕΛΙΕΣ: Ελιές, ΡΟΔΑΚΙΝΑ: Ροδάκινα, ΜΗΛΑ: Μήλα, ΚΕΡΑΣΙΑ: Κεράσια,
+                         ΝΕΚΤΑΡΙΝΙΑ: Νεκταρίνια, ΑΧΛΑΔΙΑ: Αχλάδια, ΠΑΤΑΤΕΣ: Πατάτες, ΒΕΡΙΚΟΚΑ: Βερίκοκα,
+                         ΒΕΡΙΚΟΚΟ: Βερίκοκο, ΑΚΤΙΝΙΔΙΑ: Ακτινίδια, ΣΠΑΡΑΓΓΙΑ: Σπαράγγια,
+                         ΠΡΟΣ ΦΥΤΕΥΣΗ: Προς φύτευση, ΔΑΜΑΣΚΗΝΑ: Δαμάσκηνα, ΑΜΠΕΛΙ: Αμπέλι,
+                         ΑΡΑΒΟΣΙΤΟΣ: Αραβόσιτος}}
     fields:
       crop: {meaning: Crop name in Greek}
       normalizedCrop: {meaning: Crop name in English}
@@ -364,6 +372,12 @@ datasets:
       entity: field_id
       missing_value: -9999
       station_names: {kozani: Kozani, patra_2: Patras, volos_1: Volos}
+    reference:
+      pm10_eu_daily_limit_ug_m3: 50
+      pm10_eu_daily_exceedance_days_per_year: 35
+      pm10_eu_annual_limit_ug_m3: 40
+      pm10_who_24h_guideline_ug_m3: 45
+      pm25_who_24h_guideline_ug_m3: 15
     fields:
       pm10: {meaning: Particles up to 10 micrometres, unit: µg/m³}
       pm25: {meaning: Particles up to 2.5 micrometres, unit: µg/m³}

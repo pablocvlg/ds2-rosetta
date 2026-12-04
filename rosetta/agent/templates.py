@@ -10,6 +10,7 @@ HELP = (
     "dataset and whether to trust it; and how a dataset has been used."
 )
 MAX_LISTED = 15
+MAIN_CROPS = 3
 
 
 def _n(value, unit: str = "") -> str:
@@ -31,16 +32,18 @@ def _join(*parts) -> str:
 def _water(facts: dict) -> str:
     if not facts["available"] or not facts["crops"]:
         return facts["note"]
-    lines = []
-    for crop in facts["crops"]:
+    lines = [facts["answer_line"]]
+    for crop in facts["crops"][:MAIN_CROPS]:
         tonnes = crop["median_yield_t_per_ha"]
-        name = f" ({crop['crop_el']})" if crop.get("crop_el") else ""
-        line = (f"{crop['crop']}{name}, {crop['field_years']} field-seasons: {crop['finding']} "
-                f"{crop['within_fields']['finding']} Median allocated water: {crop['median_water_per_area']} {facts['water_unit']}")
-        line += f"; median yield: {crop['median_yield_per_area']} {facts['yield_unit']}"
-        lines.append(line + (f" ({tonnes} t/ha)." if tonnes is not None else "."))
-    return _join(*lines, f"Fields matched between yield and irrigation: {facts['fields_matched']} of "
-                 f"{facts['fields_in_yield_data']}.", *facts["caveats"])
+        name = crop["crop"].replace("_", " ") + (f" ({crop['crop_el']})" if crop.get("crop_el") else "")
+        lines.append(
+            f"{name}, {crop['fields']} fields: median allocated water {crop['median_water_per_area']} "
+            f"{facts['water_unit']}; median yield {crop['median_yield_per_area']} {facts['yield_unit']}"
+            + (f" ({tonnes} t/ha)" if tonnes is not None else "") + f"; {crop['trend']}.")
+    if facts["crop_asked"]:
+        lines.append(facts["crops"][0]["within_fields"]["finding"])
+    lines.append("A link in this data is not proof of a cause.")
+    return _join(*lines)
 
 
 def _explain_air(facts: dict) -> str:
@@ -51,6 +54,9 @@ def _explain_air(facts: dict) -> str:
     lines = [
         f"{facts['city']}, {facts['period_text']}: the highest average PM10 was at {worst['name']}"
         + (f" ({place})" if place else "") + f": mean {worst['mean']} µg/m³, highest reading {worst['max']} µg/m³.",
+        "Too few readings to rank: " + ", ".join(
+            f"{s['name']} ({s['readings']})" for s in facts["sensors_with_too_few_readings"][:5]) + "."
+        if facts["sensors_with_too_few_readings"] else "",
         f"Across all sensors the mean was {pm10['mean']} µg/m³.",
         f"The EU daily limit is {facts['limits_ug_m3']['pm10_eu_daily_mean']} µg/m³; days over it: "
         f"{pm10['days_over_eu_daily_limit']} of {pm10['days_with_data']}."
