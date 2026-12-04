@@ -1,8 +1,6 @@
 # Overnight runs, 4 December 2026
 
-Done, committed and pushed: Phases 0, 1, 2, 3 and the first half of Phase 5. 269 tests pass.
-
-**Next: Phase 4 (the agent), which is a must.** The tools work, but nothing in the app calls them yet.
+Done, committed and pushed: Phases 0 to 5. tests/test_web.py: tests pass. **Next: Phase 6 (packaging).**
 
 ## Try it (synthetic data)
 
@@ -13,6 +11,31 @@ python -c "import json; from rosetta.library import Library; from rosetta.insigh
 
 For live data, put `from dotenv import load_dotenv; load_dotenv('.env');` at the start of the Python line.
 I never read your `.env`.
+
+## Run 3: second half of Phase 5
+
+Ask, Side by side and For data owners tabs, `/readyz`, `POST /api/refresh`, the "Source" row and local
+times. All five tabs checked in headless Edge at 1920 × 1080: synthetic mode, and live mode against the
+mock Connector. No LLM was called.
+
+**Before you record: `data/usage.jsonl` is full of test entries.** Tests were writing to it (fixed now).
+It had 883 lines, all stamped 09:30:00 UTC, the tests' fixed clock. I did not delete it. If you have
+nothing to keep: `rm data/usage.jsonl`.
+
+**Choices I made**
+- **Times:** the page and the sources lines use the browser's zone. The page sends `tz` to `/api/ask`;
+  without it the sources line says UTC. A bare date, or midnight, is shown as a date and not converted.
+- **Still in the pilot's local time, with no zone:** rush, evening and peak hours, and times written
+  inside answer text and quality messages. They describe the pilot's day.
+- **Suggested questions** are copied from the question bank (a test checks this).
+- **Side by side** is not written to the usage log: looking is not asking. The page says so.
+- **`/readyz`** is 503 only when the settings or the registry cannot be read. It pulls nothing;
+  unavailable datasets and no LLM key still count as ready.
+- **`/api/refresh`** pulls all datasets again. It is API only (no button) and has no authentication.
+- The new Slovenian, Romanian and Greek interface strings are drafts. Findings in Side by side are in
+  English.
+
+**Left:** Phase 6 (packaging).
 
 ## Run 2: Connector log and Phase 3
 
@@ -98,8 +121,7 @@ Set it under the dataset's `roles` in `config/datasets.yaml`. No code change is 
 
 ## Left to do
 
-- Phase 4 (agent, guard, templates, router, usage log) and Phase 6 (packaging).
-- Rest of Phase 5: Ask, Side by side, For data owners, `/readyz`, `/api/refresh`.
+- Phase 6 (packaging).
 - The Slovenian, Romanian and Greek interface strings are drafts.
 - Quality messages, dataset titles and caveats are in English in every language.
 
