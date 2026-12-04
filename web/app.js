@@ -15,10 +15,10 @@ const STRINGS = {
     fields: "Fields", field: "Field", type: "Type", filled: "Filled", distinct: "Distinct", values: "Values", meaning: "Meaning and unit",
     min: "min", median: "median", max: "max", unexplained: "codes not explained",
     conversions: "Unit conversions", rule: "Rule", relations: "Relations", notInData: "field not in this data",
-    reference: "Reference values", caveats: "Caveats", source: "Where the data came from", fetched: "Fetched",
+    reference: "Reference values", caveats: "Caveats", origin: "Where the data came from", source: "Source", fetched: "Fetched",
     agreement: "Agreement", transfer: "Transfer", pages: "Pages", truncated: "Some pages may be missing", reason: "Reason",
     synthetic: "Synthetic test data", connectorSource: "DS2 Connector", snapshot: "Saved snapshot",
-    time: "Time (UTC)", dataset: "Dataset", method: "Method", path: "Path", status: "Status", duration: "Duration", reload: "Reload the log",
+    time: "Time", dataset: "Dataset", method: "Method", path: "Path", status: "Status", duration: "Duration", reload: "Reload the log",
     noCalls: "No Connector calls yet.",
     noConnectorSynthetic: "The app is using synthetic test data, so it makes no Connector calls.",
     noConnectorReplay: "The app is showing saved snapshots, so it makes no Connector calls.",
@@ -36,10 +36,10 @@ const STRINGS = {
     fields: "Polja", field: "Polje", type: "Vrsta", filled: "Izpolnjeno", distinct: "Različne", values: "Vrednosti", meaning: "Pomen in enota",
     min: "min.", median: "mediana", max: "maks.", unexplained: "nepojasnjene kode",
     conversions: "Pretvorbe enot", rule: "Pravilo", relations: "Povezave", notInData: "polja ni v teh podatkih",
-    reference: "Referenčne vrednosti", caveats: "Omejitve", source: "Izvor podatkov", fetched: "Pridobljeno",
+    reference: "Referenčne vrednosti", caveats: "Omejitve", origin: "Izvor podatkov", source: "Vir", fetched: "Pridobljeno",
     agreement: "Pogodba", transfer: "Prenos", pages: "Strani", truncated: "Nekatere strani morda manjkajo", reason: "Razlog",
     synthetic: "Sintetični testni podatki", connectorSource: "DS2 Connector", snapshot: "Shranjeni posnetek",
-    time: "Čas (UTC)", dataset: "Nabor podatkov", method: "Metoda", path: "Pot", status: "Stanje", duration: "Trajanje", reload: "Osveži dnevnik",
+    time: "Čas", dataset: "Nabor podatkov", method: "Metoda", path: "Pot", status: "Stanje", duration: "Trajanje", reload: "Osveži dnevnik",
     noCalls: "Klicev konektorja še ni.",
     noConnectorSynthetic: "Aplikacija uporablja sintetične testne podatke, zato konektorja ne kliče.",
     noConnectorReplay: "Aplikacija prikazuje shranjene posnetke, zato konektorja ne kliče.",
@@ -57,10 +57,10 @@ const STRINGS = {
     fields: "Câmpuri", field: "Câmp", type: "Tip", filled: "Completat", distinct: "Distincte", values: "Valori", meaning: "Semnificație și unitate",
     min: "min.", median: "mediana", max: "max.", unexplained: "coduri neexplicate",
     conversions: "Conversii de unități", rule: "Regula", relations: "Relații", notInData: "câmpul nu există în aceste date",
-    reference: "Valori de referință", caveats: "Rezerve", source: "De unde provin datele", fetched: "Preluat",
+    reference: "Valori de referință", caveats: "Rezerve", origin: "De unde provin datele", source: "Sursa", fetched: "Preluat",
     agreement: "Acord", transfer: "Transfer", pages: "Pagini", truncated: "Unele pagini pot lipsi", reason: "Motiv",
     synthetic: "Date de test sintetice", connectorSource: "DS2 Connector", snapshot: "Instantaneu salvat",
-    time: "Ora (UTC)", dataset: "Set de date", method: "Metoda", path: "Cale", status: "Stare", duration: "Durată", reload: "Reîncarcă jurnalul",
+    time: "Ora", dataset: "Set de date", method: "Metoda", path: "Cale", status: "Stare", duration: "Durată", reload: "Reîncarcă jurnalul",
     noCalls: "Încă nu există apeluri către conector.",
     noConnectorSynthetic: "Aplicația folosește date de test sintetice, deci nu apelează conectorul.",
     noConnectorReplay: "Aplicația afișează instantanee salvate, deci nu apelează conectorul.",
@@ -78,10 +78,10 @@ const STRINGS = {
     fields: "Πεδία", field: "Πεδίο", type: "Τύπος", filled: "Συμπληρωμένο", distinct: "Διακριτές", values: "Τιμές", meaning: "Σημασία και μονάδα",
     min: "ελάχ.", median: "διάμεσος", max: "μέγ.", unexplained: "κωδικοί χωρίς εξήγηση",
     conversions: "Μετατροπές μονάδων", rule: "Κανόνας", relations: "Συσχετίσεις", notInData: "το πεδίο δεν υπάρχει στα δεδομένα",
-    reference: "Τιμές αναφοράς", caveats: "Επιφυλάξεις", source: "Από πού ήρθαν τα δεδομένα", fetched: "Λήφθηκαν",
+    reference: "Τιμές αναφοράς", caveats: "Επιφυλάξεις", origin: "Από πού ήρθαν τα δεδομένα", source: "Πηγή", fetched: "Λήφθηκαν",
     agreement: "Συμφωνία", transfer: "Μεταφορά", pages: "Σελίδες", truncated: "Ίσως λείπουν σελίδες", reason: "Αιτία",
     synthetic: "Συνθετικά δοκιμαστικά δεδομένα", connectorSource: "DS2 Connector", snapshot: "Αποθηκευμένο στιγμιότυπο",
-    time: "Ώρα (UTC)", dataset: "Σύνολο δεδομένων", method: "Μέθοδος", path: "Διαδρομή", status: "Κατάσταση", duration: "Διάρκεια", reload: "Ανανέωση καταγραφής",
+    time: "Ώρα", dataset: "Σύνολο δεδομένων", method: "Μέθοδος", path: "Διαδρομή", status: "Κατάσταση", duration: "Διάρκεια", reload: "Ανανέωση καταγραφής",
     noCalls: "Δεν υπάρχουν ακόμη κλήσεις προς τον συνδετήρα.",
     noConnectorSynthetic: "Η εφαρμογή χρησιμοποιεί συνθετικά δοκιμαστικά δεδομένα, άρα δεν καλεί τον συνδετήρα.",
     noConnectorReplay: "Η εφαρμογή δείχνει αποθηκευμένα στιγμιότυπα, άρα δεν καλεί τον συνδετήρα.",
@@ -115,9 +115,32 @@ function number(value) {
   return value.toLocaleString("en-GB", { maximumFractionDigits: 5, useGrouping: Math.abs(value) >= 10000 });
 }
 
-// "2026-11-06T11:00:00+01:00" -> "2026-11-06 11:00": the dataset's own local time.
-const when = (iso) => String(iso).slice(0, 16).replace("T", " ");
-const clock = (iso) => String(iso).slice(11, 16) + " UTC";
+// Times are shown in the viewer's own zone, with its name: "2026-12-04 09:04 CET".
+// en-GB gives the European abbreviations (CET, EET) rather than "GMT+1".
+const ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+function parts(iso) {
+  const moment = new Date(iso);
+  if (Number.isNaN(moment.getTime())) return null;
+  const format = new Intl.DateTimeFormat("en-GB", {
+    year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit",
+    hourCycle: "h23", timeZoneName: "short",
+  });
+  return Object.fromEntries(format.formatToParts(moment).map((p) => [p.type, p.value]));
+}
+
+// A bare date, or midnight in the dataset's zone, is a day: moving it to another zone could change it.
+function when(iso) {
+  const text = String(iso);
+  if (/^\d{4}-\d{2}-\d{2}($|T00:00(:00)?($|[+Z-]))/.test(text)) return text.slice(0, 10);
+  const p = parts(text);
+  return p ? `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute} ${p.timeZoneName}` : text;
+}
+
+function clock(iso, seconds = false) {
+  const p = parts(iso);
+  return p ? `${p.hour}:${p.minute}${seconds ? ":" + p.second : ""} ${p.timeZoneName}` : String(iso);
+}
 
 function largestUnit(seconds) {
   if (seconds >= 2 * 86400) return [Math.round(seconds / 86400), "day"];
@@ -260,7 +283,7 @@ function tiles(card) {
   if (period) {
     const yearly = typeof period.start === "number";
     const text = yearly ? `${period.start} – ${period.end}` : `${when(period.start)} → ${when(period.end)}`;
-    out.push(tile(t("period"), text, yearly ? period.field : `${period.field}, ${card.timezone}`));
+    out.push(tile(t("period"), text, period.field));
   }
   if (card.usual_interval) out.push(tile(t("interval"), duration(card.usual_interval.seconds)));
   if (card.entities) out.push(tile(t("entities"), number(card.entities.count), card.entities.field));
@@ -320,13 +343,13 @@ function sourceSection(card) {
   const names = { synthetic: t("synthetic"), connector: t("connectorSource"), snapshot: t("snapshot") };
   const pairs = [
     [t("source"), names[p.source] ?? p.source_text],
-    [t("fetched"), `${when(p.fetched_at)} UTC`],
+    [t("fetched"), when(p.fetched_at)],
   ];
   if (p.agreement_id) pairs.push([t("agreement"), p.agreement_id]);
   if (p.transfer_id) pairs.push([t("transfer"), p.transfer_id]);
   pairs.push([t("pages"), number(p.pages)]);
   if (p.truncated) pairs.push([t("truncated"), p.notes.join("; ")]);
-  return [el("h3", {}, t("source")), definitions(pairs)];
+  return [el("h3", {}, t("origin")), definitions(pairs)];
 }
 
 function renderCard() {
@@ -399,7 +422,7 @@ function renderLog() {
     return el(
       "tr",
       {},
-      el("td", {}, String(call.time).slice(11, 19)),
+      el("td", {}, clock(call.time, true)),
       el("td", { class: "code" }, call.dataset || "—"),
       el("td", {}, call.method),
       el("td", { class: "code" }, call.path),

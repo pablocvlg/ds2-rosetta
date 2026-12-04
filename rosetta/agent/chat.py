@@ -6,11 +6,12 @@ The sources line and the data labels are always written here, by code.
 import json
 import logging
 import time
-from datetime import datetime
+from datetime import UTC, tzinfo
 from pathlib import Path
 from string import Template
 
 from rosetta.agent import guard, llm, router, templates, tools
+from rosetta.clock import local_text, viewer_zone
 from rosetta.config import LANGUAGES
 from rosetta.library import Library
 from rosetta.usage import UsageLog
@@ -42,7 +43,7 @@ def labels_of(results: list[dict]) -> list[str]:
     return sorted({label for r in results for label in r["labels"]}, reverse=True)
 
 
-def sources_line(results: list[dict], lang: str) -> str:
+def sources_line(results: list[dict], lang: str, zone: tzinfo = UTC) -> str:
     heading, agreement, fetched, unavailable, usage = SOURCE_WORDS[lang]
     parts = []
     # A list of datasets would otherwise name all fifteen: it says how many instead.
@@ -54,8 +55,7 @@ def sources_line(results: list[dict], lang: str) -> str:
         if source["agreement_id"]:
             details.append(f"{agreement} {source['agreement_id']}")
         if source["fetched_at"]:
-            moment = datetime.fromisoformat(source["fetched_at"])
-            details.append(f"{fetched} {moment:%Y-%m-%d %H:%M %Z}".strip())
+            details.append(f"{fetched} {local_text(source['fetched_at'], zone)}")
         if source["status"] == "stale":
             details.append("stale")
         parts.append(source["dataset_id"] + (f" ({', '.join(details)})" if details else ""))
@@ -102,15 +102,16 @@ class Agent:
             datasets="\n".join(f"{d.id}: {d.title}" for d in registry),
         )
 
-    def answer(self, question: str, lang: str | None = None) -> dict:
+    def answer(self, question: str, lang: str | None = None, tz: str | None = None) -> dict:
         lang = lang if lang in LANGUAGES else self.library.settings.default_lang
         question = question.strip()
+        zone = viewer_zone(tz)
         done: dict[str, dict] = {}  # each tool call runs once per question
 
         def run_tool(name, arguments):
             key = json.dumps([name, arguments], sort_keys=True, default=str)
             if key not in done:
-                done[key] = tools.run(self.library, self.usage, name, arguments)
+                done[key] = tools.run(self.library, self.usage, name, arguments, zone)
             return done[key]
 
         trace = {"rejections": 0, "rejected_numbers": [], "model_failures": []}
@@ -121,7 +122,7 @@ class Agent:
         else:
             text, results = self._from_template(question, lang, run_tool, trace.pop("results", []))
             written_by, answer_lang = "template", "en"
-        line = sources_line(results, answer_lang)
+        line = sources_line(results, answer_lang, zone)
         labels = labels_of(results)
         if not line and labels:
             line = " · ".join(labels)

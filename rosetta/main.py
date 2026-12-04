@@ -15,6 +15,7 @@ WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 class Question(BaseModel):
     question: str = Field(min_length=1, max_length=1000, pattern=r"\S")
     lang: str | None = None
+    tz: str | None = Field(default=None, max_length=64)  # the browser's time zone
 
 
 def create_app(library: Library | None = None, agent: Agent | None = None) -> FastAPI:
@@ -45,7 +46,7 @@ def create_app(library: Library | None = None, agent: Agent | None = None) -> Fa
 
     @app.post("/api/ask")
     def ask(body: Question) -> dict:
-        return agent.answer(body.question, body.lang)
+        return agent.answer(body.question, body.lang, body.tz)
 
     @app.get("/api/usage")
     def usage(dataset_id: str | None = None) -> dict:

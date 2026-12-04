@@ -153,7 +153,7 @@ def _usage(facts: dict) -> str:
     lines = []
     for item in used[:5]:
         languages = ", ".join(f"{k} {v}" for k, v in item["languages"].items())
-        lines.append(f"{item['dataset_id']}: used in {item['questions']} answers, last on {_when(item['last_used'])}; "
+        lines.append(f"{item['dataset_id']}: used in {item['questions']} answers, last on {item.get('last_used_text') or _when(item['last_used'])}; "
                      f"languages: {languages}; tools: {', '.join(item['tools'])}.")
         lines += [f"  Asked: {q}" for q in item["latest_questions"]]
     if not facts["questions_stored"]:

@@ -1,5 +1,8 @@
 """The tools the agent can call: their schemas and one dispatcher that never raises."""
 
+from datetime import UTC
+
+from rosetta.clock import local_text
 from rosetta.insights import agri, air, mobility, query
 from rosetta.insights.common import Session, ToolError, tool
 
@@ -73,12 +76,18 @@ def quality_check(session: Session, dataset_id: str) -> dict:
 
 
 @tool
-def dataset_usage(session: Session, dataset_id: str | None = None, usage=None) -> dict:
+def dataset_usage(session: Session, dataset_id: str | None = None, usage=None, zone=UTC) -> dict:
     if usage is None:
         raise ToolError("The usage log is not available.")
     if dataset_id and session.library.store.registry.get(dataset_id) is None:
         raise ToolError(f"Unknown dataset {dataset_id!r}.")
-    return {"dataset_asked": dataset_id or None, **usage.summary(dataset_id or None)}
+    summary = usage.summary(dataset_id or None)
+    for item in summary["datasets"]:
+        try:
+            item["last_used_text"] = local_text(item["last_used"], zone)
+        except (TypeError, ValueError):  # no time, or a damaged log line
+            item["last_used_text"] = None
+    return {"dataset_asked": dataset_id or None, **summary}
 
 
 # --- Schemas -----------------------------------------------------------------
@@ -142,7 +151,7 @@ def _failed(name: str, message: str) -> dict:
     return {"tool": name, "status": "error", "facts": {"error": message}, "sources": [], "labels": []}
 
 
-def run(library, usage, name: str, arguments) -> dict:
+def run(library, usage, name: str, arguments, zone=UTC) -> dict:
     function = FUNCTIONS.get(name)
     if function is None:
         return _failed(str(name), "There is no such tool.")
@@ -151,6 +160,7 @@ def run(library, usage, name: str, arguments) -> dict:
     kwargs = {k: v for k, v in arguments.items() if k in ARGUMENTS[name]}
     if name == "dataset_usage":
         kwargs["usage"] = usage
+        kwargs["zone"] = zone
     try:
         return function(library, **kwargs)
     except TypeError:  # a required argument is missing
