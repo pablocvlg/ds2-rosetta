@@ -1,0 +1,29 @@
+# values: the agent's settings, written to its environment (.env.example explains each one).
+rosettacomponent1:
+  config:
+    ROSETTA_MODE: "synthetic"
+    ROSETTA_DATASETS_FILE: "config/datasets.yaml"
+    ROSETTA_EDC_MANAGEMENT_URL: ""
+    ROSETTA_EDC_API_KEY: ""  # set by the organisers; sent privately by email
+    ROSETTA_EDC_API_KEY_HEADER: "X-Api-Key"
+    ROSETTA_EDC_PROTOCOL: "dataspace-protocol-http"
+    ROSETTA_EDC_TRANSFER_TYPE: "HttpData-PULL"
+    ROSETTA_EDC_AUTH_PREFIX: ""
+    ROSETTA_EDC_VERIFY_TLS: "true"
+    ROSETTA_EDC_NEGOTIATIONS_PATH: "/v3/contractnegotiations/request"
+    ROSETTA_EDC_AGREEMENTS_PATH: "/v3/contractagreements/request"
+    ROSETTA_EDC_TRANSFERS_PATH: "/v3/transferprocesses"
+    ROSETTA_EDC_STATE_PATH: "/v3/transferprocesses/{id}/state"
+    ROSETTA_EDC_DATAADDRESS_PATH: "/v3/edrs/{id}/dataaddress"
+    ROSETTA_EDC_POLL_INTERVAL: "0.5"
+    ROSETTA_EDC_POLL_TIMEOUT: "20"
+    # "anthropic" once the key below is set; "template" needs no key
+    ROSETTA_LLM_PROVIDER: "template"
+    ROSETTA_LLM_API_KEY: ""  # set by the organisers; sent privately by email
+    ROSETTA_LLM_MODEL: "claude-sonnet-5-5"
+    ROSETTA_LLM_EFFORT: "low"
+    ROSETTA_DEFAULT_LANG: "en"
+    ROSETTA_DATA_DIR: "./data"
+    ROSETTA_EDR_FILE: ""
+    ROSETTA_USAGE_LOG_QUESTIONS: "true"
+    ROSETTA_APP_NAME: "Rosetta"

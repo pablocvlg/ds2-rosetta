@@ -1,5 +1,15 @@
 # Overnight runs, 4 December 2026
 
+## Run 6: the chart
+
+`deploy/cont/rosetta`, from the organisers' template (`ds2modulebase4` 1.0.0, port 8080, image
+`rosetta:1.0.0`). `helm lint` and `helm template` pass; it has not been deployed.
+
+- The image `rosetta:1.0.0` still has to be built, checked and put where the platform pulls from.
+- It starts with synthetic TEST DATA and template answers. For LLM answers the organisers set the key
+  **and** `ROSETTA_LLM_PROVIDER: "anthropic"`.
+- `image.privateRegistry` is not set (PLAN section 13 suggests `enabled: false` for a public image).
+
 ## Run 5: direct mode (endpoints and tokens fetched in the Portal)
 
 For each dataset: Portal → Request Access → Transfer with Saved Agreement → Fetch Data. Then, in the

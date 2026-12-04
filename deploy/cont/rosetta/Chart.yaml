@@ -1,5 +1,5 @@
 apiVersion: v2
-name: hackathonmodule
+name: rosetta
 description: A Helm chart for Kubernetes DS2 HelmRelease
 
 # A chart can be either an 'application' or a 'library' chart.
@@ -25,4 +25,4 @@ appVersion: "1.0.0"
 
 annotations:
   category: "Hackathon"
-  frontendUrlPrefix: "hackathonmoduleui"
+  frontendUrlPrefix: "rosettaui"

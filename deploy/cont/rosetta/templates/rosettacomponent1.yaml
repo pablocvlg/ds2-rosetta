@@ -1,7 +1,7 @@
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
-  name: {{ .Release.Name }}-hackathonmodulecomponent1
+  name: {{ .Release.Name }}-rosettacomponent1
   namespace: {{ .Release.Namespace }}
 spec:
   interval: 10m
@@ -16,14 +16,14 @@ spec:
       interval: 10m
   values:
     app:
-      name: hackathonmodulecomponent1
-      port: 80
+      name: rosettacomponent1
+      port: 8080
       env: true
     image:
-      name: hackathonmodulecomponent1
-      tag: "0.0.1"
+      name: "rosetta"
+      tag: "1.0.0"
     service:
       port: 8080
     module:
       name: {{ .Release.Name }}
-    {{- toYaml .Values.hackathonmodulecomponent1 | nindent 4 }}
+    {{- toYaml .Values.rosettacomponent1 | nindent 4 }}

@@ -34,3 +34,13 @@ def test_compose_runs_the_agent_live_against_the_mock_without_keys():
         "ROSETTA_EDC_MANAGEMENT_URL": "http://mock:19193/api/management",
     }
     assert "env_file" not in agent and "env_file" not in mock
+
+
+def test_chart_config_holds_every_setting_as_text_without_secrets():
+    chart = ROOT / "deploy/cont/rosetta"
+    config = yaml.safe_load((chart / "values.yaml").read_text())["rosettacomponent1"]["config"]
+    assert set(config) == {l.split("=")[0] for l in lines(".env.example") if l and not l.startswith("#")}
+    assert all(isinstance(value, str) for value in config.values())
+    assert config["ROSETTA_MODE"] == "synthetic"
+    assert config["ROSETTA_LLM_API_KEY"] == config["ROSETTA_EDC_API_KEY"] == ""
+    assert yaml.safe_load((chart / "Chart.yaml").read_text())["name"] == "rosetta"
