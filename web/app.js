@@ -596,7 +596,7 @@ function comparison(heading, result, pairs) {
   out.push(el("div", { class: "chips" }, ...result.labels.map(badge)));
   if (!facts.cities) out.push(english("p", { class: "answer" }, facts.error));
   else {
-    const notes = [facts.period_note, ...facts.cities.map((c) => c.unit_note || (c.available ? c.note : ""))];
+    const notes = [facts.period_note, ...(facts.greece ?? []).slice(1), ...facts.cities.map((c) => c.unit_note || (c.available ? c.note : ""))];
     const findings = [...(facts.differences ?? []), ...(facts.notes ?? [])];
     out.push(
       el("div", { class: "cities" }, ...facts.cities.map((city) => cityColumn(city, pairs))),

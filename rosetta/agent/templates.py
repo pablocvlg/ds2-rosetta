@@ -66,7 +66,7 @@ def _explain_air(facts: dict) -> str:
 
 def _compare_air(facts: dict) -> str:
     units = dict.fromkeys(c.get("unit_note") for c in facts["cities"])
-    return _join(facts["period_note"], *facts["differences"], *facts["caveats"], *(u for u in units if u))
+    return _join(facts["period_note"], *facts["differences"], *facts["greece"], *facts["caveats"], *(u for u in units if u))
 
 
 def _mobility(facts: dict) -> str:

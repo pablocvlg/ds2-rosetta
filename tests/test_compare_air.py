@@ -11,6 +11,7 @@ from tests.connector_helpers import NOW, Rig
 from tests.insights_helpers import library
 
 MS, CLUJ = "moms-air-qualkity-measurements", "cluj-airquality-history"
+GREEK = "gr-air-quality-v2"
 RUSH = [7, 8, 9, 16, 17, 18]
 EVENING = [18, 19, 20, 21, 22]
 
@@ -43,7 +44,7 @@ def test_planted_patterns_and_shared_period():
     assert facts["limits_ug_m3"]["pm10_eu_daily_mean"] == 50 and facts["limits_ug_m3"]["pm10_who_24h"] == 45
     assert ms["pm25"]["days_over_who_24h_guideline"] > 0 and cluj["pm25"] is None
     assert ms["unit_note"] == "" and "assumed" in cluj["unit_note"]
-    assert [s["dataset_id"] for s in result["sources"]] == [MS, CLUJ]
+    assert [s["dataset_id"] for s in result["sources"]] == [MS, CLUJ, GREEK]
     json.dumps(result)
 
 
@@ -104,7 +105,7 @@ def test_partly_overlapping_data_is_cut_to_the_shared_days():
     result = compare_air(library({CLUJ: later}))
     assert result["facts"]["shared_period"]["from"] == "2026-11-30"
     assert result["facts"]["shared_period"]["to"] == "2026-12-03"  # today is not a full day yet
-    assert {c["from"] for c in result["facts"]["cities"]} == {"2026-11-30"}
+    assert {c["from"] for c in result["facts"]["cities"][:2]} == {"2026-11-30"}
 
 
 def test_a_period_can_be_asked_for():
@@ -125,7 +126,7 @@ def test_one_city_unavailable():
     assert not cities(result)["Cluj-Napoca"]["available"]
     assert cities(result)["Murska Sobota"]["available"]
     assert result["facts"]["differences"] == [] and "cannot be compared" in result["facts"]["period_note"]
-    both = compare_air(library(broken=[CLUJ, MS]))
+    both = compare_air(library(broken=[CLUJ, MS, GREEK]))
     assert both["status"] == "unavailable"
 
 
@@ -146,7 +147,7 @@ def test_live_through_the_connector():
     rig = Rig()
     live = Library(store=Store(rig.settings, rig.registry, rig.connector, now=lambda: NOW), now=lambda: NOW)
     result = compare_air(live)
-    assert [c["pattern"] for c in result["facts"]["cities"]] == ["evening peak", "one value per day, so no daily pattern"]
+    assert [c["pattern"] for c in result["facts"]["cities"]] == ["evening peak", "one value per day, so no daily pattern"] + [result["facts"]["cities"][2]["pattern"]]
     assert all(s["agreement_id"] and s["fetched_at"] for s in result["sources"])
 
 

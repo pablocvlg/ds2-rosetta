@@ -5,6 +5,7 @@ No token or key is ever logged: the call log holds the dataset id, method, path
 method, path and status only.
 """
 
+import json
 import logging
 import time
 from collections import deque
@@ -394,6 +395,97 @@ class Connector:
         provenance.fetched_at = datetime.now(UTC)
         return Pull(records, provenance)
 
+    def _pull_newest(self, dataset: Dataset, by_hand: Edr | None, path: str, params: dict) -> Pull:
+        """The newest days of an endpoint with only ?page=N, no total, oldest rows first.
+
+        A page past the end answers {"errors": [...]}. The last page is found by doubling,
+        then bisecting, and remembered for the day.
+        """
+        paging = (dataset.direct_paging if by_hand else dataset.paging) or {}
+        first = paging.get("first_page", 1)
+        provenance = Provenance(dataset.id, dataset.asset_id, None, None, self._today())
+        pages: dict[int, list | None] = {}
+
+        def page(number: int) -> list | None:
+            if number in pages:
+                return pages[number]
+            try:
+                response, url, edr = self._fetch(
+                    dataset, by_hand, path, {**params, paging.get("page_param", "page"): str(number)})
+            except ConnectorError as error:
+                if number == first or error.status not in (400, 404, 416, 422):
+                    raise
+                pages[number] = None
+                return None
+            kind, document = parse.load_document(response.content, response.headers.get("content-type", ""))
+            if isinstance(document, dict) and "errors" in document and number != first:
+                pages[number] = None
+                return None
+            if not isinstance(document, list):
+                raise ConnectorError(f"GET {urlsplit(url).path}: expected a list of rows")
+            provenance.agreement_id, provenance.transfer_id = edr.agreement_id or None, edr.transfer_id or None
+            if response.headers.get(TEST_DATA_HEADER, "").lower() == "true":
+                provenance.test_data = True
+            rows = parse.records_from("json", document, dataset.timezone, parse.time_fields(dataset.roles))
+            pages[number] = rows if document else None
+            return pages[number]
+
+        cache = self.settings.data_dir / "lookup" / f"{dataset.id}.pages.json"
+        today = self._today().date().isoformat()
+        last = None
+        try:
+            saved = json.loads(cache.read_text(encoding="utf-8"))
+            if saved["date"] == today and page(saved["last"]):
+                last = saved["last"]
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+        if last is None:
+            if page(first) is None:
+                raise ConnectorError("the first page holds no rows")
+            low, step = first, 1
+            while page(low + step) is not None:
+                low, step = low + step, step * 2
+                if step > 1_000_000:
+                    raise ConnectorError("no last page found")
+            high = low + step
+            while high - low > 1:
+                middle = (low + high) // 2
+                low, high = (middle, high) if page(middle) is not None else (low, middle)
+            last = low
+        else:  # it may have grown since this morning
+            while page(last + 1) is not None:
+                last += 1
+        try:
+            cache.parent.mkdir(parents=True, exist_ok=True)
+            cache.write_text(json.dumps({"date": today, "last": last}), encoding="utf-8")
+        except OSError as error:
+            log.warning("%s: last page not remembered (%s)", dataset.id, type(error).__name__)
+
+        name = parse.time_fields(dataset.roles)[0]
+
+        def days(rows):
+            return [r[name].date() for r in rows if isinstance(r.get(name), datetime)]
+
+        newest = max(days(page(last)), default=None)
+        if newest is None:
+            raise ConnectorError(f"the rows have no {name}")
+        since = newest - timedelta(days=dataset.window.get("days", 31) - 1)
+        records: list[dict] = []
+        number = last
+        while number >= first:
+            rows = page(number) or []
+            records = rows + records
+            provenance.pages += 1
+            if min(days(rows), default=since) < since:
+                break
+            number -= 1
+        records = [r for r in records if isinstance(r.get(name), datetime) and r[name].date() >= since]
+        records, provenance.meta = parse.drop_sentinels(records, dataset.roles)
+        provenance.data_end = newest.isoformat()
+        provenance.rows = len(records)
+        provenance.fetched_at = datetime.now(UTC)
+        return Pull(records, provenance)
+
     def lookup(self, dataset: Dataset, value: str):
         """One lookup call: (the JSON answer, which may be None, and whether it is test data)."""
         entry = self.direct_entry(dataset.id)
@@ -417,6 +509,10 @@ class Connector:
             if name not in names:
                 raise ValueError(f"{dataset.id} has no filter {name!r}")
             params[names[name]] = str(value)
+
+        chosen = (dataset.direct_paging if entry else dataset.paging) or {}
+        if chosen.get("style") == "probe":
+            return self._pull_newest(dataset, by_hand, path, params)
 
         if dataset.window and not filters and "from_time" in names and names["from_time"] not in params:
             return self._pull_window(dataset, by_hand, path, params, names["from_time"])

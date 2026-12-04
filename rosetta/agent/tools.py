@@ -127,7 +127,7 @@ SPECS = [
     }, ("dataset_id",)),
     _spec("explain_air", "Where one city's air was worst, when it peaks, whether traffic is linked, and the likely cause.",
           {"city": _text("The city.", ("murska-sobota", "cluj")), "period": PERIOD}, ("city",)),
-    _spec("compare_air", "Murska Sobota's and Cluj-Napoca's air side by side.", {"period": PERIOD}),
+    _spec("compare_air", "Murska Sobota's and Cluj-Napoca's air side by side, with Greek stations over their own period.", {"period": PERIOD}),
     _spec("water_vs_yield", "Greek fields: did those allocated more water yield more?",
           {"crop": _text("A crop name as the data has it. Omit for all."),
            "year": {"type": "integer", "description": "Omit for all years."}}),

@@ -350,8 +350,25 @@ datasets:
     kind: readings
     persona: Farmers and agronomists
     default_lang: el
-    timezone: Europe/Athens
-    # Format TO CONFIRM: listed, but nothing is fetched and no tool reads it.
-    wired: false
+    timezone: Europe/Athens  # TO CONFIRM: the times carry no zone
     access:
       asset_id: gr-air-quality-v2
+      # Only ?page=N works. No total: the last page is found by trying, once a day.
+      paging: &gr_air_paging {style: probe, page_param: page, first_page: 1, size: 1000}
+      window: {days: 31}  # the newest days the data holds, whenever they were
+    direct:
+      paging: *gr_air_paging
+    ttl_seconds: 3600
+    roles:
+      time: date-time
+      entity: field_id
+      missing_value: -9999
+      station_names: {kozani: Kozani, patra_2: Patras, volos_1: Volos}
+    fields:
+      pm10: {meaning: Particles up to 10 micrometres, unit: µg/m³}
+      pm25: {meaning: Particles up to 2.5 micrometres, unit: µg/m³}
+      o3: {meaning: Ozone, unit: µg/m³}
+      no2: {meaning: Nitrogen dioxide, unit: µg/m³}
+    caveats:
+      - "-9999 means no reading and is treated as missing."
+      - Times carry no zone and are read as Greek local time (to confirm).

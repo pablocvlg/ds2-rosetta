@@ -36,9 +36,6 @@ def fetch_dataset(connector: Connector, registry: Registry, settings: Settings, 
     if dataset is None:
         print(f"Unknown dataset {dataset_id!r}. Known: {', '.join(registry.datasets)}", file=sys.stderr)
         return 2
-    if not dataset.wired:
-        print(f"{dataset.id} is not connected yet: its format is to be confirmed.", file=sys.stderr)
-        return 2
     if dataset.lookup:
         ids = set()
         for source, field_name in lookup.sources(dataset):

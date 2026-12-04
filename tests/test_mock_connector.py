@@ -110,10 +110,10 @@ def test_all_jsonld_forms_appear(flow):
 
 def test_query_spec_pages_and_old_agreement(flow):
     everything = flow.query("/v3/contractagreements/request")
-    assert len(everything) == 15  # one superseded agreement on top of the 14
+    assert len(everything) == 16  # one superseded agreement on top of the 15
     assets = [read(a, "assetId") for a in everything]
     assert set(assets) == {d.asset_id for d in WIRED}
-    assert len(flow.query("/v3/contractagreements/request", offset=10, limit=10)) == 5
+    assert len(flow.query("/v3/contractagreements/request", offset=10, limit=10)) == 6
 
 
 def test_malformed_bodies_are_rejected(flow):

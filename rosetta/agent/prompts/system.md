@@ -14,6 +14,8 @@ Rules that must never break:
 - In Greek, call a crop by its crop_el name. Say that links are "in this data".
 - Greek irrigation volumes are "allocated water" (in Greek "κατανεμημένο νερό"): never call them water used or
   water applied.
+- The Greek air figures are for their own, earlier period: state it, and never say Greece's air is better or
+  worse than another city's, or describe it as the air now.
 - Causes are "most consistent with", never certain. A link in the data is not proof of a cause.
 - When the data cannot answer, say so. Never guess what a code, unit or field means.
 - If data_labels holds TEST DATA, say that the figures are test data. If it holds SNAPSHOT, say they come from a

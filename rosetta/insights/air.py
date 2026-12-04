@@ -28,6 +28,8 @@ CITIES = {
     },
     "cluj": {"name": "Cluj-Napoca", "readings": "cluj-airquality-history"},
 }
+# A third column of compare_air only: another period, so never set against the two above.
+GREECE = {"name": "Greek stations", "readings": "gr-air-quality-v2"}
 
 LIMIT_KEYS = {  # fact name: key in a dataset's reference values
     "pm10_eu_daily_mean": "pm10_eu_daily_limit_ug_m3",
@@ -356,6 +358,38 @@ def _differences(a: dict, b: dict, shared: dict | None) -> list[str]:
     return out
 
 
+def greek_column(loaded: Loaded, limits: dict) -> dict:
+    """The Greek stations over their own newest days, day by day, per station and together."""
+    pm10 = series(loaded, "pm10")
+    if pm10 is None:
+        return {**_missing(GREECE, loaded, "No PM10 readings were found for the Greek stations."), "own_period": True}
+    out = city_facts(GREECE, pm10, series(loaded, "pm25"), pm10.points, limits)
+    names = loaded.dataset.roles.get("station_names") or {}
+    by_station = defaultdict(list)
+    for p in pm10.points:
+        by_station[p.entity].append(p)
+    daily_limits = _daily_limits(limits, "pm10") if unit_status(pm10)[0] else {}
+    out["stations"] = [{"name": str(names.get(key, key)), **daily_summary(own, daily_limits)}
+                       for key, own in sorted(by_station.items())]
+    out["own_period"] = True
+    return out
+
+
+def _greek_lines(column: dict) -> list[str]:
+    if not column["available"]:
+        return [column["note"]]
+    pm10 = column["pm10"]
+    over = (f"; days over the EU daily limit: {pm10['days_over_eu_daily_limit']} of {pm10['days_with_data']}"
+            if "days_over_eu_daily_limit" in pm10 else "")
+    stations = ", ".join(f"{s['name']} {s['mean']}" for s in column["stations"] if s["mean"] is not None)
+    return [
+        f"Greek stations: {column['period_text']}. Mean of the daily PM10 values: {pm10['mean']} µg/m³{over}. "
+        f"By station: {stations}.",
+        "That is a different period, so Greece is not set against the other two and this says nothing about "
+        "its air now.",
+    ]
+
+
 def _window_points(found: Series | None, period: str | None, now: datetime, loaded: Loaded) -> list[Point]:
     if found is None:
         return []
@@ -417,14 +451,16 @@ def compare_air(session: Session, period: str | None = None) -> dict:
     else:
         note = "The cities cannot be compared: " + " ".join(r["note"] for r in results if not r["available"])
         differences = []
+    greece = greek_column(session.load(GREECE["readings"]), limits)
     return {
         "pollutant": "PM10",
         "period_asked": period or None,
         "limits_ug_m3": limits,
         "shared_period": shared,
         "period_note": note,
-        "cities": results,
+        "cities": [*results, greece],
         "differences": differences,
+        "greece": _greek_lines(greece),
         "caveats": ["Murska Sobota's daily value is the mean of its sensors; Cluj-Napoca's is as its data gives it.",
                     "Sensors are placed differently in each city, so the figures do not stand for a whole city."],
     }

@@ -304,6 +304,8 @@ def create_app(
             raise HTTPException(500, "dataset broken")
         if dataset.lookup:
             return looked_up(dataset, request)
+        if dataset.paging and dataset.paging["style"] == "probe":
+            return numbered_pages(dataset, request)
         if dataset.paging and dataset.paging["style"] == "page-total":
             return enveloped(dataset, dataset.paging, dataset.filters, request)
         rows = filtered(dataset, all_rows(dataset_id), request.query_params)
@@ -327,10 +329,24 @@ def create_app(
         if dataset.direct_paging is None:  # a plain list: query parameters are ignored
             body, content_type = datasets.render(dataset.id, all_rows(dataset.id))
             return Response(body, headers={"content-type": content_type, TEST_DATA_HEADER: "true"})
+        if dataset.direct_paging["style"] == "probe":
+            return numbered_pages(dataset, request)
         if dataset.direct_paging["style"] == "offset":
             rows = filtered(dataset, all_rows(dataset.id), request.query_params)
             return paged(dataset, rows, request, dataset.direct_paging)
         return enveloped(dataset, dataset.direct_paging, dataset.direct_filters, request)
+
+    def numbered_pages(dataset: Dataset, request: Request) -> Response:
+        """Only ?page=N; each later page repeats the row before it; past the end, an errors object."""
+        try:
+            page = max(1, int(request.query_params.get("page", 1)))
+        except ValueError:
+            page = 1
+        rows, size = all_rows(dataset.id), dataset.paging["size"]
+        step = size - 1
+        start = (page - 1) * step
+        document = rows[start : start + size] if start + 1 < len(rows) else {"errors": ["page out of range"]}
+        return Response(json.dumps(document), headers={"content-type": "application/json", TEST_DATA_HEADER: "true"})
 
     def looked_up(dataset: Dataset, request: Request) -> Response:
         """A GeoJSON geometry [lon, lat], or null for an unknown id."""

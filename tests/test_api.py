@@ -13,9 +13,6 @@ from tests.connector_helpers import NOW, REGISTRY, Rig
 from tests.insights_helpers import library as insights_library
 
 
-UNWIRED = "gr-air-quality-v2"  # listed, but its format is not known yet
-
-
 def synthetic_client(**env) -> TestClient:
     store = Store(get_settings(env), REGISTRY, now=lambda: NOW)
     return TestClient(create_app(Library(store=store, now=lambda: NOW)))
@@ -32,9 +29,6 @@ def test_datasets():
     assert (body["app_name"], body["mode"], body["badges"]) == ("Rosetta", "synthetic", ["TEST DATA"])
     assert [d["id"] for d in body["datasets"]] == [d.id for d in REGISTRY]
     for item in body["datasets"]:
-        if item["id"] == UNWIRED:
-            assert item["status"] == "unavailable"
-            continue
         assert item["status"] == "ok" and item["rows"] > 0 and item["fetched_at"]
         assert item["labels"] == ["TEST DATA"]
 
@@ -63,7 +57,6 @@ def test_live_mock_data_is_labelled_and_one_failure_stays_alone():
     body = client.get("/api/datasets").json()
     assert body["badges"] == ["TEST DATA"]  # never "live" for test data
     status = {d["id"]: d["status"] for d in body["datasets"]}
-    assert status.pop(UNWIRED) == "unavailable"
     assert status.pop("cluj-parking") == "unavailable"
     assert set(status.values()) == {"ok"}
     card = client.get("/api/datasets/cluj-parking/card")
@@ -138,7 +131,7 @@ def test_connector_log_names_every_dataset_even_behind_one_data_address():
     shared = [c for c in calls if c["path"] == "/public"]  # one address, several datasets
     assert {c["dataset"] for c in shared} == SHARED_ENDPOINT
     # Every dataset's whole flow is there under its own name.
-    for dataset_id in ids - {UNWIRED}:
+    for dataset_id in ids:
         paths = [c["path"] for c in calls if c["dataset"] == dataset_id]
         assert any(p.endswith("/transferprocesses") for p in paths), dataset_id
         assert any(p.endswith("/dataaddress") for p in paths), dataset_id
@@ -182,7 +175,6 @@ def test_refresh_pulls_again_and_one_failure_stays_alone():
     body = client.post("/api/refresh").json()
     assert len(pulled) == 30  # although nothing had expired
     status = {d["id"]: d["status"] for d in body["datasets"]}
-    assert status.pop(UNWIRED) == "unavailable"
     assert status.pop("cluj-parking") == "unavailable" and set(status.values()) == {"ok"}
     assert client.get("/api/refresh").status_code != 200
 

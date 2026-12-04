@@ -48,7 +48,7 @@ def test_no_secrets_anywhere(capsys, caplog):
 
     out = capsys.readouterr()
     snapshots = list((rig.settings.data_dir / "snapshots").glob("*"))
-    assert len(snapshots) == 14
+    assert len(snapshots) == 15
     places = {
         "call log": repr(list(rig.connector.calls)),
         "stdout": out.out,

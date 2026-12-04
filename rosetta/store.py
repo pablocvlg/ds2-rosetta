@@ -76,13 +76,26 @@ def load_snapshot(data_dir: Path, dataset: Dataset) -> Pull:
     return Pull(records, provenance)
 
 
+def newest_days(records: list[dict], dataset: Dataset) -> list[dict]:
+    """The rows of the newest `window.days` days that the data holds."""
+    name, days = dataset.roles.get("time"), dataset.window.get("days")
+    times = [r[name] for r in records if isinstance(r.get(name), datetime)]
+    if not days or not times:
+        return records
+    since = max(times).date() - timedelta(days=days - 1)
+    return [r for r in records if isinstance(r.get(name), datetime) and r[name].date() >= since]
+
+
 def synthetic_pull(dataset: Dataset, now: datetime) -> Pull:
     from mock import datasets as synthetic  # only synthetic mode needs it
 
     body, content_type = synthetic.render(dataset.id, synthetic.rows(dataset.id, now))
     records = parse.parse(body, content_type, dataset.timezone, parse.time_fields(dataset.roles))
+    meta = None
+    if dataset.roles.get("missing_value") is not None:
+        records, meta = parse.drop_sentinels(newest_days(records, dataset), dataset.roles)
     provenance = Provenance(
-        dataset.id, dataset.asset_id, None, None, now, rows=len(records), pages=1,
+        dataset.id, dataset.asset_id, None, None, now, meta=meta, rows=len(records), pages=1,
         source="synthetic", test_data=True,
     )
     return Pull(records, provenance)
@@ -194,8 +207,6 @@ class Store:
         return found
 
     def _load(self, dataset: Dataset) -> Pull:
-        if not dataset.wired:
-            raise ConnectorError("not connected yet: its format is to be confirmed")
         if self.settings.mode == "synthetic":
             return synthetic_pull(dataset, self._now())
         if self.settings.mode == "replay":

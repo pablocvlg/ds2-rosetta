@@ -17,7 +17,7 @@ def test_list_shows_agreements(capsys):
     out = capsys.readouterr().out
     for dataset in WIRED:
         assert f"syn-agreement-{dataset.id}" in out
-    assert out.count("NO AGREEMENT") == 1  # the one not wired yet
+    assert "NO AGREEMENT" not in out
 
 
 def test_list_shows_assets_missing_from_the_registry(capsys):

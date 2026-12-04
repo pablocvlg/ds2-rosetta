@@ -13,6 +13,7 @@ from rosetta.catalog.registry import load_registry
 from rosetta.connector import direct
 from rosetta.connector.edc import TOKEN_EXPIRED, ConnectorError
 from rosetta.ingest import edr, fetch, lookup, parse
+from rosetta.insights.air import compare_air
 from rosetta.library import Library
 from rosetta.store import Store, snapshot_path
 from tests.connector_helpers import NOW, REGISTRY, WIRED, Rig, served
@@ -36,7 +37,8 @@ def test_defaults_apply_to_every_dataset_and_can_be_overridden(tmp_path):
             assert dataset.direct_paging is None
         else:
             offset = dataset.id in ("gr-crop-yield", "gr-irrigation")
-            assert dataset.direct_paging["style"] == ("offset" if offset else "page-total")
+            probe = dataset.id == "gr-air-quality-v2"
+            assert dataset.direct_paging["style"] == ("probe" if probe else "offset" if offset else "page-total")
         assert dataset.direct_filters["from_time"] == "fromTime"
         assert dataset.direct_filters["to_time"] == "toTime"
     path = tmp_path / "d.yaml"
@@ -276,3 +278,33 @@ def test_cards_count_the_shapes(dataset_id, count):
 def test_fractional_seconds_are_read():
     moment = parse.parse_time("2026-12-04T08:15:07.1234567Z", ZoneInfo("Europe/Ljubljana"))
     assert (moment.hour, moment.minute, moment.second) == (9, 15, 7)
+
+
+GREEK = "gr-air-quality-v2"
+
+
+def test_the_last_page_is_found_remembered_and_only_the_newest_are_read():
+    rig = Rig()
+    hand(rig, GREEK)
+    pull = rig.pull(GREEK)
+    assert len(pull.records) == len(served(GREEK)) == 31 * 24 * 3  # no repeated row
+    assert pull.provenance.data_end == "2025-12-31" and pull.provenance.pages == 3
+    assert all(r["pm10"] is None or r["pm10"] > 0 for r in pull.records)
+    assert 0 < pull.provenance.meta["no_reading_percent"] < 1
+    first = len(rig.mock.requests)
+    rig.mock.requests.clear()
+    rig.pull(GREEK)
+    assert len(rig.mock.requests) == 4 < first  # the three pages and one past the end
+
+
+def test_the_greek_card_and_its_column():
+    card = library().card(GREEK)
+    assert "Stations: Kozani, Patras, Volos." in card["caveats"]
+    assert any(c.startswith("Readings with no value (-9999): ") for c in card["caveats"])
+    assert not [f for f in card["quality"]["flags"] if f["type"] == "impossible"]
+    facts = compare_air(library())["facts"]
+    greece = facts["cities"][2]
+    assert greece["period_text"] == "1 December 2025 to 31 December 2025"
+    assert [s["name"] for s in greece["stations"]] == ["Kozani", "Patras", "Volos"]
+    assert "says nothing about its air now" in facts["greece"][1]
+    assert all("Greek" not in line for line in facts["differences"])

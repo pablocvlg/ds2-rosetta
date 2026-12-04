@@ -209,3 +209,28 @@ def time_fields(roles: dict) -> tuple[str, ...]:
     if isinstance(value, str):
         return (value,)
     return tuple(value or ())
+
+
+def drop_sentinels(records: list[dict], roles: dict) -> tuple[list[dict], dict | None]:
+    """For data with a "no reading" number (roles.missing_value): it becomes missing, and a
+    repeated row of one station and time is dropped. Returns the records and the counts."""
+    sentinel = roles.get("missing_value")
+    if sentinel is None:
+        return records, None
+    time, entity = roles.get("time"), roles.get("entity")
+    out, seen, readings, missing = [], set(), 0, 0
+    for record in records:
+        key = (record.get(entity), record.get(time))
+        if key in seen:
+            continue
+        seen.add(key)
+        cleaned = {}
+        for name, value in record.items():
+            if name not in (time, entity):
+                readings += 1
+                if value in (sentinel, str(sentinel)):
+                    value, missing = None, missing + 1
+            cleaned[name] = value
+        out.append(cleaned)
+    share = round(100 * missing / readings, 1) if readings else 0
+    return out, {"no_reading_percent": share}

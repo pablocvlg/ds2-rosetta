@@ -13,7 +13,7 @@ def test_ask_with_no_key_and_usage():
                                          "lang": "en"}).json()
     assert body["written_by"] == "template" and body["tools"] == ["compare_air"]
     assert body["labels"] == ["TEST DATA"] and body["sources_line"] in body["answer"]
-    assert {s["dataset_id"] for s in body["sources"]} == {"moms-air-qualkity-measurements", "cluj-airquality-history"}
+    assert {s["dataset_id"] for s in body["sources"]} == {"moms-air-qualkity-measurements", "cluj-airquality-history", "gr-air-quality-v2"}
     assert client.get("/api/usage").json()["answers_logged"] == 1
 
 
@@ -42,7 +42,7 @@ def test_side_by_side_is_labelled_and_not_counted_as_use():
     air, bikes = client.get("/api/compare/air").json(), client.get("/api/compare/bikes").json()
     for result in (air, bikes):
         assert result["status"] == "ok" and result["labels"] == ["TEST DATA"]
-        assert [c["city"] for c in result["facts"]["cities"]] == ["Murska Sobota", "Cluj-Napoca"]
+        assert [c["city"] for c in result["facts"]["cities"]][:2] == ["Murska Sobota", "Cluj-Napoca"]
     assert client.get("/api/compare/air", params={"period": "nonsense"}).json()["status"] == "error"
     assert client.get("/api/usage").json()["answers_logged"] == 0
 

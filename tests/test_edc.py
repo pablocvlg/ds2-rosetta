@@ -185,7 +185,7 @@ def test_every_management_path_is_configurable():
 
 def test_agreements_are_paged(monkeypatch):
     monkeypatch.setattr("rosetta.connector.edc.QUERY_LIMIT", 4)
-    assert len(Rig().connector.agreements()) == 14
+    assert len(Rig().connector.agreements()) == 15
 
 
 def test_no_agreement():

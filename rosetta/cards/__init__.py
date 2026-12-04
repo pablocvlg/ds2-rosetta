@@ -63,6 +63,13 @@ def data_notes(dataset: Dataset, entry: Entry) -> list[str]:
         out.append(f"Seasons complete: {complete}; incomplete: {sum(r.get(status) == 'incomplete' for r in records)}.")
     if events and any(isinstance(r.get(events), list) for r in records):
         out.append(f"Irrigation events: {sum(len(r.get(events) or []) for r in records)}.")
+    names, entity = roles.get("station_names"), roles.get("entity")
+    if isinstance(names, dict):
+        found = sorted({str(names.get(str(r.get(entity)), r.get(entity))) for r in records if r.get(entity)})
+        out.append(f"Stations: {', '.join(found)}.")
+    share = (entry.provenance.meta or {}).get("no_reading_percent") if entry.provenance else None
+    if share is not None:
+        out.append(f"Readings with no value (-9999): {share}%.")
     coverage = (entry.provenance.meta or {}).get("coverage") if entry.provenance else None
     if isinstance(coverage, dict):
         figures = [f"{k} {v}" for k, v in coverage.items() if isinstance(v, (int, float)) and not isinstance(v, bool)]

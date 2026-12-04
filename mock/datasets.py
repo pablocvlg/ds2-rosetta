@@ -324,6 +324,25 @@ def _soil_weather(rng, now):
     return rows
 
 
+GREEK_STATIONS = ("kozani", "patra_2", "volos_1")
+GREEK_AIR_END = datetime(2025, 12, 31, 23)
+GREEK_AIR_DAYS = 60
+NO_READING = -9999
+
+
+def _greek_air(rng, now):
+    """Hourly, oldest first, ending in 2025; local times without a zone; every 50th pm10 is -9999."""
+    rows = []
+    for back in range(GREEK_AIR_DAYS * 24 - 1, -1, -1):
+        moment = (GREEK_AIR_END - timedelta(hours=back)).strftime("%Y-%m-%d %H:%M:%S")
+        for station in GREEK_STATIONS:
+            pm10 = round(rng.uniform(15, 35), 1)
+            rows.append({"date-time": moment, "field_id": station,
+                         "pm10": NO_READING if len(rows) % 50 == 7 else pm10, "pm25": round(rng.uniform(8, 20), 1),
+                         "o3": round(rng.uniform(20, 60), 1), "no2": round(rng.uniform(5, 30), 1)})
+    return rows
+
+
 # --- Wire formats ------------------------------------------------------------
 
 
@@ -362,6 +381,7 @@ DATASETS = {
     "gr-crop-yield": (_crop_yield, _nested("data")),
     "gr-irrigation": (_irrigation, _nested("data")),
     "gr-soil-weather": (_soil_weather, _nested("results")),
+    "gr-air-quality-v2": (_greek_air, _json),
 }
 
 

@@ -15,13 +15,17 @@ from rosetta.store import Store
 NOW = datetime(2026, 12, 4, 9, 30, tzinfo=UTC)
 BASE = "http://localhost:19193/api/management"
 REGISTRY = load_registry("config/datasets.yaml")
-WIRED = [d for d in REGISTRY if d.wired]
+WIRED = list(REGISTRY)
 
 
 def served(dataset_id: str) -> list[dict]:
     """The rows a pull should bring: the whole mock dataset, or its recent window."""
     rows = datasets.rows(dataset_id, NOW)
     days = REGISTRY.get(dataset_id).window.get("days")
+    if REGISTRY.get(dataset_id).roles.get("missing_value") is not None:  # the newest days it holds
+        last = max(r["date-time"][:10] for r in rows)
+        since = (datetime.fromisoformat(last) - timedelta(days=days - 1)).date().isoformat()
+        return [r for r in rows if r["date-time"][:10] >= since]
     if not days:
         return rows
     since = (NOW - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%S")

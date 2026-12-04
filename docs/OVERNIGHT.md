@@ -1,5 +1,16 @@
 # Overnight runs, 4 December 2026
 
+## Run 12: Greek air
+
+- Only `?page=N` works and there is no total: the last page is found by doubling and bisecting, kept for
+  the day in `data/lookup/`, and only the pages with the newest 31 days are read.
+- `-9999` is missing data; a row repeated at a page boundary is dropped.
+- `compare_air` shows Greece as a third column with its own period, never set against the other two.
+- **TO CONFIRM:** the times are Greek local time.
+
+Set the new tokens with `python -m rosetta.ingest.edr set <id>`: `gr-air-quality-v2`, `gr-crop-yield`,
+`gr-irrigation`, `cluj-parking`, `clujbike-stations`, `cluj-airquality-history`.
+
 ## Run 11: Greek yield and irrigation
 
 - Both answer `{data, meta}` with offset and limit (200); all pages are fetched.
@@ -42,7 +53,7 @@ Done against the mock in those formats; **not tried against the real Portal**.
 - **Traffic link:** only over hours both datasets cover. Otherwise the answer says when the traffic data
   ends and judges the cause from the daily pattern alone.
 - **TO CONFIRM:** the traffic count's unit; the shape of `moms-settlements`; the asset ids (direct mode
-  does not use them); the format of `gr-air-quality-v2` (listed, not connected, shows as unavailable).
+  does not use them).
 
 ## Run 7: three fixes
 

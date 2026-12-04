@@ -26,6 +26,7 @@ PLANTED = {
     ("gr-crop-yield", "missing", "areaStremma"), ("gr-crop-yield", "missing", "areaSource"),
     ("gr-irrigation", "missing", "areaStremma"), ("gr-irrigation", "missing", "areaSource"),
     ("gr-irrigation", "missing", "reason"),
+    ("gr-air-quality-v2", "missing", "pm10"),  # some readings are -9999
     # One car park is not reporting.
     ("cluj-parking", "missing", "locuri_libere"),
     *(("cluj-parking", "missing", f"detalii.{way}{minutes}min") for minutes in (5, 10, 15) for way in ("in", "out")),
@@ -73,16 +74,10 @@ def hourly(count, **values):
 
 
 def test_every_dataset_has_a_card(cards):
-    assert set(cards) == set(datasets.DATASETS) | {"gr-air-quality-v2"}
-    unwired = cards.pop("gr-air-quality-v2") if "gr-air-quality-v2" in cards else None
-    if unwired:
-        assert unwired["status"] == "unavailable" and "to be confirmed" in unwired["error"]
-        cards["gr-air-quality-v2"] = unwired
+    assert set(cards) == set(datasets.DATASETS)
     for dataset_id, card in cards.items():
-        if dataset_id == "gr-air-quality-v2":
-            continue
         assert card["status"] == "ok", dataset_id
-        assert card["rows"] == len(datasets.rows(dataset_id, NOW))
+        assert card["rows"] == len(served(dataset_id) if dataset_id == "gr-air-quality-v2" else datasets.rows(dataset_id, NOW))
         assert card["fields"] and card["labels"] == ["TEST DATA"]
         assert card["quality"]["overall"] in ("ok", "warning", "poor")
         json.dumps(card, allow_nan=False)
