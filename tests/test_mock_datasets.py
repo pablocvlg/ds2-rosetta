@@ -29,13 +29,12 @@ def test_same_now_same_data(dataset_id):
 @pytest.mark.parametrize(
     "dataset_id",
     [
-        "moms-settlements", "moms-city-districts", "moms-streets", "moms-air-quality-sensors",
-        "moms-traffic-counters", "bike-hire-docking-stations", "cluj-parking", "clujbike-stations",
+        "moms-settlements", "moms-city-districts", "moms-streets", "bike-hire-docking-stations", "cluj-parking", "clujbike-stations",
     ],
 )
 def test_names_are_marked_synthetic(dataset_id):
     for row in datasets.rows(dataset_id, NOW):
-        assert row.get("properties", row)["name"].startswith("SYN")
+        assert row.get("properties", row).get("naziv", row.get("properties", row).get("name")).startswith("SYN")
 
 
 def hourly_profile(rows, time_key, value_key, zone):
@@ -60,11 +59,11 @@ def test_air_peaks_and_overlap():
 
 def test_silent_sensor_and_one_negative_value():
     rows = datasets.rows("moms-air-qualkity-measurements", NOW)
-    times = sorted(when(r["time"]) for r in rows if r["sensor_id"] == datasets.SILENT_SENSOR)
+    times = sorted(when(r["time"]) for r in rows if r["entity_id"] == datasets.SILENT_SENSOR)
     longest = max(b - a for a, b in zip(times, times[1:]))
     assert timedelta(days=3) <= longest <= timedelta(days=3, hours=1)
     negative = [r for r in rows if r["pm10"] < 0 or r["pm25"] < 0]
-    assert [r["sensor_id"] for r in negative] == [datasets.NEGATIVE_SENSOR]
+    assert [r["entity_id"] for r in negative] == [datasets.NEGATIVE_SENSOR]
 
 
 def test_water_and_yield():
@@ -101,14 +100,13 @@ def test_vehicles_and_live_freshness():
     assert all(timedelta(0) <= NOW - when(v["timestamp"]) <= timedelta(minutes=2) for v in vehicles)
 
 
-def test_formats_differ():
-    body, content_type = datasets.render("moms-traffic-count", datasets.rows("moms-traffic-count", NOW))
-    assert body.startswith(b"\xef\xbb\xbf") and "charset=utf-8" in content_type
-    header, first = body.decode("utf-8-sig").splitlines()[:2]
-    assert header == "counter_id;time;vehicles;avg_speed_kmh"
-    assert "," in first.split(";")[3]
-    ngsi, _ = datasets.render("moms-air-qualkity-measurements", datasets.rows("moms-air-qualkity-measurements", NOW)[:1])
-    assert json.loads(ngsi)[0]["pm10"]["type"] == "Property"
-    # Both UTC and local offsets appear, plus naive local times in the CSV.
+def test_real_formats():
+    """The Murska Sobota datasets as the Portal serves them."""
+    air = datasets.rows("moms-air-qualkity-measurements", NOW)
+    assert set(air[0]) == {"time", "entity_id", "pm1", "pm10", "pm25", "o3", "no2"}
+    assert all(isinstance(r["entity_id"], int) and r["time"].endswith("Z") for r in air)
+    assert any("." in r["time"] for r in air) and sum(r["o3"] is None for r in air) > len(air) * 0.8
+    assert [r["time"][:19] for r in air] == sorted(r["time"][:19] for r in air)  # oldest first
+    assert set(datasets.rows("moms-traffic-count", NOW)[0]) == {"time", "entity_id", "count"}
+    # Both UTC and local offsets appear elsewhere.
     assert datasets.rows("gr-soil-weather", NOW)[0]["timestamp"].endswith("Z")
-    assert datasets.rows("moms-air-qualkity-measurements", NOW)[0]["time"].endswith("+01:00")

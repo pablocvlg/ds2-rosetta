@@ -10,7 +10,7 @@ import time
 from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from urllib.parse import parse_qsl, quote, urlencode, urljoin, urlsplit, urlunsplit
 
 import httpx
@@ -68,6 +68,7 @@ class Provenance:
     test_data: bool = False
     truncated: bool = False
     notes: list[str] = field(default_factory=list)
+    data_end: str | None = None  # the newest record's date, when the recent window was empty
 
 
 @dataclass
@@ -114,11 +115,13 @@ class Connector:
         http=None,
         sleep: Callable[[float], None] | None = None,
         clock: Callable[[], float] | None = None,
+        today: Callable[[], datetime] | None = None,
     ):
         self.settings = settings
         self.http = http or httpx.Client(timeout=HTTP_TIMEOUT, verify=settings.edc_verify_tls)
         self._sleep = sleep or (lambda seconds: time.sleep(seconds))
         self._clock = clock or time.monotonic
+        self._today = today or (lambda: datetime.now(UTC))
         self.calls: deque[dict] = deque(maxlen=500)
         self._agreements: dict[str, Agreement] | None = None
         self._edrs: dict[str, Edr] = {}
@@ -300,7 +303,7 @@ class Connector:
             headers = {"Authorization": f"{self.settings.edc_auth_prefix}{edr.token}"}
             response = self._send("GET", url, headers, dataset=dataset.id)
             if response.status_code in (401, 403) and attempt == 1:
-                del self._edrs[asset_id]
+                self._edrs.pop(asset_id, None)
                 continue
             if not 200 <= response.status_code < 300:
                 self._edrs.pop(asset_id, None)
@@ -308,6 +311,99 @@ class Connector:
                     f"GET {urlsplit(url).path}: HTTP {response.status_code}", response.status_code
                 )
             return response, url, edr
+
+    def _fetch(self, dataset: Dataset, by_hand: Edr | None, path: str, query: dict):
+        """One data request, in direct or management mode."""
+        def url_for(edr: Edr) -> str:
+            url = edr.endpoint
+            if path:
+                parts = urlsplit(url)
+                url = urlunsplit(parts._replace(path=parts.path.rstrip("/") + "/" + path.lstrip("/")))
+            return _with_query(url, query)
+
+        if by_hand:
+            return self._get_direct(dataset, url_for, by_hand)
+        return self._get_data(dataset, url_for)
+
+    def _pull_window(self, dataset: Dataset, by_hand: Edr | None, path: str, params: dict, from_name: str) -> Pull:
+        """The recent rows of a page/total endpoint that lists the oldest rows first.
+
+        If the window holds more than max_pages, its newest pages are taken. If it is
+        empty, the newest pages of the whole dataset are taken instead.
+        """
+        paging = (dataset.direct_paging if by_hand else dataset.paging) or {}
+        if paging.get("style") != "page-total":
+            raise ConnectorError("a window needs paging style page-total")
+        size = paging.get("size") or 200
+        first = paging.get("first_page", 1)
+        provenance = Provenance(dataset.id, dataset.asset_id, None, None, self._today())
+        since = (self._today() - timedelta(days=dataset.window.get("days", 7))).astimezone(UTC)
+
+        def page(number: int, extra: dict) -> tuple[list, int]:
+            query = {**params, **extra, paging.get("page_param", "page"): str(number),
+                     paging.get("size_param", "pageSize"): str(size)}
+            response, url, edr = self._fetch(dataset, by_hand, path, query)
+            kind, document = parse.load_document(response.content, response.headers.get("content-type", ""))
+            items = total = None
+            if isinstance(document, dict):
+                items = document.get(paging.get("items_field", "items"))
+                total = document.get(paging.get("total_field", "total"))
+            if not isinstance(items, list) or not isinstance(total, int):
+                raise ConnectorError(f"GET {urlsplit(url).path}: expected a list of items and a total")
+            provenance.agreement_id, provenance.transfer_id = edr.agreement_id or None, edr.transfer_id or None
+            if response.headers.get(TEST_DATA_HEADER, "").lower() == "true":
+                provenance.test_data = True
+            return parse.records_from("json", items, dataset.timezone, parse.time_fields(dataset.roles)), total
+
+        window = {from_name: since.strftime("%Y-%m-%dT%H:%M:%SZ")}
+        head, total = page(first, window)
+        latest = not head and not total
+        limit = paging.get("max_pages", DEFAULT_MAX_PAGES)
+        if latest:
+            window, limit = {}, dataset.window.get("latest_pages", limit)
+            head, total = page(first, window)
+        records: list[dict] = []
+        if head:
+            per_page = len(head) if len(head) < min(size, total) else size  # the server may cap the size
+            last = first + max(0, total - 1) // per_page
+            start = max(first, last - limit + 1)
+            previous = None
+            for number in range(start, last + 1):
+                rows = head if number == first else page(number, window)[0]
+                if not rows or rows == previous:
+                    provenance.truncated = True
+                    provenance.notes.append("the pages ended early or repeated")
+                    break
+                records += rows
+                previous = rows
+                provenance.pages += 1
+            if start > first and not latest:
+                provenance.truncated = True
+                provenance.notes.append(f"only the newest {limit} pages of the period were fetched")
+        if latest and records:
+            times = [r["time"] for r in records if isinstance(r.get("time"), datetime)]
+            if times:
+                provenance.data_end = max(times).date().isoformat()
+                provenance.notes.append(
+                    f"no records in the last {dataset.window.get('days', 7)} days: these are the newest, "
+                    f"and the data ends on {provenance.data_end}")
+        for note in provenance.notes:
+            log.warning("%s: %s", dataset.id, note)
+        provenance.rows = len(records)
+        provenance.fetched_at = datetime.now(UTC)
+        return Pull(records, provenance)
+
+    def lookup(self, dataset: Dataset, value: str):
+        """One lookup call: (the JSON answer, which may be None, and whether it is test data)."""
+        entry = self.direct_entry(dataset.id)
+        by_hand = Edr(entry.endpoint, entry.token) if entry else None
+        path = dataset.direct_path if entry else dataset.path
+        response, url, edr = self._fetch(dataset, by_hand, path, {dataset.lookup.get("param", "id"): value})
+        try:
+            document = response.json()
+        except ValueError:
+            raise ConnectorError(f"GET {urlsplit(url).path}: the answer is not JSON") from None
+        return document, response.headers.get(TEST_DATA_HEADER, "").lower() == "true", edr
 
     def pull(self, dataset: Dataset, filters: dict | None = None) -> Pull:
         """All records of a dataset. `filters` uses the registry's filter names."""
@@ -320,6 +416,9 @@ class Connector:
             if name not in names:
                 raise ValueError(f"{dataset.id} has no filter {name!r}")
             params[names[name]] = str(value)
+
+        if dataset.window and not filters and "from_time" in names and names["from_time"] not in params:
+            return self._pull_window(dataset, by_hand, path, params, names["from_time"])
 
         paging = (dataset.direct_paging if entry else dataset.paging) or {}
         style = paging.get("style")

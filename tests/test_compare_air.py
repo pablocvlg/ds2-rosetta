@@ -41,7 +41,7 @@ def test_planted_patterns_and_shared_period():
     assert ms["pm10"]["mean"] > cluj["pm10"]["mean"] and "higher in Murska Sobota" in facts["differences"][0]
     assert facts["limits_ug_m3"]["pm10_eu_daily_mean"] == 50 and facts["limits_ug_m3"]["pm10_who_24h"] == 45
     assert ms["pm25"]["days_over_who_24h_guideline"] > 0 and cluj["pm25"] is None
-    assert "assumed" in ms["unit_note"]
+    assert ms["unit_note"] == "" and "assumed" in cluj["unit_note"]
     assert [s["dataset_id"] for s in result["sources"]] == [MS, CLUJ]
     json.dumps(result)
 
@@ -89,7 +89,7 @@ def test_a_period_can_be_asked_for():
     result = compare_air(library(), "yesterday")
     assert result["facts"]["shared_period"]["text"] == "3 December 2026"
     assert "same 1 day." in result["facts"]["period_note"]
-    assert cities(result)["Murska Sobota"]["readings"] == 5 * 24
+    assert cities(result)["Murska Sobota"]["readings"] == 5 * 24 * 4
     missing = compare_air(library(), "2020")
     assert not cities(missing)["Cluj-Napoca"]["available"]
     assert "has data from 6 November 2026" in cities(missing)["Cluj-Napoca"]["note"]

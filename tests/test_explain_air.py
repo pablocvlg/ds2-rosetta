@@ -9,13 +9,19 @@ from tests.connector_helpers import NOW
 from tests.insights_helpers import library
 
 MS, CLUJ = "moms-air-qualkity-measurements", "cluj-airquality-history"
-SENSORS, DISTRICTS, STREETS = "moms-air-quality-sensors", "moms-city-districts", "moms-streets"
-COUNTS, COUNTERS = "moms-traffic-count", "moms-traffic-counters"
+GEO, DISTRICTS, STREETS = "moms-get-geo", "moms-city-districts", "moms-streets"
+COUNTS = "moms-traffic-count"
 
 
 def metres(a, b) -> float:
     x = (b[1] - a[1]) * math.cos(math.radians(a[0])) * 111_195
     return math.hypot(x, (b[0] - a[0]) * 111_195)
+
+
+def positions() -> dict:
+    """(latitude, longitude) of every sensor and counter, as Get Geo answers."""
+    return {r["entity_id"]: tuple(reversed(r["geometry"]["coordinates"]))
+            for r in datasets.rows(GEO, NOW) if r["geometry"]["type"] == "Point"}
 
 
 def expected_district(lat, lon) -> str:
@@ -28,32 +34,42 @@ def expected_district(lat, lon) -> str:
 
 def expected_street(lat, lon) -> tuple[str, float]:
     """The nearest street, by sampling points along every line."""
+    names = {r["id"]: r["naziv"] for r in datasets.rows(STREETS, NOW)}
     found = []
-    for feature in datasets.rows(STREETS, NOW):
-        line = feature["geometry"]["coordinates"]
+    for row in datasets.rows(GEO, NOW):
+        if row["entity_id"] not in names:
+            continue
+        line = row["geometry"]["coordinates"][0]
         for (x1, y1), (x2, y2) in zip(line, line[1:]):
             found += [(metres((lat, lon), (y1 + (y2 - y1) * t / 500, x1 + (x2 - x1) * t / 500)),
-                       feature["properties"]["name"]) for t in range(501)]
+                       names[row["entity_id"]]) for t in range(501)]
     distance, name = min(found)
     return name, distance
 
 
 def test_districts_streets_and_worst_place():
-    metadata = {s["name"]: s for s in datasets.rows(SENSORS, NOW)}
+    places = positions()
     facts = explain_air(library(), "murska-sobota")["facts"]
     assert len(facts["sensors"]) == 5
     for sensor in facts["sensors"]:
-        row = metadata[sensor["name"]]
-        assert sensor["district"] == expected_district(row["latitude"], row["longitude"])
-        street, distance = expected_street(row["latitude"], row["longitude"])
+        here = places[int(sensor["sensor"])]
+        assert sensor["district"] == expected_district(*here)
+        street, distance = expected_street(*here)
         assert sensor["street"] == street and abs(sensor["street_distance_m"] - distance) <= 3
     # The mock adds 3 µg/m³ per sensor number, so the fifth is the worst.
-    assert facts["worst_place"]["name"] == "SYN senzor 5" == facts["sensors"][0]["name"]
+    assert facts["worst_place"]["name"] == "sensor 105" == facts["sensors"][0]["name"]
     assert facts["worst_place"]["district"] == facts["sensors"][0]["district"]
-    counters = datasets.rows(COUNTERS, NOW)
-    here = (metadata["SYN senzor 5"]["latitude"], metadata["SYN senzor 5"]["longitude"])
-    closest = min(counters, key=lambda c: metres(here, (c["latitude"], c["longitude"])))
-    assert facts["worst_place"]["nearest_traffic_counter"]["name"] == closest["name"]
+    closest = min(datasets.TRAFFIC_COUNTERS, key=lambda c: metres(places[105], places[c]))
+    assert facts["worst_place"]["nearest_traffic_counter"]["name"] == f"counter {closest}"
+
+
+def test_a_sensor_outside_the_districts_and_a_missing_shape():
+    far = [{**r, "geometry": {"type": "Point", "coordinates": [16.5, 46.9]}} if r["entity_id"] == 105 else r
+           for r in datasets.rows(GEO, NOW)]
+    facts = explain_air(library({GEO: far}), "ms")["facts"]
+    assert facts["worst_place"]["district"] == "outside the five city districts"
+    unknown = [{**r, "geometry": None} if r["entity_id"] == 5414 else r for r in far]
+    assert explain_air(library({GEO: unknown}), "ms")["facts"]["worst_place"]["district"] is None
 
 
 def test_planted_causes():
@@ -72,7 +88,7 @@ def test_planted_causes():
     assert any(e["indicator"] == "traffic counts" and "no traffic counts" in e["finding"]
                for e in cluj["likely_cause"]["evidence"])
     assert [s["dataset_id"] for s in explain_air(library(), "cluj")["sources"]] == [CLUJ]
-    assert len(ms["sources"]) == 6
+    assert len(ms["sources"]) == 5
     json.dumps(ms)
 
 
@@ -81,7 +97,7 @@ def test_yesterday_is_judged_on_the_weeks_before_it():
     assert facts["period_text"] == "3 December 2026" and facts["pm10"]["days_with_data"] == 1
     assert facts["likely_cause"]["based_on"] == "6 November 2026 to 3 December 2026"
     assert facts["likely_cause"]["category"] == "heating"
-    rows = [r for r in datasets.rows(MS, NOW) if r["time"].startswith("2026-12-03")]
+    rows = [r for r in datasets.rows(MS, NOW) if "2026-12-02T23" <= r["time"] < "2026-12-03T23"]
     assert facts["pm10"]["max"] == max(r["pm10"] for r in rows)
     assert facts["pm10"]["mean"] == round(sum(r["pm10"] for r in rows) / len(rows), 1)
 
@@ -89,11 +105,11 @@ def test_yesterday_is_judged_on_the_weeks_before_it():
 def test_coverage_reports_the_silent_sensor():
     coverage = explain_air(library(), "ms")["facts"]["coverage"]
     assert coverage["sensors_listed"] == coverage["sensors_reporting"] == 5
-    assert coverage["longest_gaps"][0]["sensor"] == "SYN senzor 3"
+    assert coverage["longest_gaps"][0]["sensor"] == "sensor 103"
     assert coverage["longest_gaps"][0]["length"] == "3 days"
     during = (NOW - timedelta(days=9)).date().isoformat()
     silent = explain_air(library(), "ms", during)["facts"]["coverage"]
-    assert silent["silent_sensors"] == ["SYN senzor 3"] and silent["share_of_expected_readings_percent"] == 80
+    assert silent["silent_sensors"] == ["sensor 103"] and silent["share_of_expected_readings_percent"] == 80
 
 
 def made(level, days=28, sensors=("A", "B", "C"), temperature=None, noise=1.0, seed=1):
@@ -104,7 +120,7 @@ def made(level, days=28, sensors=("A", "B", "C"), temperature=None, noise=1.0, s
     for h in range(days * 24):
         moment = start + timedelta(hours=h)
         for sensor in sensors:
-            row = {"sensor_id": sensor, "time": moment.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            row = {"entity_id": sensor, "time": moment.strftime("%Y-%m-%dT%H:%M:%SZ"),
                    "pm10": round(level(h % 24, h // 24, moment) + rng.uniform(-noise, noise), 2)}
             if temperature:
                 row["temperature"] = temperature(h // 24)
@@ -131,14 +147,14 @@ def test_traffic_counts_that_follow_the_air():
         return 30 if moment.weekday() >= 5 else 60
 
     air = made(shape)
-    counts = [{"counter_id": "T1", "time": r["time"], "vehicles": int(r["pm10"]) * 5}
+    counts = [{"entity_id": "T1", "time": r["time"], "count": int(r["pm10"]) * 5}
               for r in made(shape, sensors=("x",), noise=0)]
     result = explain_air(library({MS: air, COUNTS: counts}), "ms")["facts"]
     assert result["traffic"]["supports_traffic"] is True and result["traffic"]["strength"] in ("moderate", "strong")
     assert result["likely_cause"]["category"] == "traffic"
     assert result["likely_cause"]["confidence"] == "medium"
     # The same peaks with counts that do not follow them: no more than low confidence in anything.
-    flat = [{**c, "vehicles": 100 + i % 5} for i, c in enumerate(counts)]
+    flat = [{**c, "count": 100 + i % 5} for i, c in enumerate(counts)]
     other = cause_of(air, **{COUNTS: flat})
     assert other["category"] in ("regional", "unclear") and other["confidence"] == "low"
 
@@ -155,11 +171,11 @@ def test_regional_and_unclear():
 
 
 def test_missing_context_datasets():
-    result = explain_air(library(broken=[SENSORS, DISTRICTS, STREETS, COUNTS, COUNTERS]), "ms")
+    result = explain_air(library(broken=[GEO, DISTRICTS, STREETS, COUNTS]), "ms")
     facts = result["facts"]
     assert result["status"] == "ok" and facts["available"]
-    assert len(facts["unavailable_datasets"]) == 5
-    assert facts["worst_place"]["district"] is None and facts["worst_place"]["name"] == "SYN-AQ-5"
+    assert len(facts["unavailable_datasets"]) == 4
+    assert facts["worst_place"]["district"] is None and facts["worst_place"]["name"] == "sensor 105"
     assert facts["traffic"]["available"] is False and facts["likely_cause"]["category"] == "heating"
     assert len(facts["notes"]) == 3
     gone = explain_air(library(broken=[MS]), "ms")
@@ -174,7 +190,7 @@ def test_geojson_sensors_and_districts_under_other_names():
         {"type": "Feature", "properties": {"NAZIV": "Center"}, "geometry": {"type": "Polygon", "coordinates": [
             [[16.1, 46.6], [16.2, 46.6], [16.2, 46.7], [16.1, 46.7], [16.1, 46.6]]]}}]}
     rows = made(lambda *a: 30, sensors=("A",), days=3)
-    facts = explain_air(library({MS: rows, SENSORS: sensors, DISTRICTS: districts}), "ms")["facts"]
+    facts = explain_air(library({MS: rows, GEO: sensors, DISTRICTS: districts}), "ms")["facts"]
     assert facts["worst_place"]["name"] == "Postaja A" and facts["worst_place"]["district"] == "Center"
 
 
@@ -182,3 +198,14 @@ def test_unknown_city_and_empty_period():
     assert explain_air(library(), "Ljubljana")["status"] == "error"
     empty = explain_air(library(), "ms", "2020")["facts"]
     assert not empty["available"] and "The data runs from 6 November 2026" in empty["note"]
+
+
+def test_traffic_that_ended_before_the_period():
+    """The counts stop weeks ago: say when, and judge the cause from the daily pattern alone."""
+    old = [r for r in datasets.rows(COUNTS, NOW) if r["time"] < "2026-11-20"]
+    facts = explain_air(library({COUNTS: old}), "ms", "yesterday")["facts"]
+    assert facts["traffic"]["available"] is False and facts["traffic"]["data_ends"] == "20 November 2026"
+    assert "traffic data ends on 20 November 2026" in facts["traffic"]["finding"]
+    cause = facts["likely_cause"]
+    assert cause["text"].startswith("Most consistent with heating") and cause["confidence"] == "low"
+    assert [e["indicator"] for e in cause["evidence"]] == ["time of day", "traffic counts"]

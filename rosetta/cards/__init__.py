@@ -39,6 +39,25 @@ def _provenance(provenance) -> dict | None:
     }
 
 
+def add_shape_count(card: dict, dataset: Dataset, registry, get_entry) -> dict:
+    """For a geo dataset whose shapes come from a lookup: how many of its items have one."""
+    if dataset.kind != "geo" or card["status"] == "unavailable":
+        return card
+    for other in registry:
+        key = next((s.get("field", "id") for s in other.lookup.get("sources", []) if s["dataset"] == dataset.id), None)
+        if key is None:
+            continue
+        ids = {str(r.get(key)) for r in get_entry(dataset.id).records if r.get(key) is not None}
+        entry = get_entry(other.id)
+        name = other.lookup.get("key", "entity_id")
+        count = sum(str(r.get(name)) in ids and bool(r.get("geometry")) for r in entry.records)
+        text = (f"Shapes from {other.title}: {count} of {len(ids)}." if entry.status != "unavailable"
+                else f"Shapes from {other.title} are not available.")
+        card["caveats"] = [*card["caveats"], text]
+        card["shapes"] = {"count": count, "of": len(ids), "from": other.id}
+    return card
+
+
 def build_card(dataset: Dataset, entry: Entry, now: datetime | None = None) -> dict:
     """The card for one dataset. An unavailable dataset gets a card that says so."""
     now = now or datetime.now(UTC)

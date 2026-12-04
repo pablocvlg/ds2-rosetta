@@ -11,7 +11,7 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 
-from rosetta.cards import build_card, labels_for, profile
+from rosetta.cards import add_shape_count, build_card, labels_for, profile
 from rosetta.catalog.registry import Dataset, load_registry
 from rosetta.config import Settings, get_settings
 from rosetta.store import Entry, Store
@@ -193,6 +193,7 @@ class Library:
             return cached[2]
         try:
             card = build_card(dataset, entry, now)
+            card = add_shape_count(card, dataset, self.store.registry, self.store.get)
         except Exception as error:  # odd data must not take the app down
             log.warning("%s: no card (%s)", dataset_id, type(error).__name__)
             message = f"the card could not be built ({type(error).__name__})"

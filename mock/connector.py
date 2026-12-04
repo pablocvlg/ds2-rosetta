@@ -294,6 +294,10 @@ def create_app(
             raise HTTPException(403, "this token is for another dataset")
         if dataset_id in state.broken_data:
             raise HTTPException(500, "dataset broken")
+        if dataset.lookup:
+            return looked_up(dataset, request)
+        if dataset.paging and dataset.paging["style"] == "page-total":
+            return enveloped(dataset, dataset.paging, dataset.filters, request)
         rows = filtered(dataset, all_rows(dataset_id), request.query_params)
         if dataset.paging:
             return paged(dataset, rows, request)
@@ -302,7 +306,7 @@ def create_app(
 
     @app.get("/direct/{asset_id}")
     def direct_data(asset_id: str, request: Request):
-        """The Portal style: the bare token, page/pageSize/total/items, fromTime/toTime."""
+        """The Portal style: the bare token."""
         dataset = state.registry.by_asset(asset_id)
         header = request.headers.get("authorization", "")
         expected = state.portal_tokens.get(dataset.id) if dataset else None
@@ -310,12 +314,24 @@ def create_app(
             raise HTTPException(401, "missing, unknown or expired token")
         if dataset.id in state.broken_data:
             raise HTTPException(500, "dataset broken")
+        if dataset.lookup:
+            return looked_up(dataset, request)
+        return enveloped(dataset, dataset.direct_paging or {}, dataset.direct_filters, request)
+
+    def looked_up(dataset: Dataset, request: Request) -> Response:
+        """A GeoJSON geometry [lon, lat], or null for an unknown id."""
+        wanted = request.query_params.get(dataset.lookup.get("param", "id"))
+        row = next((r for r in all_rows(dataset.id) if str(r["entity_id"]) == wanted), None)
+        document = row and row["geometry"]
+        return Response(json.dumps(document), headers={"content-type": "application/json", TEST_DATA_HEADER: "true"})
+
+    def enveloped(dataset: Dataset, paging: dict, filters: dict, request: Request) -> Response:
+        """page/pageSize/total/items, oldest first, fromTime/toTime."""
         query = request.query_params
-        paging = dataset.direct_paging or {}
         rows = filtered(dataset, all_rows(dataset.id), query)
         zone = ZoneInfo(dataset.timezone)
         for logical, keep in (("from_time", lambda a, b: a >= b), ("to_time", lambda a, b: a <= b)):
-            value = query.get(dataset.direct_filters.get(logical, ""))
+            value = query.get(filters.get(logical, ""))
             if not value:
                 continue
             limit = parse.parse_time(value, zone)

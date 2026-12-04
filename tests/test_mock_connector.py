@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 from mock import datasets
 from mock.connector import SHARED_ENDPOINT, TEST_DATA_HEADER, VOCAB, create_app
 from rosetta.catalog.registry import Registry, load_registry
+from tests.connector_helpers import WIRED
 
 NOW = datetime(2026, 12, 4, 9, 30, tzinfo=UTC)
 REGISTRY = load_registry("config/datasets.yaml")
@@ -88,7 +89,7 @@ def test_full_flow_for_every_dataset(flow, dataset_id):
 
 
 def test_changed_asset_ids_still_work():
-    renamed = Registry({d.id: dataclasses.replace(d, asset_id=f"renamed-{d.id}") for d in REGISTRY})
+    renamed = Registry({d.id: dataclasses.replace(d, asset_id=f"renamed-{d.id}") for d in WIRED})
     flow = Flow(renamed)
     for dataset_id in ("gr-crop-yield", "moms-streets"):
         endpoint, token = flow.edr(dataset_id)
@@ -109,10 +110,10 @@ def test_all_jsonld_forms_appear(flow):
 
 def test_query_spec_pages_and_old_agreement(flow):
     everything = flow.query("/v3/contractagreements/request")
-    assert len(everything) == 16  # one superseded agreement on top of the 15
+    assert len(everything) == 15  # one superseded agreement on top of the 14
     assets = [read(a, "assetId") for a in everything]
-    assert set(assets) == {d.asset_id for d in REGISTRY}
-    assert len(flow.query("/v3/contractagreements/request", offset=10, limit=10)) == 6
+    assert set(assets) == {d.asset_id for d in WIRED}
+    assert len(flow.query("/v3/contractagreements/request", offset=10, limit=10)) == 5
 
 
 def test_malformed_bodies_are_rejected(flow):

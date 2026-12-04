@@ -17,7 +17,7 @@ from pathlib import Path
 from rosetta.catalog.registry import Dataset, Registry
 from rosetta.config import Settings
 from rosetta.connector.edc import Connector, ConnectorError, Provenance, Pull
-from rosetta.ingest import parse
+from rosetta.ingest import lookup, parse
 
 log = logging.getLogger(__name__)
 
@@ -100,7 +100,7 @@ class Store:
         self.connector = connector
         if connector is None and settings.mode == "live":
             try:
-                self.connector = Connector(settings)
+                self.connector = Connector(settings, today=now)
             except Exception as error:
                 log.warning("cannot create the Connector client (%s)", type(error).__name__)
         self._now = now or (lambda: datetime.now(UTC))
@@ -153,13 +153,24 @@ class Store:
                 log.warning("%s: snapshot not read (%s)", dataset.id, type(error).__name__)
         return Entry(dataset.id, "unavailable", error=message)
 
+    def _lookup_ids(self, dataset: Dataset) -> set[str]:
+        found = set()
+        for source, field_name in lookup.sources(dataset):
+            found |= lookup.ids_in(self.get(source).records, field_name)
+        return found
+
     def _load(self, dataset: Dataset) -> Pull:
+        if not dataset.wired:
+            raise ConnectorError("not connected yet: its format is to be confirmed")
         if self.settings.mode == "synthetic":
             return synthetic_pull(dataset, self._now())
         if self.settings.mode == "replay":
             return load_snapshot(self.settings.data_dir, dataset)
         if self.connector is None:
             raise ConnectorError("no Connector client")
-        pull = self.connector.pull(dataset)
+        if dataset.lookup:
+            pull = lookup.pull(self.connector, dataset, self._lookup_ids(dataset), self.settings.data_dir)
+        else:
+            pull = self.connector.pull(dataset)
         save_snapshot(self.settings.data_dir, pull)
         return pull

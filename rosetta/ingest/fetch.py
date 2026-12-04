@@ -12,6 +12,7 @@ from rosetta.catalog.registry import Registry, load_registry
 from rosetta.config import Settings, get_settings
 from rosetta.connector import direct
 from rosetta.connector.edc import Connector, ConnectorError
+from rosetta.ingest import lookup
 from rosetta.ingest.parse import ParseError
 from rosetta.store import save_snapshot
 
@@ -35,7 +36,16 @@ def fetch_dataset(connector: Connector, registry: Registry, settings: Settings, 
     if dataset is None:
         print(f"Unknown dataset {dataset_id!r}. Known: {', '.join(registry.datasets)}", file=sys.stderr)
         return 2
-    pull = connector.pull(dataset)
+    if not dataset.wired:
+        print(f"{dataset.id} is not connected yet: its format is to be confirmed.", file=sys.stderr)
+        return 2
+    if dataset.lookup:
+        ids = set()
+        for source, field_name in lookup.sources(dataset):
+            ids |= lookup.ids_in(connector.pull(registry.get(source)).records, field_name)
+        pull = lookup.pull(connector, dataset, ids, settings.data_dir)
+    else:
+        pull = connector.pull(dataset)
     p = pull.provenance
     if p.test_data:
         print("TEST DATA")
@@ -46,7 +56,9 @@ def fetch_dataset(connector: Connector, registry: Registry, settings: Settings, 
         print("direct endpoint (token from the Portal)")
     print(f"fetched at {p.fetched_at.isoformat(timespec='seconds')}")
     if p.truncated:
-        print(f"TRUNCATED: {'; '.join(p.notes)}")
+        print("TRUNCATED")
+    for note in p.notes:
+        print(f"note: {note}")
     names = dict.fromkeys(name for record in pull.records for name in record)
     print(f"fields: {', '.join(names)}")
     path = save_snapshot(settings.data_dir, pull)

@@ -10,7 +10,8 @@ def test_shipped_registry_is_complete():
     registry = load_registry(REGISTRY)
     assert registry.problems == []
     assert len(registry) == 15
-    assert set(registry.datasets) == set(datasets.DATASETS)
+    assert set(registry.datasets) == set(datasets.DATASETS) | {"gr-air-quality-v2"}
+    assert not registry.get("gr-air-quality-v2").wired
     assert len({d.asset_id for d in registry}) == 15
     for dataset in registry:
         assert dataset.timezone == PILOT_ZONES[dataset.pilot]

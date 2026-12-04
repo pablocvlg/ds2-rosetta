@@ -20,11 +20,10 @@ CITIES = {
     "murska-sobota": {
         "name": "Murska Sobota",
         "readings": "moms-air-qualkity-measurements",
-        "sensors": "moms-air-quality-sensors",
+        "geo": "moms-get-geo",
         "districts": "moms-city-districts",
         "streets": "moms-streets",
         "counts": "moms-traffic-count",
-        "counters": "moms-traffic-counters",
     },
     "cluj": {"name": "Cluj-Napoca", "readings": "cluj-airquality-history"},
 }
@@ -365,6 +364,11 @@ class Sensor:
     position: tuple[float, float] | None
 
 
+def numbered(what: str, key: str) -> str:
+    """'sensor 101' for a bare number; other ids stand for themselves."""
+    return f"{what} {key}" if key.isdigit() else key or f"the {what}"
+
+
 def sensor_places(metadata: Loaded | None, readings: Loaded, points: list[Point]) -> tuple[dict, set]:
     """({entity: Sensor}, the entities the sensor list names), joined to the readings."""
     entities = {p.entity for p in points}
@@ -373,8 +377,8 @@ def sensor_places(metadata: Loaded | None, readings: Loaded, points: list[Point]
         entity, name = metadata.table.roles.entity, name_field(metadata)
         for row in range(metadata.table.rows):
             key = key_text(cell(metadata, entity, row))
-            if key:
-                label = key_text(cell(metadata, name, row)) or key
+            if key and link_key(key, entities) in entities:  # the lookup also covers traffic counters
+                label = key_text(cell(metadata, name, row)) or numbered("sensor", key)
                 found[link_key(key, entities)] = Sensor(label, geo.location(metadata, row))
     listed = set(found)
     # Where there is no list, or it gives no position, the readings may.
@@ -385,32 +389,47 @@ def sensor_places(metadata: Loaded | None, readings: Loaded, points: list[Point]
     for entity, row in first_row.items():
         known = found.get(entity)
         if known is None:
-            found[entity] = Sensor(key_text(cell(readings, label, row)) or entity or "the sensor",
+            found[entity] = Sensor(key_text(cell(readings, label, row)) or numbered("sensor", entity),
                                    geo.location(readings, row))
         elif known.position is None:
             found[entity] = Sensor(known.name, geo.location(readings, row))
     return found, listed
 
 
-def shapes(loaded: Loaded | None) -> list[tuple[str, dict]]:
-    """(name, geometry) of each district or street."""
-    if loaded is None or not loaded.ok or not loaded.table.roles.geometry:
+def shapes(loaded: Loaded | None, places: Loaded | None = None) -> list[tuple[str, dict | None]]:
+    """(name, geometry or None) of each district or street. The geometry is its own, or looked up by id."""
+    if loaded is None or not loaded.ok:
         return []
+    looked_up = {}
+    if places is not None and places.ok and places.table.roles.geometry:
+        for row in range(places.table.rows):
+            key = key_text(cell(places, places.table.roles.entity, row))
+            looked_up[key] = cell(places, places.table.roles.geometry, row)
     name = name_field(loaded)
     out = []
     for row in range(loaded.table.rows):
-        geometry, label = cell(loaded, loaded.table.roles.geometry, row), key_text(cell(loaded, name, row))
-        if isinstance(geometry, dict) and label:
-            out.append((label, geometry))
+        label = key_text(cell(loaded, name, row))
+        geometry = cell(loaded, loaded.table.roles.geometry, row) or looked_up.get(
+            key_text(cell(loaded, loaded.table.roles.entity, row)))
+        if label:
+            out.append((label, geometry if isinstance(geometry, dict) else None))
     return out
+
+
+NUMBER_WORDS = {2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine"}
 
 
 def where(position, districts: list, streets: list) -> dict:
     out = {"district": None, "street": None, "street_distance_m": None}
     if position is None:
         return out
-    out["district"] = next((name for name, shape in districts if geo.contains(shape, position)), None)
-    near = [(d, name) for name, shape in streets if (d := geo.line_distance_m(position, shape)) is not None]
+    out["district"] = next((name for name, shape in districts if shape and geo.contains(shape, position)), None)
+    # "Outside" can only be said when every district has its shape.
+    if out["district"] is None and len(districts) > 1 and all(shape for _, shape in districts):
+        count = NUMBER_WORDS.get(len(districts), str(len(districts)))
+        out["district"] = f"outside the {count} city districts"
+    near = [(d, name) for name, shape in streets
+            if shape and (d := geo.line_distance_m(position, shape)) is not None]
     if near:
         distance, out["street"] = min(near)
         out["street_distance_m"] = round(distance)
@@ -443,6 +462,26 @@ def hourly_traffic(counts: Loaded) -> dict[datetime, float]:
     for (_, hour), total in totals.items():
         by_hour[hour].append(total)
     return {hour: mean(values) for hour, values in by_hour.items()}
+
+
+def no_traffic_note(counts: Loaded, points: list[Point]) -> dict | None:
+    """The link to report when the period of `points` has no traffic data at all, else None."""
+    traffic = hourly_traffic(counts)
+    air = _hourly_mean(points)
+    if not traffic or set(air) & set(traffic):
+        return None
+    zone = points[0].moment.tzinfo
+    first, last = (m.astimezone(zone) for m in (min(traffic), max(traffic)))
+    if max(traffic) < min(air):
+        when = f"The traffic data ends on {day_text(last)}"
+    elif min(traffic) > max(air):
+        when = f"The traffic data starts on {day_text(first)}"
+    else:
+        when = f"The traffic data runs from {range_text(first, last)} with a gap"
+    return {"available": False, "correlation": None, "strength": None, "matched_hours": 0,
+            "traffic_peak_hours_text": None, "supports_traffic": None, "data_ends": day_text(last),
+            "finding": f"{when}, so there is none for this period and traffic is not compared. "
+                       "The likely cause comes from the daily pattern alone."}
 
 
 def _hourly_mean(points: list[Point]) -> dict[datetime, float]:
@@ -486,6 +525,23 @@ def traffic_link(counts: Loaded, points: list[Point]) -> dict:
     supports = True if r >= 0.4 else False if r < 0.2 else None
     return {**out, "available": True, "correlation": round(r, 2), "strength": size,
             "traffic_peak_hours_text": hour_text(busiest) or None, "supports_traffic": supports, "finding": finding}
+
+
+def nearest_counter(counts: Loaded | None, places: Loaded | None, position) -> dict | None:
+    """The located traffic counter closest to `position`."""
+    if not position or counts is None or not counts.ok or places is None or not places.ok:
+        return None
+    counters = {key_text(v) for v in counts.table.cells(counts.table.roles.entity)} - {""}
+    near = []
+    for row in range(places.table.rows):
+        key = key_text(cell(places, places.table.roles.entity, row))
+        found = geo.location(places, row)
+        if key in counters and found:
+            near.append((geo.haversine_m(position, found), numbered("counter", key)))
+    if not near:
+        return None
+    distance, name = min(near)
+    return {"name": name, "distance_m": round(distance)}
 
 
 # --- Likely cause ------------------------------------------------------------
@@ -543,7 +599,9 @@ def sensors_together(points: list[Point]) -> float | None:
     usual = {key: mean(values) for key, values in cycle.items()}
     rest: dict[str, dict] = defaultdict(dict)
     for p in points:
-        rest[p.entity][p.moment.astimezone(UTC)] = p.value - usual[p.entity, p.moment.hour]
+        hour = p.moment.astimezone(UTC).replace(minute=0, second=0, microsecond=0)
+        rest[p.entity].setdefault(hour, []).append(p.value - usual[p.entity, p.moment.hour])
+    rest = {entity: {hour: mean(v) for hour, v in own.items()} for entity, own in rest.items()}
     names = sorted(rest)[:LISTED]
     found = []
     for i, a in enumerate(names):
@@ -556,7 +614,8 @@ def sensors_together(points: list[Point]) -> float | None:
     return median(found) if found else None
 
 
-def likely_cause(points: list[Point], temperature: Series | None, link: dict | None) -> dict:
+def likely_cause(points: list[Point], temperature: Series | None, link: dict | None,
+                 pattern_only: bool = False) -> dict:
     """PLAN section 10. Only ever "most consistent with"; confidence is low or medium."""
     pattern = daily_pattern(points)
     evening, rush = pattern["evening_mean"], pattern["rush_hour_mean"]
@@ -575,8 +634,12 @@ def likely_cause(points: list[Point], temperature: Series | None, link: dict | N
         verdict = link["supports_traffic"]
         evidence.append(_evidence("traffic counts", link["finding"], supports="traffic" if verdict else None,
                                   against="traffic" if verdict is False else None))
-    together = sensors_together(points)
-    if together is None:
+    if pattern_only:
+        evidence = [evidence[0], _evidence("traffic counts", link["finding"])]
+    together = None if pattern_only else sensors_together(points)
+    if pattern_only:
+        pass
+    elif together is None:
         evidence.append(_evidence("sensors together", "There are too few sensors to compare with each other."))
     elif together >= TOGETHER:
         evidence.append(_evidence("sensors together", "The sensors rise and fall together beyond their usual daily "
@@ -691,10 +754,10 @@ def explain_air(session: Session, city: str, period: str | None = None) -> dict:
         return {"city": place["name"], "available": False, "period_asked": period,
                 "note": f"No PM10 readings in the period asked for. The data runs from {range_text(first, last)}."}
 
-    extra = {key: session.load(place[key]) for key in ("sensors", "districts", "streets", "counts", "counters")
+    extra = {key: session.load(place[key]) for key in ("geo", "districts", "streets", "counts")
              if key in place}
-    sensors, listed = sensor_places(extra.get("sensors"), readings, pm10.points)
-    districts, streets = shapes(extra.get("districts")), shapes(extra.get("streets"))
+    sensors, listed = sensor_places(extra.get("geo"), readings, pm10.points)
+    districts, streets = shapes(extra.get("districts"), extra.get("geo")), shapes(extra.get("streets"), extra.get("geo"))
 
     limits = limits_for(readings)
     comparable, unit_note = unit_status(pm10)
@@ -734,30 +797,22 @@ def explain_air(session: Session, city: str, period: str | None = None) -> dict:
     if temperature:
         temperature.points = [p for p in temperature.points if p.moment.date() in basis_days]
         temperature = temperature if temperature.points else None
-    link = traffic_link(extra["counts"], basis) if "counts" in extra else None
-    cause = likely_cause(basis, temperature, link)
+    link, missing = None, None
+    if "counts" in extra:
+        missing = no_traffic_note(extra["counts"], points)
+        link = missing or traffic_link(extra["counts"], basis)
+    cause = likely_cause(basis, temperature, link, pattern_only=missing is not None)
     cause["based_on"] = range_text(min(basis_days), max(basis_days))
 
-    counter = None
-    counters = extra.get("counters")
-    position = sensors[worst["sensor"]].position
-    if counters is not None and counters.ok and position:
-        label, entity = name_field(counters), counters.table.roles.entity
-        near = [
-            (geo.haversine_m(position, found), key_text(cell(counters, label, row)) or key_text(cell(counters, entity, row)))
-            for row in range(counters.table.rows) if (found := geo.location(counters, row))
-        ]
-        if near:
-            distance, name = min(near)
-            counter = {"name": name, "distance_m": round(distance)}
+    counter = nearest_counter(extra.get("counts"), extra.get("geo"), sensors[worst["sensor"]].position)
 
     pm25 = series(readings, "pm25")
     pm25_points = [p for p in pm25.points if p.moment.date() in days] if pm25 else []
     pattern = daily_pattern(basis)
     notes = []
-    if "districts" in place and not districts:
+    if "districts" in place and not any(shape for _, shape in districts):
         notes.append("The districts are not available, so sensors are not placed in one.")
-    if "streets" in place and not streets:
+    if "streets" in place and not any(shape for _, shape in streets):
         notes.append("The streets are not available, so no nearest street is given.")
     if all(sensors[e].position is None for e in by_sensor):
         notes.append("The data gives no sensor positions.")

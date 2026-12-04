@@ -1,18 +1,31 @@
 """The mock Connector in-process behind the real client, with a fake clock."""
 
 import os
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from fastapi.testclient import TestClient
 
+from mock import datasets
 from mock.connector import create_app
 from rosetta.catalog.registry import load_registry
 from rosetta.config import get_settings
 from rosetta.connector.edc import Connector
+from rosetta.store import Store
 
 NOW = datetime(2026, 12, 4, 9, 30, tzinfo=UTC)
 BASE = "http://localhost:19193/api/management"
 REGISTRY = load_registry("config/datasets.yaml")
+WIRED = [d for d in REGISTRY if d.wired]
+
+
+def served(dataset_id: str) -> list[dict]:
+    """The rows a pull should bring: the whole mock dataset, or its recent window."""
+    rows = datasets.rows(dataset_id, NOW)
+    days = REGISTRY.get(dataset_id).window.get("days")
+    if not days:
+        return rows
+    since = (NOW - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%S")
+    return [r for r in rows if r["time"][:19] >= since]
 
 
 class FakeTime:
@@ -41,9 +54,13 @@ class Rig:
         })
         self.time = FakeTime()
         self.http = TestClient(self.app)
-        self.connector = Connector(self.settings, self.http, sleep=self.time.sleep, clock=self.time.clock)
+        self.connector = Connector(self.settings, self.http, sleep=self.time.sleep, clock=self.time.clock,
+                                   today=lambda: NOW)
 
     def pull(self, dataset_id: str, **options):
+        if self.registry.get(dataset_id).lookup:  # through the store, which knows the ids
+            store = Store(self.settings, self.registry, self.connector, now=lambda: NOW)
+            return store._load(self.registry.get(dataset_id))
         return self.connector.pull(self.registry.get(dataset_id), **options)
 
     def count(self, method: str, path_end: str) -> int:

@@ -47,6 +47,9 @@ class Dataset:
     direct_query: dict = field(default_factory=dict)
     direct_paging: dict | None = None
     direct_filters: dict = field(default_factory=dict)
+    window: dict = field(default_factory=dict)  # {days, latest_pages}: fetch only recent rows
+    lookup: dict = field(default_factory=dict)  # {param, key, sources}: one call per id
+    wired: bool = True  # False: listed, but its format is not known yet
 
 
 @dataclass
@@ -113,6 +116,12 @@ def _parse(entry: dict, defaults: dict | None = None) -> Dataset:
     ttl = entry.get("ttl_seconds", 3600)
     if not isinstance(ttl, int) or ttl < 0:
         raise ValueError("ttl_seconds must be a whole number")
+    window = _typed(access, "window", dict)
+    if any(not isinstance(v, int) or v < 1 for v in window.values()):
+        raise ValueError("window values must be positive whole numbers")
+    lookup = _typed(access, "lookup", dict)
+    if lookup and not _typed(lookup, "sources", list):
+        raise ValueError("lookup.sources is required")
     return Dataset(
         id=entry["id"],
         pilot=pilot,
@@ -135,6 +144,9 @@ def _parse(entry: dict, defaults: dict | None = None) -> Dataset:
         conversions=_typed(entry, "conversions", dict),
         codes=_typed(entry, "codes", dict),
         caveats=_typed(entry, "caveats", list),
+        window=window,
+        lookup=lookup,
+        wired=entry.get("wired", True) is not False,
         direct_path=str(direct.get("path") or ""),
         direct_query=_typed(direct, "query", dict),
         direct_paging=_paging(direct["paging"] if "paging" in direct else defaults.get("paging")),

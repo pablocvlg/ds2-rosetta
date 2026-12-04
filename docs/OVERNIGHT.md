@@ -1,5 +1,23 @@
 # Overnight runs, 4 December 2026
 
+## Run 8: the real Slovenian formats
+
+Done against the mock in those formats; **not tried against the real Portal**.
+
+- **Tokens:** `python -m rosetta.ingest.edr set <id>` for `moms-air-qualkity-measurements`,
+  `moms-traffic-count`, `moms-get-geo`, `moms-city-districts`, `moms-streets`, `moms-settlements`.
+  `moms-air-quality-sensors` and `moms-traffic-counters` are gone; delete any saved entry by hand.
+- **Window:** air 7 days, traffic 30 days, 200 rows a page, at most 150 pages (the newest are kept).
+  With no rows in the window, the newest 50 pages are read and the data's end date is noted. All under
+  `access:` and `direct:` in `config/datasets.yaml`.
+- **Get Geo:** one call per id (sensors, counters, districts, streets), 4 at a time, cached for good in
+  `data/lookup/moms-get-geo.json`. The first load makes a few hundred calls. A failed lookup leaves that
+  item without a shape and is asked again next time. Delete the file to ask again for everything.
+- **Traffic link:** only over hours both datasets cover. Otherwise the answer says when the traffic data
+  ends and judges the cause from the daily pattern alone.
+- **TO CONFIRM:** the traffic count's unit; the shape of `moms-settlements`; the asset ids (direct mode
+  does not use them); the format of `gr-air-quality-v2` (listed, not connected, shows as unavailable).
+
 ## Run 7: three fixes
 
 - **Snapshots:** in live mode a failed pull with nothing in memory loads the last snapshot from

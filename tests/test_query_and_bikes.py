@@ -71,8 +71,8 @@ def test_mean_by_group_over_a_period():
 
 def test_total_matches_the_records_and_repeats_count_once():
     rows = datasets.rows(TRAFFIC, NOW)
-    unique = {(r["counter_id"], r["time"]): r["vehicles"] for r in rows}
-    facts = facts_of(TRAFFIC, "vehicles", "sum", group_by="counter_id")
+    unique = {(r["entity_id"], r["time"]): r["count"] for r in rows}
+    facts = facts_of(TRAFFIC, "count", "sum", group_by="entity_id")
     assert facts["total"]["value"] == sum(unique.values())
     assert facts["repeated_records_left_out"] == len(rows) - len(unique) == 1
     values = [r["value"] for r in facts["rows"]]
@@ -86,7 +86,7 @@ def test_impossible_values_are_left_out():
 
 def test_latest_is_one_row_per_entity():
     facts = facts_of(AIR, "pm10", "latest")
-    assert sorted(r["sensor_id"] for r in facts["rows"]) == [f"SYN-AQ-{i}" for i in range(1, 6)]
+    assert sorted(int(r["entity_id"]) for r in facts["rows"]) == list(datasets.AIR_SENSORS)
     assert len({r["at"] for r in facts["rows"]}) == 1
 
 
@@ -158,6 +158,7 @@ def test_every_tool_works_live_through_the_connector():
         compare_air(library()), water_vs_yield(library()), mobility_now(library()), explain_air(library(), "ms"),
         explain_air(library(), "cluj"), compare_bikes(library()), query_dataset(library(), SOIL, "air_temperature", "max"),
     ]
+    windowed = {"moms-air-qualkity-measurements", "moms-traffic-count"}  # live asks for recent days only
     for result, same in zip(results, offline):
         assert result["status"] == "ok", result
         assert result["labels"] == ["TEST DATA"]
@@ -165,7 +166,7 @@ def test_every_tool_works_live_through_the_connector():
         json.dumps(result)
         # The same figures whichever way the data arrived (the mock rounds time to the minute).
         for key in ("differences", "crops", "likely_cause", "total"):
-            if key in same["facts"]:
+            if key in same["facts"] and not windowed & {s["dataset_id"] for s in result["sources"]}:
                 assert result["facts"][key] == same["facts"][key], (result["tool"], key)
 
 

@@ -1,12 +1,10 @@
-"""Synthetic TEST DATA for all 15 pilot datasets (docs/PLAN.md section 8).
+"""Synthetic TEST DATA for the pilot datasets (docs/PLAN.md section 8).
 
 Datasets are keyed by the registry's stable id. rows() gives plain rows and
 render() writes them in that dataset's wire format. Everything is seeded and
 relative to `now`. Needs the standard library only.
 """
 
-import csv
-import io
 import json
 import random
 from datetime import UTC, date, datetime, timedelta
@@ -21,13 +19,16 @@ CLUJ_CENTRE = (46.770, 23.590)
 
 HISTORY_DAYS = 28
 YEARS = range(2020, 2026)
-SILENT_SENSOR = "SYN-AQ-3"
+AIR_SENSORS = (101, 102, 103, 104, 105)
+TRAFFIC_COUNTERS = (201, 202, 203, 204)
+AIR_STEP_MINUTES = 15
+SILENT_SENSOR = 103
 SILENT_DAYS_AGO = (10, 7)  # silent from 10 days ago until 7 days ago
-NEGATIVE_SENSOR = "SYN-AQ-2"
-STUCK_SENSOR = "SYN-AQ-4"  # its temperature stays the same for STUCK_HOURS
+NEGATIVE_SENSOR = 102
+STUCK_SENSOR = 104  # its pm1 stays the same for STUCK_HOURS
 STUCK_HOURS = 8
-STUCK_TEMPERATURE = 3.3
-DUPLICATE_COUNTER = "SYN-TC-2"  # one hour of its counts appears twice
+STUCK_PM1 = 3.3
+DUPLICATE_COUNTER = 202  # one hour of its counts appears twice
 OUTLIER_FIELD = "SYN-F01"  # one impossible-looking but not impossible air temperature
 OUTLIER_TEMPERATURE = 58.0
 CROPS = {"cotton": 14, "maize": 12, "wheat": 5}
@@ -62,77 +63,74 @@ def _feature(geometry_type: str, coordinates, **properties) -> dict:
 # --- Murska Sobota -----------------------------------------------------------
 
 
+DISTRICT_IDS = (5410, 5411, 5412, 5413, 5414)
+STREET_IDS = tuple(range(25, 31))
+
+
 def _settlements(rng, now):
-    names = ["Središče", "Brezje", "Polana", "Lipa"]
-    lat, lon = MS_CENTRE
-    return [
-        _feature("Polygon", _square(lon - 0.06 + 0.04 * i, lat - 0.03, 0.035), id=f"SYN-SET-{i + 1}", name=f"SYN {n}")
-        for i, n in enumerate(names)
-    ]
+    return [{"id": i, "naziv": f"SYN {n}"} for i, n in enumerate(["Središče", "Brezje", "Polana", "Lipa"], start=1)]
 
 
 def _districts(rng, now):
+    names = ["Sever", "Vzhod", "Jug", "Zahod", "Center"]
+    return [{"id": i, "naziv": f"SYN {n}"} for i, n in zip(DISTRICT_IDS, names)]
+
+
+def _district_shapes() -> list[dict]:
+    """Four squares around the centre and a fifth to the north, away from every sensor."""
     lat, lon = MS_CENTRE
     size = 0.02
-    corners = {"Sever": (lon - size, lat), "Vzhod": (lon, lat), "Jug": (lon, lat - size), "Zahod": (lon - size, lat - size)}
-    features = []
-    for i, (name, (x, y)) in enumerate(corners.items()):
-        square = _square(x, y, size)
-        kind, shape = ("MultiPolygon", [square]) if name == "Zahod" else ("Polygon", square)
-        features.append(_feature(kind, shape, id=f"SYN-DIST-{i + 1}", name=f"SYN {name}"))
-    return features
+    corners = [(lon - size, lat), (lon, lat), (lon, lat - size), (lon - size, lat - size), (lon, lat + size)]
+    return [{"type": "MultiPolygon", "coordinates": [_square(x, y, size)]} for x, y in corners]
 
 
 def _streets(rng, now):
+    names = ["Glavna", "Lipova", "Cvetna", "Mlinska", "Šolska", "Vrtna"]
+    return [{"id": i, "naziv": f"SYN {n} ulica", "naselje": "SYN Bakovci"} for i, n in zip(STREET_IDS, names)]
+
+
+def _street_shapes() -> list[dict]:
     lat, lon = MS_CENTRE
-    features = []
-    for i, name in enumerate(["Glavna", "Lipova", "Cvetna", "Mlinska", "Šolska", "Vrtna"]):
+    out = []
+    for i in range(len(STREET_IDS)):
         y = round(lat - 0.012 + 0.005 * i, 5)
-        line = [[lon - 0.015, y], [lon, y + 0.001], [lon + 0.015, y]]
-        features.append(_feature("LineString", line, id=f"SYN-STR-{i + 1}", name=f"SYN {name} ulica"))
-    return features
+        out.append({"type": "MultiLineString", "coordinates": [[[lon - 0.015, y], [lon, y + 0.001], [lon + 0.015, y]]]})
+    return out
 
 
-def _air_sensors(rng, now):
-    rows = []
-    for i in range(1, 6):
-        lat, lon = _point(rng, MS_CENTRE)
-        rows.append({"id": f"SYN-AQ-{i}", "name": f"SYN senzor {i}", "latitude": lat, "longitude": lon,
-                     "measures": ["pm10", "pm25", "temperature"]})
-    return rows
+def _utc_text(moment: datetime, fraction: bool = False) -> str:
+    return moment.strftime("%Y-%m-%dT%H:%M:%S") + (".1234567Z" if fraction else "Z")
 
 
 def _air_measurements(rng, now):
-    """Evening peak (heating-like), one silent sensor, one negative value."""
+    """Evening peak (heating-like), one silent sensor, one negative value, o3 and no2 mostly empty."""
     rows = []
     silent_from, silent_to = (now - timedelta(days=d) for d in SILENT_DAYS_AGO)
     hours = _hours(now, HISTORY_DAYS)
     negative_at = hours[-5 * 24]
-    stuck = hours[-12 * 24 : -12 * 24 + STUCK_HOURS]
-    for hour in hours:
+    stuck_from = hours[-12 * 24]
+    stuck_to = stuck_from + timedelta(hours=STUCK_HOURS)
+    for number, hour in enumerate(hours):
         local = hour.astimezone(SI)
         peak = 38 if 18 <= local.hour <= 22 else 12 if local.hour in (7, 8) else 0
-        for i in range(1, 6):
-            sensor = f"SYN-AQ-{i}"
-            pm10 = round(18 + peak + 3 * i + rng.uniform(-4, 4), 1)
-            pm25 = round(pm10 * 0.65, 1)
-            temperature = round(2 + 3 * (11 <= local.hour <= 15) + rng.uniform(-1.5, 1.5), 1)
-            if sensor == SILENT_SENSOR and silent_from <= hour < silent_to:
-                continue
-            if sensor == NEGATIVE_SENSOR and hour == negative_at:
-                pm10 = -4.0
-            if sensor == STUCK_SENSOR and hour in stuck:
-                temperature = STUCK_TEMPERATURE
-            rows.append({"sensor_id": sensor, "time": local.isoformat(), "pm10": pm10, "pm25": pm25,
-                         "temperature": temperature})
-    return rows
-
-
-def _traffic_counters(rng, now):
-    rows = []
-    for i in range(1, 5):
-        lat, lon = _point(rng, MS_CENTRE)
-        rows.append({"id": f"SYN-TC-{i}", "name": f"SYN števec {i}", "latitude": lat, "longitude": lon})
+        for step in range(0, 60, AIR_STEP_MINUTES):
+            moment = hour + timedelta(minutes=step)
+            if moment > now:
+                break
+            for i, sensor in enumerate(AIR_SENSORS, start=1):
+                pm10 = round(18 + peak + 3 * i + rng.uniform(-4, 4), 1)
+                pm25 = round(pm10 * 0.65, 1)
+                pm1 = round(pm10 * 0.4, 1)
+                if sensor == SILENT_SENSOR and silent_from <= moment < silent_to:
+                    continue
+                if sensor == NEGATIVE_SENSOR and moment == negative_at:
+                    pm10 = -4.0
+                if sensor == STUCK_SENSOR and stuck_from <= moment < stuck_to:
+                    pm1 = STUCK_PM1
+                old = number < 48  # the gases were only filled in long ago
+                rows.append({"time": _utc_text(moment, step == 30), "entity_id": sensor, "pm1": pm1, "pm10": pm10,
+                             "pm25": pm25, "o3": round(rng.uniform(20, 60), 1) if old else None,
+                             "no2": round(rng.uniform(5, 30), 1) if old else None})
     return rows
 
 
@@ -144,16 +142,22 @@ def _traffic_count(rng, now):
         rush = 260 if local.hour in (7, 8, 15, 16) else 0
         day = 120 if 6 <= local.hour <= 20 else 15
         weekend = 0.55 if local.weekday() >= 5 else 1.0
-        for i in range(1, 5):
-            rows.append({
-                "counter_id": f"SYN-TC-{i}",
-                # Local time without an offset, as many CSV exports write it.
-                "time": local.strftime("%d.%m.%Y %H:%M"),
-                "vehicles": int((day + rush) * weekend + rng.randint(0, 20)),
-                "avg_speed_kmh": round(48 - rush / 20 + rng.uniform(-3, 3), 1),
-            })
-            if hour == hours[-3 * 24] and rows[-1]["counter_id"] == DUPLICATE_COUNTER:
+        for counter in TRAFFIC_COUNTERS:
+            rows.append({"time": _utc_text(hour), "entity_id": counter,
+                         "count": int((day + rush) * weekend + rng.randint(0, 20))})
+            if hour == hours[-3 * 24] and counter == DUPLICATE_COUNTER:
                 rows.append(dict(rows[-1]))
+    return rows
+
+
+def _get_geo(rng, now):
+    """What the lookup knows: a point per sensor and counter, a shape per district and street."""
+    rows = []
+    for entity in AIR_SENSORS + TRAFFIC_COUNTERS:
+        lat, lon = _point(rng, MS_CENTRE)
+        rows.append({"entity_id": entity, "geometry": {"type": "Point", "coordinates": [lon, lat]}})
+    for ids, found in ((DISTRICT_IDS, _district_shapes()), (STREET_IDS, _street_shapes())):
+        rows += [{"entity_id": i, "geometry": shape} for i, shape in zip(ids, found)]
     return rows
 
 
@@ -304,35 +308,6 @@ def _geojson(rows):
     return body, "application/geo+json"
 
 
-def _ngsi_ld(rows):
-    entities = []
-    for row in rows:
-        entity = {
-            "id": f"urn:ngsi-ld:AirQualityObserved:{row['sensor_id']}:{row['time']}",
-            "type": "AirQualityObserved",
-            "sensor_id": {"type": "Relationship", "object": row["sensor_id"]},
-            "dateObserved": {"type": "Property", "value": {"@type": "DateTime", "@value": row["time"]}},
-        }
-        for name in ("pm10", "pm25", "temperature"):
-            entity[name] = {"type": "Property", "value": row[name]}
-        entities.append(entity)
-    body, _ = _json(entities)
-    return body, "application/ld+json"
-
-
-def _csv_semicolon(rows):
-    out = io.StringIO()
-    writer = csv.DictWriter(out, fieldnames=list(rows[0]) if rows else [], delimiter=";", lineterminator="\r\n")
-    writer.writeheader()
-    for row in rows:
-        writer.writerow({k: str(v).replace(".", ",") if isinstance(v, float) else v for k, v in row.items()})
-    return out.getvalue().encode("utf-8-sig"), "text/csv; charset=utf-8"  # starts with a BOM
-
-
-def _ndjson(rows):
-    return "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows).encode(), "application/x-ndjson"
-
-
 def _nested(*keys):
     def render(rows):
         value = rows
@@ -345,13 +320,12 @@ def _nested(*keys):
 
 # id: (row generator, wire format)
 DATASETS = {
-    "moms-settlements": (_settlements, _geojson),
-    "moms-city-districts": (_districts, _geojson),
-    "moms-streets": (_streets, _geojson),
-    "moms-air-quality-sensors": (_air_sensors, _nested("data", "sensors")),
-    "moms-air-qualkity-measurements": (_air_measurements, _ngsi_ld),
-    "moms-traffic-counters": (_traffic_counters, _ndjson),
-    "moms-traffic-count": (_traffic_count, _csv_semicolon),
+    "moms-settlements": (_settlements, _json),
+    "moms-city-districts": (_districts, _json),
+    "moms-streets": (_streets, _json),
+    "moms-air-qualkity-measurements": (_air_measurements, _json),
+    "moms-traffic-count": (_traffic_count, _json),
+    "moms-get-geo": (_get_geo, _json),
     "bike-hire-docking-stations": (_si_bikes, _geojson),
     "ctp-cluj-live-vehicle-positions": (_vehicles, _json),
     "cluj-parking": (_parking, _nested("result", "parkings")),

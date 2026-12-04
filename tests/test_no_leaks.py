@@ -43,12 +43,12 @@ def test_no_secrets_anywhere(capsys, caplog):
     tokens = {
         headers["authorization"] for _, path, headers in rig.mock.requests if path.startswith("/public")
     }
-    assert len(tokens) >= 16
+    assert len(tokens) >= 14
     secrets = tokens | {API_KEY, LLM_KEY}
 
     out = capsys.readouterr()
     snapshots = list((rig.settings.data_dir / "snapshots").glob("*"))
-    assert len(snapshots) == 15
+    assert len(snapshots) == 14
     places = {
         "call log": repr(list(rig.connector.calls)),
         "stdout": out.out,

@@ -5,7 +5,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from rosetta.cards import build_card
+from rosetta.cards import add_shape_count, build_card
 from rosetta.catalog.registry import Registry, load_registry
 from rosetta.config import Settings, get_settings
 from rosetta.store import Store
@@ -98,6 +98,7 @@ def main(
         return 2
     store = store or Store(settings, registry)
     card = build_card(dataset, store.get(dataset.id), now)
+    card = add_shape_count(card, dataset, registry, store.get)
     print(render(card))
     return 1 if card["status"] == "unavailable" else 0
 

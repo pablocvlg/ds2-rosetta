@@ -16,9 +16,9 @@
 # DS2 Portal (python -m rosetta.ingest.edr set <id>). A dataset can override any of path,
 # query, paging and filters under its own "direct:" key; "paging: null" turns paging off.
 direct_defaults:
-  # TO CONFIRM against the real endpoints: parameter names, page size and field names.
+  # page/pageSize/total/items is confirmed for the Murska Sobota datasets.
   paging: {style: page-total, page_param: page, size_param: pageSize, first_page: 1, size: 500, max_pages: 200, total_field: total, items_field: items}
-  # TO CONFIRM: time filter parameter names.
+  # Time filter parameter names.
   filters: {from_time: fromTime, to_time: toTime}
 
 datasets:
@@ -31,7 +31,13 @@ datasets:
     timezone: Europe/Ljubljana
     access:
       asset_id: moms-settlements
+    # TO CONFIRM: assumed to be a plain list of {id, naziv}, like the districts.
+    direct:
+      paging: null  # a plain list
     ttl_seconds: 3600
+    roles: {entity: id, name: naziv}
+    fields:
+      naziv: {meaning: Name}
 
   - id: moms-city-districts
     pilot: si
@@ -42,7 +48,12 @@ datasets:
     timezone: Europe/Ljubljana
     access:
       asset_id: moms-city-districts
+    direct:
+      paging: null  # a plain list
     ttl_seconds: 3600
+    roles: {entity: id, name: naziv}
+    fields:
+      naziv: {meaning: Name}
 
   - id: moms-streets
     pilot: si
@@ -53,32 +64,67 @@ datasets:
     timezone: Europe/Ljubljana
     access:
       asset_id: moms-streets
+    direct:
+      paging: null  # a plain list
     ttl_seconds: 3600
+    roles: {entity: id, name: naziv}
+    fields:
+      naziv: {meaning: Name}
+      naselje: {meaning: Settlement}
 
-  - id: moms-air-quality-sensors
+  - id: moms-get-geo
     pilot: si
-    title: Air quality sensors in Murska Sobota
+    title: MOMS Get Geo
     kind: metadata
     persona: City officers and residents, Murska Sobota
     default_lang: sl
     timezone: Europe/Ljubljana
     access:
-      asset_id: moms-air-quality-sensors
+      asset_id: moms-get-geo
+      # Not a list: one call per id, ?id=<id>, giving a GeoJSON geometry [lon, lat] or null.
+      # Answers are cached in ROSETTA_DATA_DIR for good: shapes do not change.
+      lookup:
+        param: id
+        key: entity_id
+        sources:
+          - {dataset: moms-air-qualkity-measurements, field: entity_id}
+          - {dataset: moms-traffic-count, field: entity_id}
+          - {dataset: moms-city-districts, field: id}
+          - {dataset: moms-streets, field: id}
+    direct:
+      paging: null
     ttl_seconds: 3600
+    roles: {entity: entity_id}
 
   - id: moms-air-qualkity-measurements
     pilot: si
-    title: Air quality measurements in Murska Sobota
+    title: MOMS Air quality measurements v2
     kind: readings
     persona: City officers and residents, Murska Sobota
     default_lang: sl
     timezone: Europe/Ljubljana
     access:
-      # The typo "qualkity" is part of the real asset id. Keep it.
+      # The typo "qualkity" is part of the id. Keep it. TO CONFIRM: the asset id (direct mode does not use it).
       asset_id: moms-air-qualkity-measurements
+      filters: {from_time: fromTime, to_time: toTime}
+      # Rows come oldest first. max_pages keeps the newest pages of the window.
+      paging: &air_paging {style: page-total, page_param: page, size_param: pageSize, first_page: 1, size: 200, max_pages: 150, total_field: total, items_field: items}
+      # Ask for the last `days` days; if there are none, take the newest `latest_pages` pages.
+      window: {days: 7, latest_pages: 50}
+    direct:
+      paging: *air_paging
     ttl_seconds: 3600
+    roles: {time: time, entity: entity_id}
+    fields:
+      pm1: {meaning: Particles up to 1 micrometre, unit: µg/m³}
+      pm10: {meaning: Particles up to 10 micrometres, unit: µg/m³}
+      pm25: {meaning: Particles up to 2.5 micrometres, unit: µg/m³}
+      o3: {meaning: Ozone, unit: µg/m³}
+      no2: {meaning: Nitrogen dioxide, unit: µg/m³}
+    caveats:
+      - o3 and no2 are mostly empty in recent data.
     relations:
-      - {field: sensor_id, to: moms-air-quality-sensors, to_field: id, status: to confirm}
+      - {field: entity_id, to: moms-get-geo, to_field: entity_id}
     reference:
       pm10_eu_daily_limit_ug_m3: 50
       pm10_eu_daily_exceedance_days_per_year: 35
@@ -86,29 +132,27 @@ datasets:
       pm10_who_24h_guideline_ug_m3: 45
       pm25_who_24h_guideline_ug_m3: 15
 
-  - id: moms-traffic-counters
-    pilot: si
-    title: Traffic counters in Murska Sobota
-    kind: metadata
-    persona: City officers and residents, Murska Sobota
-    default_lang: sl
-    timezone: Europe/Ljubljana
-    access:
-      asset_id: moms-traffic-counters
-    ttl_seconds: 3600
-
   - id: moms-traffic-count
     pilot: si
-    title: Traffic counts in Murska Sobota
+    title: MOMS Traffic count v2
     kind: readings
     persona: City officers and residents, Murska Sobota
     default_lang: sl
     timezone: Europe/Ljubljana
     access:
       asset_id: moms-traffic-count
+      filters: {from_time: fromTime, to_time: toTime}
+      paging: &traffic_paging {style: page-total, page_param: page, size_param: pageSize, first_page: 1, size: 200, max_pages: 150, total_field: total, items_field: items}
+      window: {days: 30, latest_pages: 50}
+    direct:
+      paging: *traffic_paging
     ttl_seconds: 3600
+    roles: {time: time, entity: entity_id, count: count}
+    fields:
+      # TO CONFIRM: the unit.
+      count: {meaning: "Vehicles counted in the hour (unit to confirm)"}
     relations:
-      - {field: counter_id, to: moms-traffic-counters, to_field: id, status: to confirm}
+      - {field: entity_id, to: moms-get-geo, to_field: entity_id}
 
   - id: bike-hire-docking-stations
     pilot: si
@@ -254,3 +298,15 @@ datasets:
     ttl_seconds: 3600
     relations:
       - {field: field_id, to: gr-crop-yield, to_field: field_id, status: to confirm}
+
+  - id: gr-air-quality-v2
+    pilot: gr
+    title: Greek Air Quality Data V2
+    kind: readings
+    persona: Farmers and agronomists
+    default_lang: el
+    timezone: Europe/Athens
+    # Format TO CONFIRM: listed, but nothing is fetched and no tool reads it.
+    wired: false
+    access:
+      asset_id: gr-air-quality-v2

@@ -6,7 +6,7 @@ import pytest
 from mock import datasets
 from rosetta.catalog.registry import Registry
 from rosetta.connector.edc import VOCAB, Connector, ConnectorError, get_value
-from tests.connector_helpers import NOW, REGISTRY, Rig
+from tests.connector_helpers import NOW, REGISTRY, Rig, served
 
 
 @pytest.mark.parametrize("dataset_id", datasets.DATASETS)
@@ -14,13 +14,13 @@ def test_every_dataset_end_to_end(dataset_id):
     rig = Rig()
     pull = rig.pull(dataset_id)
     p = pull.provenance
-    assert len(pull.records) == p.rows == len(datasets.rows(dataset_id, NOW))
+    assert len(pull.records) == p.rows == len(served(dataset_id))
     assert p.asset_id == REGISTRY.get(dataset_id).asset_id
     assert p.agreement_id == f"syn-agreement-{dataset_id}"  # not the superseded one
     assert p.transfer_id and p.pages >= 1
     assert p.test_data and not p.truncated
     assert p.source == "connector"
-    assert rig.time.sleeps == [0.5, 0.5]
+    assert rig.time.sleeps == [0.5, 0.5] * (1 + len(REGISTRY.get(dataset_id).lookup.get("sources", [])))
 
 
 def test_changed_asset_id():
@@ -70,21 +70,19 @@ def test_filters():
 def test_parsed_values_and_local_times():
     rig = Rig()
     air = rig.pull("moms-air-qualkity-measurements").records[0]
-    assert air["sensor_id"].startswith("SYN-AQ") and isinstance(air["pm10"], float)
-    assert air["dateObserved"].utcoffset() == timedelta(hours=1)
+    assert air["entity_id"] in datasets.AIR_SENSORS and isinstance(air["pm10"], float)
+    assert air["time"].utcoffset() == timedelta(hours=1)
 
-    sent = datasets.rows("moms-traffic-count", NOW)[0]
+    sent = served("moms-traffic-count")[0]
     traffic = rig.pull("moms-traffic-count").records[0]
-    assert traffic["vehicles"] == sent["vehicles"]
-    assert traffic["avg_speed_kmh"] == sent["avg_speed_kmh"]
-    assert traffic["time"].strftime("%d.%m.%Y %H:%M") == sent["time"]
+    assert traffic["count"] == sent["count"] and traffic["time"].utcoffset() == timedelta(hours=1)
 
     # Sent in UTC, shown as local time in Cluj-Napoca (UTC+2 in winter).
     sent = datasets.rows("cluj-airquality-history", NOW)[-1]["stamp"]
     local = rig.pull("cluj-airquality-history").records[-1]["stamp"]
     assert local.hour == (int(sent[11:13]) + 2) % 24
 
-    assert rig.pull("moms-streets").records[0]["geometry"]["type"] == "LineString"
+    assert rig.pull("bike-hire-docking-stations").records[0]["geometry"]["type"] == "Point"
 
 
 def test_endpoint_is_used_as_returned():
@@ -179,7 +177,7 @@ def test_every_management_path_is_configurable():
 
 def test_agreements_are_paged(monkeypatch):
     monkeypatch.setattr("rosetta.connector.edc.QUERY_LIMIT", 4)
-    assert len(Rig().connector.agreements()) == 15
+    assert len(Rig().connector.agreements()) == 14
 
 
 def test_no_agreement():

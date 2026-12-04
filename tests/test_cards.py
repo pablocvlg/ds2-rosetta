@@ -10,16 +10,18 @@ from rosetta.catalog.registry import Dataset
 from rosetta.config import get_settings
 from rosetta.connector.edc import Provenance
 from rosetta.store import Entry, Store
-from tests.connector_helpers import NOW, REGISTRY, Rig
+from tests.connector_helpers import NOW, REGISTRY, Rig, WIRED, served
 
 # Every flag the mock plants, and nothing else: (dataset, type, field).
 PLANTED = {
-    ("moms-air-qualkity-measurements", "gap", "dateObserved"),
-    ("moms-air-qualkity-measurements", "stuck", "temperature"),
+    ("moms-air-qualkity-measurements", "gap", "time"),
+    ("moms-air-qualkity-measurements", "stuck", "pm1"),
     ("moms-air-qualkity-measurements", "impossible", "pm10"),
-    ("moms-traffic-count", "duplicate", "counter_id"),
+    ("moms-traffic-count", "duplicate", "entity_id"),
     ("gr-soil-weather", "outlier", "air_temperature"),
     ("bike-hire-docking-stations", "missing", "availability"),
+    ("moms-air-qualkity-measurements", "missing", "o3"),
+    ("moms-air-qualkity-measurements", "missing", "no2"),
 }
 
 
@@ -64,8 +66,14 @@ def hourly(count, **values):
 
 
 def test_every_dataset_has_a_card(cards):
-    assert set(cards) == set(datasets.DATASETS)
+    assert set(cards) == set(datasets.DATASETS) | {"gr-air-quality-v2"}
+    unwired = cards.pop("gr-air-quality-v2") if "gr-air-quality-v2" in cards else None
+    if unwired:
+        assert unwired["status"] == "unavailable" and "to be confirmed" in unwired["error"]
+        cards["gr-air-quality-v2"] = unwired
     for dataset_id, card in cards.items():
+        if dataset_id == "gr-air-quality-v2":
+            continue
         assert card["status"] == "ok", dataset_id
         assert card["rows"] == len(datasets.rows(dataset_id, NOW))
         assert card["fields"] and card["labels"] == ["TEST DATA"]
@@ -76,10 +84,10 @@ def test_every_dataset_has_a_card(cards):
 def test_every_dataset_has_a_card_through_the_connector():
     rig = Rig()
     store = Store(rig.settings, rig.registry, rig.connector, now=lambda: NOW)
-    for dataset in rig.registry:
+    for dataset in WIRED:
         card = build_card(dataset, store.get(dataset.id), NOW)
         assert card["status"] == "ok", dataset.id
-        assert card["rows"] == len(datasets.rows(dataset.id, NOW))
+        assert card["rows"] == len(served(dataset.id))
         assert card["labels"] == ["TEST DATA"]  # mock data stays labelled in live mode
         assert card["provenance"]["source"] == "connector"
         assert card["provenance"]["agreement_id"] == f"syn-agreement-{dataset.id}"
@@ -99,21 +107,21 @@ def test_only_the_planted_problems_are_flagged(hours):
 def test_silent_sensor_and_negative_value(cards):
     card = cards["moms-air-qualkity-measurements"]
     [gap] = flags(card, "gap")
-    assert gap["entities"] == [datasets.SILENT_SENSOR]
+    assert gap["entities"] == [str(datasets.SILENT_SENSOR)]
     assert gap["examples"][0]["length"].startswith("3 days")
     [impossible] = flags(card, "impossible")
     assert impossible["field"] == "pm10" and impossible["count"] == 1
     assert impossible["examples"][0]["value"] == -4.0
-    assert impossible["entities"] == [datasets.NEGATIVE_SENSOR]
+    assert impossible["entities"] == [str(datasets.NEGATIVE_SENSOR)]
     assert card["quality"]["overall"] == "warning"
 
 
 def test_stuck_duplicate_outlier_and_missing(cards):
     [stuck] = flags(cards["moms-air-qualkity-measurements"], "stuck")
-    assert stuck["entities"] == [datasets.STUCK_SENSOR]
-    assert f"{datasets.STUCK_HOURS} identical values" in stuck["message"]
+    assert stuck["entities"] == [str(datasets.STUCK_SENSOR)]
+    assert f"{datasets.STUCK_HOURS * 60 // datasets.AIR_STEP_MINUTES} identical values" in stuck["message"]
     [duplicate] = flags(cards["moms-traffic-count"], "duplicate")
-    assert duplicate["count"] == 1 and duplicate["entities"] == [datasets.DUPLICATE_COUNTER]
+    assert duplicate["count"] == 1 and duplicate["entities"] == [str(datasets.DUPLICATE_COUNTER)]
     [outlier] = flags(cards["gr-soil-weather"], "outlier")
     assert outlier["examples"][0]["value"] == datasets.OUTLIER_TEMPERATURE
     assert outlier["entities"] == [datasets.OUTLIER_FIELD]
@@ -124,10 +132,10 @@ def test_stuck_duplicate_outlier_and_missing(cards):
 
 def test_summaries(cards):
     air = cards["moms-air-qualkity-measurements"]
-    assert air["entities"] == {"field": "sensor_id", "count": 5}
-    assert air["usual_interval"] == {"seconds": 3600, "text": "1 hour"}
-    assert air["freshness"]["age_seconds"] == 1800
-    assert air["period"]["end"] == "2026-12-04T10:00:00+01:00"  # local time of the pilot
+    assert air["entities"] == {"field": "entity_id", "count": 5}
+    assert air["usual_interval"] == {"seconds": 900, "text": "15 minutes"}
+    assert air["freshness"]["age_seconds"] == 0
+    assert air["period"]["end"] == "2026-12-04T10:30:00+01:00"  # local time of the pilot
     assert air["relations"][0]["field_found"]
     crop = cards["gr-crop-yield"]
     assert crop["period"]["text"] == "2020 to 2025"
@@ -141,7 +149,7 @@ def test_field_types(cards):
              ("id", "name", "location.lat", "location.lon", "capacity", "updated")}
     assert types == {"id": "id", "name": "text", "location.lat": "latitude", "location.lon": "longitude",
                      "capacity": "integer", "updated": "datetime"}
-    assert field(cards["moms-streets"], "geometry")["type"] == "geometry"
+    assert field(cards["moms-get-geo"], "geometry")["type"] == "geometry"
     vehicle = field(cards["ctp-cluj-live-vehicle-positions"], "vehicle_type")
     assert vehicle["type"] == "category"
     assert vehicle["codes"] == {} and vehicle["unexplained_codes"] == ["0", "11", "3"]  # never guessed

@@ -89,10 +89,11 @@ def dataset(question: str, lang: str) -> str | None:
     """The dataset a question names, by its id or by what it holds."""
     folded = fold(question)
     where = city(folded, lang) or {"sl": "murska-sobota", "ro": "cluj"}.get(lang)
-    for name in ("moms-air-qualkity-measurements", "moms-air-quality-sensors", "moms-traffic-counters",
+    for name in ("moms-air-qualkity-measurements", "moms-get-geo",
                  "moms-traffic-count", "bike-hire-docking-stations", "ctp-cluj-live-vehicle-positions",
                  "cluj-airquality-history", "cluj-parking", "clujbike-stations", "moms-city-districts",
-                 "moms-streets", "moms-settlements", "gr-crop-yield", "gr-irrigation", "gr-soil-weather"):
+                 "moms-streets", "moms-settlements", "gr-crop-yield", "gr-irrigation", "gr-soil-weather",
+                 "gr-air-quality-v2"):
         if name in folded:
             return name
     if BIKE.search(folded):
@@ -153,7 +154,7 @@ def route(question: str, lang: str = "en") -> tuple[str | None, dict]:
     if VEHICLES.search(folded):
         return "query_dataset", {"dataset_id": "ctp-cluj-live-vehicle-positions", "aggregate": "count"}
     if TRAFFIC.search(folded):
-        return "query_dataset", {"dataset_id": "moms-traffic-count", "measure": "vehicles", "aggregate": "mean",
+        return "query_dataset", {"dataset_id": "moms-traffic-count", "measure": "count", "aggregate": "mean",
                                  **with_period}
     if CROPS["cotton"].search(folded) or CROPS["maize"].search(folded) or CROPS["wheat"].search(folded):
         return "water_vs_yield", {}

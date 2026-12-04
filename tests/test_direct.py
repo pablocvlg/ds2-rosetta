@@ -2,6 +2,9 @@
 
 import json
 import stat
+from dataclasses import replace
+from datetime import timedelta
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -9,10 +12,11 @@ from mock import datasets
 from rosetta.catalog.registry import load_registry
 from rosetta.connector import direct
 from rosetta.connector.edc import TOKEN_EXPIRED, ConnectorError
-from rosetta.ingest import edr, fetch
+from rosetta.ingest import edr, fetch, lookup, parse
 from rosetta.library import Library
 from rosetta.store import Store, snapshot_path
-from tests.connector_helpers import NOW, REGISTRY, Rig
+from tests.connector_helpers import NOW, REGISTRY, WIRED, Rig, served
+from tests.insights_helpers import library
 
 AIR = "moms-air-qualkity-measurements"
 
@@ -25,8 +29,11 @@ def hand(rig: Rig, dataset_id: str) -> str:
 
 
 def test_defaults_apply_to_every_dataset_and_can_be_overridden(tmp_path):
-    for dataset in REGISTRY:
-        assert dataset.direct_paging["style"] == "page-total"
+    for dataset in WIRED:
+        if dataset.lookup or dataset.id in ("moms-settlements", "moms-city-districts", "moms-streets"):
+            assert dataset.direct_paging is None
+        else:
+            assert dataset.direct_paging["style"] == "page-total"
         assert dataset.direct_filters["from_time"] == "fromTime"
         assert dataset.direct_filters["to_time"] == "toTime"
     path = tmp_path / "d.yaml"
@@ -45,22 +52,25 @@ datasets:
 @pytest.mark.parametrize("dataset_id", datasets.DATASETS)
 def test_every_dataset_direct_without_the_management_api(dataset_id):
     rig = Rig(env={"ROSETTA_EDC_MANAGEMENT_URL": "", "ROSETTA_EDC_AUTH_PREFIX": "Bearer "})
+    sources = [s["dataset"] for s in rig.registry.get(dataset_id).lookup.get("sources", [])]
+    tokens = {hand(rig, i) for i in sources}
     token = hand(rig, dataset_id)
+    tokens.add(token)
     pull = rig.pull(dataset_id)
-    assert len(pull.records) == len(datasets.rows(dataset_id, NOW))
+    assert len(pull.records) == len(served(dataset_id))
     assert pull.provenance.agreement_id is None and pull.provenance.transfer_id is None
     assert pull.provenance.test_data and not pull.provenance.truncated
     assert all(path.startswith("/direct/") for _, path, _ in rig.mock.requests)
-    assert all(headers["authorization"] == token for _, _, headers in rig.mock.requests)  # no prefix
-    assert {call["dataset"] for call in rig.connector.calls} == {dataset_id}
+    assert {headers["authorization"] for _, _, headers in rig.mock.requests} == tokens  # no prefix
+    assert {call["dataset"] for call in rig.connector.calls} == {dataset_id, *sources}
     assert token not in json.dumps(list(rig.connector.calls))
 
 
 def test_pages_stop_at_the_total_and_time_filters_are_sent():
     rig = Rig()
     hand(rig, AIR)
-    rows = len(datasets.rows(AIR, NOW))
-    assert rig.pull(AIR).provenance.pages == -(-rows // 500) == len(rig.mock.requests)
+    rows = len(served(AIR))
+    assert rig.pull(AIR).provenance.pages == -(-rows // 200) == len(rig.mock.requests)
     some = rig.pull(AIR, filters={"from_time": "2026-12-01T00:00:00Z", "to_time": "2026-12-02T00:00:00Z"})
     assert 0 < len(some.records) < rows
 
@@ -191,3 +201,75 @@ def test_broken_environment_json_is_never_quoted(caplog):
     entry = Store(rig.settings, rig.registry, rig.connector).refresh(AIR)
     assert entry.error == "ROSETTA_EDRS_JSON cannot be read (JSONDecodeError)"
     assert "syn-secret" not in caplog.text + entry.error
+
+
+TRAFFIC, GEO = "moms-traffic-count", "moms-get-geo"
+
+
+def test_an_empty_window_takes_the_newest_pages_and_records_the_end():
+    rig = Rig()
+    hand(rig, TRAFFIC)
+    rig.connector._today = lambda: NOW + timedelta(days=90)  # long after the data ends
+    dataset = rig.registry.get(TRAFFIC)
+    short = replace(dataset, window={"days": 30, "latest_pages": 3})
+    pull = rig.connector.pull(short)
+    rows = datasets.rows(TRAFFIC, NOW)
+    last = -(-len(rows) // 200)
+    assert len(pull.records) == len(rows) - (last - 3) * 200 and pull.provenance.pages == 3
+    assert pull.records[-1]["count"] == rows[-1]["count"]
+    assert pull.provenance.data_end == "2026-12-04" and "data ends on 2026-12-04" in pull.provenance.notes[0]
+
+
+def test_a_window_larger_than_the_page_limit_keeps_the_newest():
+    rig = Rig()
+    hand(rig, AIR)
+    dataset = rig.registry.get(AIR)
+    pull = rig.connector.pull(replace(dataset, direct_paging={**dataset.direct_paging, "max_pages": 2}))
+    assert pull.provenance.truncated and pull.provenance.pages == 2
+    assert pull.records[-1]["pm10"] == served(AIR)[-1]["pm10"] and len(pull.records) <= 400
+
+
+def test_lookups_are_cached_and_null_means_no_shape():
+    rig = Rig()
+    hand(rig, GEO)
+    dataset = rig.registry.get(GEO)
+    ids = ["25", "101", "999", "5410"]
+    first = lookup.pull(rig.connector, dataset, ids, rig.settings.data_dir)
+    shapes = {r["entity_id"]: r["geometry"] for r in first.records}
+    assert [shapes[i] and shapes[i]["type"] for i in (25, 101, 999, 5410)] == [
+        "MultiLineString", "Point", None, "MultiPolygon"]
+    assert len(rig.mock.requests) == 4 and first.provenance.test_data
+    rig.mock.portal_token(GEO)  # the token no longer matters: nothing is asked twice
+    again = lookup.pull(rig.connector, dataset, ids, rig.settings.data_dir)
+    assert again.records == first.records and again.provenance.test_data and len(rig.mock.requests) == 4
+
+
+def test_a_failed_lookup_leaves_only_that_item_without_a_shape(monkeypatch):
+    rig = Rig()
+    hand(rig, GEO)
+    real = rig.connector.lookup
+
+    def flaky(dataset, value):
+        if value == "102":
+            raise ConnectorError("GET /direct/moms-get-geo: HTTP 500", 500)
+        return real(dataset, value)
+
+    monkeypatch.setattr(rig.connector, "lookup", flaky)
+    pull = lookup.pull(rig.connector, rig.registry.get(GEO), ["101", "102", "103"], rig.settings.data_dir)
+    assert [r["geometry"] is None for r in pull.records] == [False, True, False]
+    assert "1 lookups failed" in pull.provenance.notes[0]
+    monkeypatch.setattr(rig.connector, "lookup", real)  # it is asked again next time
+    pull = lookup.pull(rig.connector, rig.registry.get(GEO), ["101", "102", "103"], rig.settings.data_dir)
+    assert all(r["geometry"] for r in pull.records)
+
+
+@pytest.mark.parametrize("dataset_id, count", [("moms-city-districts", 5), ("moms-streets", 6)])
+def test_cards_count_the_shapes(dataset_id, count):
+    card = library().card(dataset_id)
+    assert card["shapes"] == {"count": count, "of": count, "from": GEO}
+    assert f"Shapes from MOMS Get Geo: {count} of {count}." in card["caveats"]
+
+
+def test_fractional_seconds_are_read():
+    moment = parse.parse_time("2026-12-04T08:15:07.1234567Z", ZoneInfo("Europe/Ljubljana"))
+    assert (moment.hour, moment.minute, moment.second) == (9, 15, 7)

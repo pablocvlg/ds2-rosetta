@@ -4,7 +4,7 @@ from rosetta.catalog.registry import Registry
 from rosetta.config import get_settings
 from rosetta.ingest import fetch
 from rosetta.store import snapshot_path
-from tests.connector_helpers import REGISTRY, Rig
+from tests.connector_helpers import REGISTRY, Rig, WIRED
 
 
 def run(rig, *argv):
@@ -15,9 +15,9 @@ def test_list_shows_agreements(capsys):
     rig = Rig()
     assert run(rig, "--list") == 0
     out = capsys.readouterr().out
-    for dataset in REGISTRY:
+    for dataset in WIRED:
         assert f"syn-agreement-{dataset.id}" in out
-    assert "NO AGREEMENT" not in out
+    assert out.count("NO AGREEMENT") == 1  # the one not wired yet
 
 
 def test_list_shows_assets_missing_from_the_registry(capsys):

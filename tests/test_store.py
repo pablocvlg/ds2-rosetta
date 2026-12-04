@@ -7,7 +7,7 @@ from pathlib import Path
 from mock import datasets
 from rosetta.config import get_settings
 from rosetta.store import Store, snapshot_path
-from tests.connector_helpers import NOW, REGISTRY, Rig
+from tests.connector_helpers import NOW, REGISTRY, Rig, WIRED
 
 
 class Clock:
@@ -27,7 +27,7 @@ def live_store(**options):
 def test_one_failing_dataset_leaves_the_others():
     rig, _, store = live_store()
     rig.mock.broken_data.add("cluj-parking")
-    statuses = {d.id: store.get(d.id).status for d in REGISTRY}
+    statuses = {d.id: store.get(d.id).status for d in WIRED}
     assert statuses.pop("cluj-parking") == "unavailable"
     assert set(statuses.values()) == {"ok"}
     assert "HTTP 500" in store.get("cluj-parking").error
@@ -71,7 +71,7 @@ def test_replay_reads_snapshots_and_says_so():
     assert entry.provenance.test_data  # mock data stays TEST DATA
     assert entry.provenance.agreement_id == live.provenance.agreement_id
     assert entry.records == live.records
-    assert entry.records[0]["dateObserved"].utcoffset() == timedelta(hours=1)
+    assert entry.records[0]["time"].utcoffset() == timedelta(hours=1)
     assert replay.get("moms-streets").status == "unavailable"
 
 
@@ -91,7 +91,7 @@ def test_synthetic_mode_needs_no_connector_and_saves_nothing():
     settings = get_settings()
     store = Store(settings, REGISTRY, now=lambda: NOW)
     assert store.connector is None
-    for dataset in REGISTRY:
+    for dataset in WIRED:
         entry = store.get(dataset.id)
         assert entry.status == "ok", entry.error
         assert len(entry.records) == len(datasets.rows(dataset.id, NOW))
