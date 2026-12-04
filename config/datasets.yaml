@@ -188,35 +188,57 @@ datasets:
     pilot: ro
     title: Live occupancy of municipal car parks in Cluj-Napoca
     kind: live
-    # mobility_now measures "near the centre" from here (latitude, longitude). Change to suit.
-    roles: {centre: [46.7700, 23.5900]}
-    fields:
-      availability:
-        expected: true
-        any_of: [available, availability, free, occupied, occupancy]
-        meaning: Free spaces in a car park now
     persona: Commuters and city officers, Cluj-Napoca
     default_lang: ro
     timezone: Europe/Bucharest
     access:
       asset_id: cluj-parking
+    direct:
+      paging: null  # a plain list
     ttl_seconds: 60
+    # mobility_now measures "near the centre" from `centre` (latitude, longitude). Change to suit.
+    roles: {centre: [46.7700, 23.5900], name: denumire, entity: denumire, time: detalii.actualizare,
+            latitude: lat, longitude: lon, capacity: capacitate, free: locuri_libere}
+    fields:
+      denumire: {meaning: Name of the car park}
+      capacitate: {meaning: Parking spaces in total}
+      locuri_libere: {meaning: "Free spaces now; NA when the car park is not reporting"}
+      detalii.actualizare: {meaning: When the car park last reported (local time)}
+      detalii.in5min: {meaning: Cars in during the last 5 minutes}
+      detalii.out5min: {meaning: Cars out during the last 5 minutes}
+      availability:
+        expected: true
+        any_of: [libere]
+        meaning: Free spaces in a car park now
 
   - id: clujbike-stations
     pilot: ro
     title: Live status of ClujBike stations
     kind: live
-    fields:
-      availability:
-        expected: true
-        any_of: [available, availability, free]
-        meaning: Bikes available to hire at a station now
     persona: Commuters and city officers, Cluj-Napoca
     default_lang: ro
     timezone: Europe/Bucharest
     access:
       asset_id: clujbike-stations
+    direct:
+      paging: null  # a plain list
     ttl_seconds: 60
+    # The data has no timestamp: freshness is the time it was fetched.
+    roles: {name: Statie, entity: Id, latitude: Latitude, longitude: Longitude, bikes: Nr_porti_cu_bicicleta,
+            docks_free: Nr_porti_fara_bicicleta, docks_service: Nr_porti_service, active: IsActive, freshness: fetched}
+    fields:
+      Statie: {meaning: Name of the station}
+      Nr_porti_cu_bicicleta: {meaning: Docks with a bike (bikes available)}
+      Nr_porti_fara_bicicleta: {meaning: Empty docks}
+      Nr_porti_service: {meaning: Docks out of service}
+      IsActive: {meaning: "1 when the station is active"}
+      availability:
+        expected: true
+        any_of: [bicicleta]
+        meaning: Bikes available to hire at a station now
+    caveats:
+      - The data has no timestamp, so its freshness is the time it was fetched.
+      - A station's docks are those with a bike, empty and out of service added together.
 
   - id: cluj-airquality-history
     pilot: ro

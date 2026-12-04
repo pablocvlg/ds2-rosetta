@@ -33,6 +33,7 @@ OUTLIER_FIELD = "SYN-F01"  # one impossible-looking but not impossible air tempe
 OUTLIER_TEMPERATURE = 58.0
 CROPS = {"cotton": 14, "maize": 12, "wheat": 5}
 VEHICLES = 400
+SILENT_CAR_PARK = 4  # reports "NA"
 
 
 def _hours(now: datetime, days: int) -> list[datetime]:
@@ -187,25 +188,33 @@ def _vehicles(rng, now):
 
 
 def _parking(rng, now):
+    """As the Portal serves it: text coordinates, "NA" for no reading, local time without a zone."""
     rows = []
     for i, name in enumerate(["Centru", "Gară", "Parc", "Arenă", "Piață"], start=1):
         lat, lon = _point(rng, CLUJ_CENTRE)
         capacity = rng.choice([80, 150, 300])
-        updated = (now - timedelta(seconds=rng.randint(5, 60))).astimezone(RO).replace(microsecond=0)
-        rows.append({"id": f"SYN-P-{i}", "name": f"SYN Parcare {name}", "location": {"lat": lat, "lon": lon},
-                     "capacity": capacity, "free_spaces": rng.randint(0, capacity), "updated": updated.isoformat()})
+        free = rng.randint(0, capacity)
+        updated = (now - timedelta(seconds=rng.randint(5, 60))).astimezone(RO)
+        details = {f"{way}{minutes}min": str(rng.randint(0, 9)) for minutes in (5, 10, 15) for way in ("in", "out")}
+        if i == SILENT_CAR_PARK:
+            free, details = "NA", dict.fromkeys(details, "NA")
+        details["actualizare"] = updated.strftime("%Y-%m-%d %H:%M:%S")
+        rows.append({"denumire": f"SYN Parcare {name}", "lat": str(lat), "lon": str(lon), "capacitate": capacity,
+                     "locuri_libere": free, "detalii": details})
     return rows
 
 
 def _clujbike(rng, now):
+    """Every value is text; no timestamp. Stations 3 and 7 are empty, 12 is not active."""
     rows = []
     for i in range(1, 13):
         lat, lon = _point(rng, CLUJ_CENTRE)
         docks = rng.choice([12, 16, 20])
-        bikes = 0 if i in (3, 7) else rng.randint(1, docks)
-        reported = (now - timedelta(seconds=rng.randint(5, 60))).astimezone(RO).replace(microsecond=0)
-        rows.append({"id": f"SYN-CB-{i}", "name": f"SYN Stația {i}", "lat": lat, "lon": lon, "docks_total": docks,
-                     "bikes_available": bikes, "docks_available": docks - bikes, "last_reported": reported.isoformat()})
+        service = rng.randint(0, 2)
+        bikes = 0 if i in (3, 7) else rng.randint(1, docks - service)
+        rows.append({"Id": str(80 + i), "Statie": f"SYN Stația {i}", "Nr_porti_cu_bicicleta": str(bikes),
+                     "Nr_porti_fara_bicicleta": str(docks - service - bikes), "Nr_porti_service": str(service),
+                     "IsActive": "0" if i == 12 else "1", "Longitude": str(lon), "Latitude": str(lat)})
     return rows
 
 
@@ -328,8 +337,8 @@ DATASETS = {
     "moms-get-geo": (_get_geo, _json),
     "bike-hire-docking-stations": (_si_bikes, _geojson),
     "ctp-cluj-live-vehicle-positions": (_vehicles, _json),
-    "cluj-parking": (_parking, _nested("result", "parkings")),
-    "clujbike-stations": (_clujbike, _nested("stations")),
+    "cluj-parking": (_parking, _json),
+    "clujbike-stations": (_clujbike, _json),
     "cluj-airquality-history": (_cluj_air, _json),
     "gr-crop-yield": (_crop_yield, _nested("content")),
     "gr-irrigation": (_irrigation, _nested("items")),

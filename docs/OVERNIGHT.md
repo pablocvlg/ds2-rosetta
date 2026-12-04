@@ -1,5 +1,12 @@
 # Overnight runs, 4 December 2026
 
+## Run 9: Cluj car parks and bike stations
+
+- `cluj-parking` and `clujbike-stations` are plain lists with no paging, read as the Portal serves them.
+  Field roles are set in `config/datasets.yaml`.
+- A car park with "NA" is listed as "not reporting", never as 0 free. Inactive bike stations
+  (`IsActive` other than "1") are left out and counted. Bike data has no time: its age is the fetch age.
+
 ## Run 8: the real Slovenian formats
 
 Done against the mock in those formats; **not tried against the real Portal**.

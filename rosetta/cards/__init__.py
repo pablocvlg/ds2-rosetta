@@ -39,6 +39,16 @@ def _provenance(provenance) -> dict | None:
     }
 
 
+def fetched_freshness(dataset: Dataset, entry: Entry, now: datetime) -> dict | None:
+    """For data with no timestamp of its own (roles.freshness: fetched): the age of the fetch."""
+    if dataset.roles.get("freshness") != "fetched" or entry.provenance is None:
+        return None
+    fetched = entry.provenance.fetched_at
+    age = max(0, round((now - fetched).total_seconds()))
+    return {"newest": fetched.isoformat(timespec="seconds"), "age_seconds": age,
+            "text": f"fetched {profile.duration_text(age)} ago (the data has no timestamp)"}
+
+
 def add_shape_count(card: dict, dataset: Dataset, registry, get_entry) -> dict:
     """For a geo dataset whose shapes come from a lookup: how many of its items have one."""
     if dataset.kind != "geo" or card["status"] == "unavailable":
@@ -95,7 +105,7 @@ def build_card(dataset: Dataset, entry: Entry, now: datetime | None = None) -> d
         period=profile.period(table),
         usual_interval=profile.usual_interval(table),
         entities=profile.entities(table),
-        freshness=profile.freshness(table, now),
+        freshness=profile.freshness(table, now) or fetched_freshness(dataset, entry, now),
         roles=table.roles.as_dict(),
         fields=profile.describe_fields(dataset, table),
         relations=profile.relations(dataset, table),

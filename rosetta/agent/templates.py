@@ -80,9 +80,12 @@ def _mobility(facts: dict) -> str:
             line += (f"; bike station {station['name']} {station['distance_m']} m away, bikes: "
                      f"{_n(station['bikes'])}")
         lines.append(line + "." + (f" {park['note']}" if park["note"] else ""))
+    if facts["car_parks_not_reporting"]:
+        lines.append("Not reporting: " + ", ".join(p["name"] for p in facts["car_parks_not_reporting"][:5]) + ".")
     if facts["bikes_available_total"] is not None:
+        names = ", ".join(facts["empty_stations"][:5])
         lines.append(f"Bikes available in total: {facts['bikes_available_total']}; empty stations: "
-                     f"{facts['empty_stations_total']}.")
+                     f"{facts['empty_stations_total']}" + (f" ({names})" if names else "") + ".")
     ages = [f"{what.replace('_', ' ')} {age['text']}" for what, age in facts["data_age"].items() if age]
     if ages:
         lines.append(f"Data age: {', '.join(ages)}.")

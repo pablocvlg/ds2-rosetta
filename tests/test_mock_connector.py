@@ -136,7 +136,7 @@ def test_shared_endpoint_serves_what_the_token_says(flow):
     first, first_token = flow.edr("cluj-parking")
     second, second_token = flow.edr("cluj-airquality-history")
     assert first == second
-    assert "result" in flow.data(first, first_token).json()
+    assert "denumire" in flow.data(first, first_token).json()[0]
     assert flow.data(first, second_token).json()[0]["type"] == "pm10"
 
 

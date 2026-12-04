@@ -30,7 +30,8 @@ def hand(rig: Rig, dataset_id: str) -> str:
 
 def test_defaults_apply_to_every_dataset_and_can_be_overridden(tmp_path):
     for dataset in WIRED:
-        if dataset.lookup or dataset.id in ("moms-settlements", "moms-city-districts", "moms-streets"):
+        if dataset.lookup or dataset.id in ("moms-settlements", "moms-city-districts", "moms-streets",
+                                            "cluj-parking", "clujbike-stations"):
             assert dataset.direct_paging is None
         else:
             assert dataset.direct_paging["style"] == "page-total"

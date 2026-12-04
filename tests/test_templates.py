@@ -13,7 +13,7 @@ CALLS = [
     ("data_card", {"dataset_id": "moms-air-qualkity-measurements"}),
     ("quality_check", {"dataset_id": "cluj-parking"}),
     ("query_dataset", {"dataset_id": "gr-crop-yield", "measure": "yield_per_stremma_kg", "group_by": "crop_type"}),
-    ("query_dataset", {"dataset_id": "cluj-parking", "measure": "free_spaces", "aggregate": "latest"}),
+    ("query_dataset", {"dataset_id": "cluj-parking", "measure": "locuri_libere", "aggregate": "latest"}),
     ("explain_air", {"city": "murska-sobota", "period": "yesterday"}), ("explain_air", {"city": "cluj"}),
     ("compare_air", {}), ("water_vs_yield", {}), ("mobility_now", {}), ("compare_bikes", {}),
     ("dataset_usage", {}),

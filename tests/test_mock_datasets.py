@@ -34,7 +34,7 @@ def test_same_now_same_data(dataset_id):
 )
 def test_names_are_marked_synthetic(dataset_id):
     for row in datasets.rows(dataset_id, NOW):
-        assert row.get("properties", row).get("naziv", row.get("properties", row).get("name")).startswith("SYN")
+        assert row.get("properties", row).get("naziv", row.get("denumire", row.get("Statie", row.get("properties", row).get("name")))).startswith("SYN")
 
 
 def hourly_profile(rows, time_key, value_key, zone):
@@ -88,8 +88,8 @@ def test_water_and_yield():
 
 def test_bikes():
     cluj = datasets.rows("clujbike-stations", NOW)
-    assert Counter(r["bikes_available"] == 0 for r in cluj)[True] >= 2
-    assert all(0 <= r["bikes_available"] <= r["docks_total"] for r in cluj)
+    assert Counter(r["Nr_porti_cu_bicicleta"] == "0" for r in cluj)[True] >= 2
+    assert all(isinstance(v, str) for r in cluj for v in r.values())
     for feature in datasets.rows("bike-hire-docking-stations", NOW):
         assert not any("available" in key for key in feature["properties"])
 

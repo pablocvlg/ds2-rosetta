@@ -6,7 +6,7 @@ spaces and available bikes are never guessed from an unclear field.
 
 from dataclasses import dataclass
 
-from rosetta.cards import profile
+from rosetta.cards import fetched_freshness, profile
 from rosetta.insights import geo
 from rosetta.insights.common import Loaded, Session, ToolError, cell, find, key_text, name_field, number, tool
 
@@ -33,6 +33,7 @@ class Place:
     name: str
     position: tuple[float, float] | None
     values: dict  # role -> number or None
+    active: bool = True
 
 
 def _capacity(loaded: Loaded) -> str | None:
@@ -63,6 +64,9 @@ def bike_columns(loaded: Loaded) -> dict[str, str | None]:
         "docks_free": find(loaded, "docks_free", lambda w, j: bool(w & DOCK_WORDS) and bool(w & FREE_WORDS)
                            and not w & (SHARE_WORDS | {"total"})),
         "capacity": _capacity(loaded),
+        # Only what the registry names: neither is guessed from a field's name.
+        "docks_service": find(loaded, "docks_service", lambda w, j: False),
+        "active": find(loaded, "active", lambda w, j: False),
     }
 
 
@@ -89,12 +93,16 @@ def places(loaded: Loaded, columns: dict[str, str | None]) -> list[Place]:
         for role, column in columns.items():
             value = number(loaded, column, row)
             values[role] = None if value is None or value < 0 else int(value) if float(value).is_integer() else value
-        out.append(Place(label, geo.location(loaded, row), values))
+        active = not columns.get("active") or values.get("active") == 1
+        parts = [values.get(k) for k in ("bikes", "docks_free", "docks_service")]
+        if columns.get("docks_service") and values.get("capacity") is None and None not in parts:
+            values["capacity"] = sum(parts)
+        out.append(Place(label, geo.location(loaded, row), values, active))
     return out
 
 
 def data_age(loaded: Loaded, session: Session) -> dict | None:
-    found = profile.freshness(loaded.table, session.now)
+    found = profile.freshness(loaded.table, session.now) or fetched_freshness(loaded.dataset, loaded.entry, session.now)
     return found and {"newest": found["newest"], "age_seconds": found["age_seconds"], "text": found["text"]}
 
 
@@ -132,7 +140,7 @@ def _park(place: Place) -> dict:
 def _station(place: Place, point) -> dict:
     distance = round(geo.haversine_m(point, place.position))
     return {"name": place.name, "distance_m": distance, "bikes": place.values.get("bikes"),
-            "docks_free": place.values.get("docks_free")}
+            "docks_free": place.values.get("docks_free"), "docks": place.values.get("capacity")}
 
 
 def _nearest(point, stations: list[Place]) -> Place | None:
@@ -149,10 +157,12 @@ def mobility_now(session: Session, near=None) -> dict:
     centre = asked or (_point(configured) if configured else None)
     notes = []
 
-    stations, bike_age = [], None
+    stations, bike_age, inactive = [], None, []
     if bikes.ok:
         columns = bike_columns(bikes)
-        stations, bike_age = places(bikes, columns), data_age(bikes, session)
+        everyone, bike_age = places(bikes, columns), data_age(bikes, session)
+        stations = [s for s in everyone if s.active]
+        inactive = [s.name for s in everyone if not s.active]
         if columns["bikes"] is None:
             notes.append("The bike station data does not say how many bikes are available.")
     else:
@@ -161,11 +171,13 @@ def mobility_now(session: Session, near=None) -> dict:
     empty = [s.name for s in known if s.values["bikes"] == 0]
     docks = [s.values["docks_free"] for s in stations if s.values.get("docks_free") is not None]
 
-    car_parks, park_age = [], None
+    car_parks, not_reporting, park_age = [], [], None
     if parking.ok:
         park_age = data_age(parking, session)
-        for place in places(parking, parking_columns(parking)):
+        columns = parking_columns(parking)
+        for place in places(parking, columns):
             item = _park(place)
+            silent = columns["free"] is not None and place.values.get("free") is None
             item["distance_m"] = (
                 round(geo.haversine_m(centre, place.position)) if centre and place.position else None)
             item["nearest_bike_station"] = item["nearest_station_with_bikes"] = None
@@ -175,8 +187,11 @@ def mobility_now(session: Session, near=None) -> dict:
                 if station.values.get("bikes") == 0:
                     other = _nearest(place.position, [s for s in known if s.values["bikes"] > 0])
                     item["nearest_station_with_bikes"] = other and _station(other, place.position)
-            car_parks.append(item)
-        car_parks.sort(key=lambda p: (p["distance_m"] is None, p["distance_m"] or 0, p["name"]))
+            if silent:
+                item["note"] = "not reporting"
+            (not_reporting if silent else car_parks).append(item)
+        for listed in (car_parks, not_reporting):
+            listed.sort(key=lambda p: (p["distance_m"] is None, p["distance_m"] or 0, p["name"]))
         if car_parks and all(p["distance_m"] is None for p in car_parks):
             notes.append("No distances from the centre: a point or the car parks' positions are missing.")
     else:
@@ -189,10 +204,13 @@ def mobility_now(session: Session, near=None) -> dict:
             "description": "the point asked for" if asked else "a set point in the centre of Cluj-Napoca",
         },
         "car_parks": car_parks[:LISTED],
-        "car_parks_total": len(car_parks),
+        "car_parks_total": len(car_parks) + len(not_reporting),
+        "car_parks_not_reporting": not_reporting[:LISTED],
+        "car_parks_not_reporting_total": len(not_reporting),
         "free_spaces_total": sum(free) if free else None,
         "car_parks_with_free_figure": len(free),
         "bike_stations_total": len(stations),
+        "inactive_stations_total": len(inactive),
         "bikes_available_total": sum(s.values["bikes"] for s in known) if known else None,
         "docks_free_total": sum(docks) if docks else None,
         "empty_stations": empty[:LISTED],
@@ -211,7 +229,7 @@ def _bike_city(city: str, loaded: Loaded, session: Session) -> dict:
     if not loaded.ok:
         return {**out, "note": f"The bike station data of {city} is not available."}
     columns = bike_columns(loaded)
-    found = places(loaded, columns)
+    found = [s for s in places(loaded, columns) if s.active]
     docks = []
     for station in found:
         values = station.values

@@ -22,6 +22,9 @@ PLANTED = {
     ("bike-hire-docking-stations", "missing", "availability"),
     ("moms-air-qualkity-measurements", "missing", "o3"),
     ("moms-air-qualkity-measurements", "missing", "no2"),
+    # One car park is not reporting.
+    ("cluj-parking", "missing", "locuri_libere"),
+    *(("cluj-parking", "missing", f"detalii.{way}{minutes}min") for minutes in (5, 10, 15) for way in ("in", "out")),
 }
 
 
@@ -146,9 +149,9 @@ def test_summaries(cards):
 
 def test_field_types(cards):
     types = {name: field(cards["cluj-parking"], name)["type"] for name in
-             ("id", "name", "location.lat", "location.lon", "capacity", "updated")}
-    assert types == {"id": "id", "name": "text", "location.lat": "latitude", "location.lon": "longitude",
-                     "capacity": "integer", "updated": "datetime"}
+             ("denumire", "lat", "lon", "capacitate", "detalii.actualizare")}
+    assert types == {"denumire": "text", "lat": "latitude", "lon": "longitude", "capacitate": "integer",
+                     "detalii.actualizare": "datetime"}
     assert field(cards["moms-get-geo"], "geometry")["type"] == "geometry"
     vehicle = field(cards["ctp-cluj-live-vehicle-positions"], "vehicle_type")
     assert vehicle["type"] == "category"

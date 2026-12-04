@@ -39,9 +39,11 @@ def test_compare_bikes_says_when_availability_is_missing():
     assert ms["bikes_available"] is None and not ms["has_availability"] and ms["empty_stations_total"] is None
     assert "no field for bikes available" in ms["note"] and ms["note"] in result["facts"]["notes"]
     rows = datasets.rows(BIKES, NOW)
-    assert (cluj["stations"], cluj["empty_stations_total"]) == (12, 2)
-    assert cluj["docks"] == sum(r["docks_total"] for r in rows)
-    assert cluj["bikes_available"] == sum(r["bikes_available"] for r in rows)
+    assert (cluj["stations"], cluj["empty_stations_total"]) == (11, 2)
+    rows = [r for r in rows if r["IsActive"] == "1"]
+    assert cluj["docks"] == sum(int(r[k]) for r in rows for k in
+                                ("Nr_porti_cu_bicicleta", "Nr_porti_fara_bicicleta", "Nr_porti_service"))
+    assert cluj["bikes_available"] == sum(int(r["Nr_porti_cu_bicicleta"]) for r in rows)
     assert result["labels"] == ["TEST DATA"] and "population" in result["facts"]["caveats"][0]
     assert "resident" not in json.dumps(result)
     json.dumps(result)
@@ -91,12 +93,13 @@ def test_latest_is_one_row_per_entity():
 
 
 def test_max_names_the_records_and_top_n():
-    parks = sorted(datasets.rows(PARKING, NOW), key=lambda p: -p["free_spaces"])
-    facts = facts_of(PARKING, "free_spaces", "max", top_n=2)
-    assert [r["name"] for r in facts["rows"]] == [p["name"] for p in parks[:2]]
-    assert facts["total"]["value"] == parks[0]["free_spaces"]
-    lowest = facts_of(PARKING, "free_spaces", "min", top_n=1)
-    assert lowest["rows"][0]["value"] == parks[-1]["free_spaces"] and len(lowest["rows"]) == 1
+    reporting = [p for p in datasets.rows(PARKING, NOW) if p["locuri_libere"] != "NA"]
+    parks = sorted(reporting, key=lambda p: -p["locuri_libere"])
+    facts = facts_of(PARKING, "locuri_libere", "max", top_n=2)
+    assert [r["denumire"] for r in facts["rows"]] == [p["denumire"] for p in parks[:2]]
+    assert facts["total"]["value"] == parks[0]["locuri_libere"]
+    lowest = facts_of(PARKING, "locuri_libere", "min", top_n=1)
+    assert lowest["rows"][0]["value"] == parks[-1]["locuri_libere"] and len(lowest["rows"]) == 1
 
 
 def test_count_with_conditions_and_time_groups():
@@ -115,28 +118,28 @@ def test_count_with_conditions_and_time_groups():
 
 
 def test_unknown_things_are_rejected_with_the_real_names():
-    assert "free_spaces" in error_of(PARKING, "empty_places")
-    assert "capacity" in error_of(PARKING, "free_spaces", group_by="district")
-    assert "Unknown field" in error_of(PARKING, "free_spaces", where={"field": "x", "op": "=", "value": 1})
-    assert "Unknown operator" in error_of(PARKING, "free_spaces", where={"field": "id", "op": "like", "value": 1})
-    assert "needs a field" in error_of(PARKING, "free_spaces", where={"field": "id"})
-    assert "holds numbers" in error_of(PARKING, "free_spaces", where={"field": "capacity", "op": ">", "value": "big"})
-    assert "cannot be compared" in error_of(PARKING, "free_spaces", where={"field": "name", "op": ">", "value": "a"})
-    assert "not a number" in error_of(PARKING, "name", "mean")
-    assert "Unknown aggregate" in error_of(PARKING, "free_spaces", "median")
+    assert "locuri_libere" in error_of(PARKING, "empty_places")
+    assert "capacitate" in error_of(PARKING, "locuri_libere", group_by="district")
+    assert "Unknown field" in error_of(PARKING, "locuri_libere", where={"field": "x", "op": "=", "value": 1})
+    assert "Unknown operator" in error_of(PARKING, "locuri_libere", where={"field": "denumire", "op": "like", "value": 1})
+    assert "needs a field" in error_of(PARKING, "locuri_libere", where={"field": "denumire"})
+    assert "holds numbers" in error_of(PARKING, "locuri_libere", where={"field": "capacitate", "op": ">", "value": "big"})
+    assert "cannot be compared" in error_of(PARKING, "locuri_libere", where={"field": "denumire", "op": ">", "value": "a"})
+    assert "not a number" in error_of(PARKING, "denumire", "mean")
+    assert "Unknown aggregate" in error_of(PARKING, "locuri_libere", "median")
     assert "Say which field" in error_of(PARKING)
     assert "Unknown dataset" in error_of("nope", "x")
     assert "soil_moisture" in error_of(SOIL, "value", "mean")  # mixed measurements
     assert "measurement types" in error_of(SOIL, "wind", "mean")
     assert "no time field" in error_of("moms-streets", aggregate="count", period="today")
-    assert "whole number" in error_of(PARKING, "free_spaces", top_n="all")
+    assert "whole number" in error_of(PARKING, "locuri_libere", top_n="all")
 
 
 def test_case_of_field_names_and_empty_results():
-    assert facts_of(PARKING, "Free_Spaces", "sum")["measure"] == "free_spaces"
-    nothing = facts_of(PARKING, "free_spaces", where={"field": "capacity", "op": ">", "value": 10_000})
+    assert facts_of(PARKING, "Locuri_Libere", "sum")["measure"] == "locuri_libere"
+    nothing = facts_of(PARKING, "locuri_libere", where={"field": "capacitate", "op": ">", "value": 10_000})
     assert nothing["total"] is None and nothing["rows"] == [] and nothing["note"] == "No records match."
-    gone = query_dataset(library(broken=[PARKING]), PARKING, "free_spaces")
+    gone = query_dataset(library(broken=[PARKING]), PARKING, "locuri_libere")
     assert gone["status"] == "unavailable" and not gone["facts"]["available"]
 
 
