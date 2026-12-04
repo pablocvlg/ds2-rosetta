@@ -1,0 +1,181 @@
+import json
+
+from mock import datasets
+from rosetta.insights.mobility import compare_bikes
+from rosetta.insights.query import query_dataset
+from rosetta.library import Library
+from rosetta.store import Store
+from tests.connector_helpers import NOW, Rig
+from tests.insights_helpers import library
+
+PARKING, BIKES, SI_BIKES = "cluj-parking", "clujbike-stations", "bike-hire-docking-stations"
+AIR, TRAFFIC, SOIL = "moms-air-qualkity-measurements", "moms-traffic-count", "gr-soil-weather"
+
+
+def cities(result) -> dict:
+    return {c["city"]: c for c in result["facts"]["cities"]}
+
+
+def facts_of(*args, **kwargs) -> dict:
+    result = query_dataset(library(), *args, **kwargs)
+    assert result["status"] == "ok", result["facts"]
+    json.dumps(result)
+    return result["facts"]
+
+
+def error_of(*args, **kwargs) -> str:
+    result = query_dataset(library(), *args, **kwargs)
+    assert result["status"] == "error"
+    return result["facts"]["error"]
+
+
+# --- compare_bikes -----------------------------------------------------------
+
+
+def test_compare_bikes_says_when_availability_is_missing():
+    result = compare_bikes(library())
+    ms, cluj = cities(result)["Murska Sobota"], cities(result)["Cluj-Napoca"]
+    assert ms["stations"] == 6 and ms["docks"] == sum(f["properties"]["docks"] for f in datasets.rows(SI_BIKES, NOW))
+    assert ms["bikes_available"] is None and not ms["has_availability"] and ms["empty_stations_total"] is None
+    assert "no field for bikes available" in ms["note"] and ms["note"] in result["facts"]["notes"]
+    rows = datasets.rows(BIKES, NOW)
+    assert (cluj["stations"], cluj["empty_stations_total"]) == (12, 2)
+    assert cluj["docks"] == sum(r["docks_total"] for r in rows)
+    assert cluj["bikes_available"] == sum(r["bikes_available"] for r in rows)
+    assert result["labels"] == ["TEST DATA"] and "population" in result["facts"]["caveats"][0]
+    assert "resident" not in json.dumps(result)
+    json.dumps(result)
+
+
+def test_compare_bikes_with_availability_in_both_and_with_a_city_missing():
+    stations = [{"ime": "A", "lat": 46.66, "lon": 16.16, "prosta_kolesa_available_bikes": 3}]
+    both = cities(compare_bikes(library({SI_BIKES: stations})))["Murska Sobota"]
+    assert both["has_availability"] and both["bikes_available"] == 3 and both["docks"] is None
+    result = compare_bikes(library(broken=[BIKES]))
+    assert result["status"] == "ok" and result["facts"]["differences"] == []
+    assert not cities(result)["Cluj-Napoca"]["available"]
+
+
+# --- query_dataset -----------------------------------------------------------
+
+
+def test_mean_by_group_over_a_period():
+    rows = [r for r in datasets.rows(SOIL, NOW)
+            if r["measurement_type"] == "soil_moisture" and r["timestamp"].startswith("2026-12-02T")]
+    facts = facts_of(SOIL, "soil_moisture", "mean", group_by="field_id", period="2026-12-01..2026-12-03",
+                     where={"field": "field_id", "op": "=", "value": rows[0]["field_id"].lower()})
+    assert [r["group"] for r in facts["rows"]] == [rows[0]["field_id"]]
+    assert facts["measure"] == "soil_moisture" and facts["values_used"] == 72 and facts["unit"] == "not stated"
+    assert facts["rows"][0]["value"] == facts["total"]["value"]
+
+
+def test_total_matches_the_records_and_repeats_count_once():
+    rows = datasets.rows(TRAFFIC, NOW)
+    unique = {(r["counter_id"], r["time"]): r["vehicles"] for r in rows}
+    facts = facts_of(TRAFFIC, "vehicles", "sum", group_by="counter_id")
+    assert facts["total"]["value"] == sum(unique.values())
+    assert facts["repeated_records_left_out"] == len(rows) - len(unique) == 1
+    values = [r["value"] for r in facts["rows"]]
+    assert values == sorted(values, reverse=True) and facts["groups_total"] == 4
+
+
+def test_impossible_values_are_left_out():
+    facts = facts_of(AIR, "pm10", "min")
+    assert facts["impossible_values_left_out"] == 1 and facts["total"]["value"] >= 0 and facts["total"]["at"]
+
+
+def test_latest_is_one_row_per_entity():
+    facts = facts_of(AIR, "pm10", "latest")
+    assert sorted(r["sensor_id"] for r in facts["rows"]) == [f"SYN-AQ-{i}" for i in range(1, 6)]
+    assert len({r["at"] for r in facts["rows"]}) == 1
+
+
+def test_max_names_the_records_and_top_n():
+    parks = sorted(datasets.rows(PARKING, NOW), key=lambda p: -p["free_spaces"])
+    facts = facts_of(PARKING, "free_spaces", "max", top_n=2)
+    assert [r["name"] for r in facts["rows"]] == [p["name"] for p in parks[:2]]
+    assert facts["total"]["value"] == parks[0]["free_spaces"]
+    lowest = facts_of(PARKING, "free_spaces", "min", top_n=1)
+    assert lowest["rows"][0]["value"] == parks[-1]["free_spaces"] and len(lowest["rows"]) == 1
+
+
+def test_count_with_conditions_and_time_groups():
+    vehicles = datasets.rows("ctp-cluj-live-vehicle-positions", NOW)
+    facts = facts_of("ctp-cluj-live-vehicle-positions", aggregate="count",
+                     where=[{"field": "speed", "op": ">", "value": "30"}, {"field": "label", "op": "contains", "value": "syn"}])
+    assert facts["total"]["value"] == sum(v["speed"] > 30 for v in vehicles) == facts["records_matched"]
+    by_day = facts_of(AIR, "pm10", "mean", group_by="day", top_n=3)
+    assert len(by_day["rows"]) == 3 and by_day["groups_total"] == 29
+    assert by_day["rows"][0]["value"] >= by_day["rows"][2]["value"]
+    by_hour = facts_of(AIR, "pm10", "mean", group_by="hour")
+    assert len(by_hour["rows"]) == 20 and "of 24 groups" in by_hour["note"]
+    years = facts_of("gr-crop-yield", "total_yield_kg", "sum", group_by="year", period="2024..2025")
+    assert [r["group"] for r in years["rows"]] == ["2024", "2025"]
+    assert years["records_matched"] == 62
+
+
+def test_unknown_things_are_rejected_with_the_real_names():
+    assert "free_spaces" in error_of(PARKING, "empty_places")
+    assert "capacity" in error_of(PARKING, "free_spaces", group_by="district")
+    assert "Unknown field" in error_of(PARKING, "free_spaces", where={"field": "x", "op": "=", "value": 1})
+    assert "Unknown operator" in error_of(PARKING, "free_spaces", where={"field": "id", "op": "like", "value": 1})
+    assert "needs a field" in error_of(PARKING, "free_spaces", where={"field": "id"})
+    assert "holds numbers" in error_of(PARKING, "free_spaces", where={"field": "capacity", "op": ">", "value": "big"})
+    assert "cannot be compared" in error_of(PARKING, "free_spaces", where={"field": "name", "op": ">", "value": "a"})
+    assert "not a number" in error_of(PARKING, "name", "mean")
+    assert "Unknown aggregate" in error_of(PARKING, "free_spaces", "median")
+    assert "Say which field" in error_of(PARKING)
+    assert "Unknown dataset" in error_of("nope", "x")
+    assert "soil_moisture" in error_of(SOIL, "value", "mean")  # mixed measurements
+    assert "measurement types" in error_of(SOIL, "wind", "mean")
+    assert "no time field" in error_of("moms-streets", aggregate="count", period="today")
+    assert "whole number" in error_of(PARKING, "free_spaces", top_n="all")
+
+
+def test_case_of_field_names_and_empty_results():
+    assert facts_of(PARKING, "Free_Spaces", "sum")["measure"] == "free_spaces"
+    nothing = facts_of(PARKING, "free_spaces", where={"field": "capacity", "op": ">", "value": 10_000})
+    assert nothing["total"] is None and nothing["rows"] == [] and nothing["note"] == "No records match."
+    gone = query_dataset(library(broken=[PARKING]), PARKING, "free_spaces")
+    assert gone["status"] == "unavailable" and not gone["facts"]["available"]
+
+
+# --- All tools, live through the Connector -----------------------------------
+
+
+def test_every_tool_works_live_through_the_connector():
+    from rosetta.insights.agri import water_vs_yield
+    from rosetta.insights.air import compare_air, explain_air
+    from rosetta.insights.mobility import mobility_now
+
+    rig = Rig()
+    live = Library(store=Store(rig.settings, rig.registry, rig.connector, now=lambda: NOW), now=lambda: NOW)
+    results = [
+        compare_air(live), water_vs_yield(live), mobility_now(live), explain_air(live, "ms"),
+        explain_air(live, "cluj"), compare_bikes(live), query_dataset(live, SOIL, "air_temperature", "max"),
+    ]
+    offline = [
+        compare_air(library()), water_vs_yield(library()), mobility_now(library()), explain_air(library(), "ms"),
+        explain_air(library(), "cluj"), compare_bikes(library()), query_dataset(library(), SOIL, "air_temperature", "max"),
+    ]
+    for result, same in zip(results, offline):
+        assert result["status"] == "ok", result
+        assert result["labels"] == ["TEST DATA"]
+        assert result["sources"] and all(s["agreement_id"] and s["fetched_at"] for s in result["sources"])
+        json.dumps(result)
+        # The same figures whichever way the data arrived (the mock rounds time to the minute).
+        for key in ("differences", "crops", "likely_cause", "total"):
+            if key in same["facts"]:
+                assert result["facts"][key] == same["facts"][key], (result["tool"], key)
+
+
+def test_every_tool_survives_every_dataset_being_unavailable():
+    from rosetta.insights.agri import water_vs_yield
+    from rosetta.insights.air import compare_air, explain_air
+    from rosetta.insights.mobility import mobility_now
+
+    nothing = library(broken=datasets.DATASETS)
+    for result in (compare_air(nothing), water_vs_yield(nothing), mobility_now(nothing), explain_air(nothing, "ms"),
+                   compare_bikes(nothing), query_dataset(nothing, PARKING, "free_spaces")):
+        assert result["status"] == "unavailable", result
+        assert result["facts"]["unavailable_datasets"]

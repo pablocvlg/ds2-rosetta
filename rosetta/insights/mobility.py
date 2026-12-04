@@ -200,3 +200,58 @@ def mobility_now(session: Session, near=None) -> dict:
         "data_age": {"car_parks": park_age, "bike_stations": bike_age},
         "notes": notes,
     }
+
+
+# --- compare_bikes -----------------------------------------------------------
+
+
+def _bike_city(city: str, loaded: Loaded, session: Session) -> dict:
+    out = {"city": city, "dataset_id": loaded.id, "available": loaded.ok, "stations": None, "docks": None,
+           "bikes_available": None, "has_availability": False, "empty_stations_total": None, "data_age": None}
+    if not loaded.ok:
+        return {**out, "note": f"The bike station data of {city} is not available."}
+    columns = bike_columns(loaded)
+    found = places(loaded, columns)
+    docks = []
+    for station in found:
+        values = station.values
+        total = values.get("capacity")
+        if total is None and values.get("bikes") is not None and values.get("docks_free") is not None:
+            total = values["bikes"] + values["docks_free"]
+        if total is not None:
+            docks.append(total)
+    bikes = [s.values["bikes"] for s in found if s.values.get("bikes") is not None]
+    note = ""
+    if not bikes:
+        note = (f"The data of {city} has no field for bikes available now, so it cannot say how many can be hired.")
+    elif len(bikes) < len(found):
+        note = f"{len(found) - len(bikes)} stations give no figure for available bikes."
+    return {
+        **out,
+        "stations": len(found),
+        "docks": sum(docks) if docks else None,
+        "stations_with_docks_figure": len(docks),
+        "bikes_available": sum(bikes) if bikes else None,
+        "has_availability": bool(bikes),
+        "empty_stations_total": sum(b == 0 for b in bikes) if bikes else None,
+        "data_age": data_age(loaded, session),
+        "note": note,
+    }
+
+
+@tool
+def compare_bikes(session: Session) -> dict:
+    """Stations, docks and available bikes in both cities. No per-resident figures."""
+    a = _bike_city("Murska Sobota", session.load(SI_BIKES), session)
+    b = _bike_city("Cluj-Napoca", session.load(CLUJ_BIKES), session)
+    differences = []
+    if a["available"] and b["available"]:
+        for key, what in (("stations", "Bike stations"), ("docks", "Docks"), ("bikes_available", "Bikes available now")):
+            shown = [f"{c['city']} {c[key] if c[key] is not None else 'not in the data'}" for c in (a, b)]
+            differences.append(f"{what}: {', '.join(shown)}.")
+    return {
+        "cities": [a, b],
+        "differences": differences,
+        "notes": [c["note"] for c in (a, b) if c["note"]],
+        "caveats": ["The figures are not set against population: the two cities' figures use different definitions."],
+    }
