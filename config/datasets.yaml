@@ -135,6 +135,8 @@ datasets:
     pilot: ro
     title: Live occupancy of municipal car parks in Cluj-Napoca
     kind: live
+    # mobility_now measures "near the centre" from here (latitude, longitude). Change to suit.
+    roles: {centre: [46.7700, 23.5900]}
     fields:
       availability:
         expected: true

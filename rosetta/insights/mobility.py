@@ -1,0 +1,202 @@
+"""mobility_now and compare_bikes: car parks and bike stations.
+
+A field is used only when its name or the registry says what it holds: free
+spaces and available bikes are never guessed from an unclear field.
+"""
+
+from dataclasses import dataclass
+
+from rosetta.cards import profile
+from rosetta.insights import geo
+from rosetta.insights.common import Loaded, Session, ToolError, cell, find, key_text, name_field, number, tool
+
+PARKING = "cluj-parking"
+CLUJ_BIKES = "clujbike-stations"
+SI_BIKES = "bike-hire-docking-stations"
+LISTED = 20
+
+CAPACITY_WORDS = {"capacity", "capacitate"}
+SPACE_WORDS = {"spaces", "places", "locuri", "docks", "dock", "slots", "stands", "docuri"}
+DOCK_WORDS = {"docks", "dock", "slots", "stands", "racks", "docuri", "spots"}
+FREE_WORDS = {"free", "available", "avail", "empty", "libere", "disponibile", "vacant"}
+AVAILABLE_WORDS = {"free", "available", "avail", "disponibile"}
+OCCUPIED_WORDS = {"occupied", "ocupate"}
+BIKE_WORDS = {"bikes", "bike", "bicycles", "biciclete", "koles", "kolesa"}
+SHARE_WORDS = {"percent", "pct", "percentage", "ratio", "rate"}
+
+
+# --- Reading a feed ----------------------------------------------------------
+
+
+@dataclass
+class Place:
+    name: str
+    position: tuple[float, float] | None
+    values: dict  # role -> number or None
+
+
+def _capacity(loaded: Loaded) -> str | None:
+    return find(
+        loaded, "capacity",
+        lambda w, j: bool(w & CAPACITY_WORDS) and not w & (FREE_WORDS | OCCUPIED_WORDS | SHARE_WORDS)
+        or ("total" in w and bool(w & SPACE_WORDS) and not w & (FREE_WORDS | OCCUPIED_WORDS | BIKE_WORDS)),
+    ) or find(loaded, "capacity", lambda w, j: bool(w) and w <= (SPACE_WORDS - {"locuri"}))  # just "docks"
+
+
+def parking_columns(loaded: Loaded) -> dict[str, str | None]:
+    occupied = find(loaded, "occupied", lambda w, j: bool(w & OCCUPIED_WORDS) and not w & SHARE_WORDS)
+    if occupied is None:  # "occupancy" may be a share: only a stated unit settles it
+        name = find(loaded, "occupancy", lambda w, j: "occupancy" in w and not w & SHARE_WORDS)
+        unit = str(profile.field_context(loaded.dataset, name or "").get("unit") or "").lower()
+        occupied = name if unit in ("spaces", "places", "vehicles", "cars") else None
+    return {
+        "free": find(loaded, "free", lambda w, j: bool(w & FREE_WORDS) and not w & (SHARE_WORDS | {"total"} | BIKE_WORDS)),
+        "occupied": occupied,
+        "capacity": _capacity(loaded),
+    }
+
+
+def bike_columns(loaded: Loaded) -> dict[str, str | None]:
+    return {
+        "bikes": find(loaded, "bikes", lambda w, j: bool(w & BIKE_WORDS) and bool(w & AVAILABLE_WORDS)
+                      and not w & (DOCK_WORDS | SHARE_WORDS | {"total"})),
+        "docks_free": find(loaded, "docks_free", lambda w, j: bool(w & DOCK_WORDS) and bool(w & FREE_WORDS)
+                           and not w & (SHARE_WORDS | {"total"})),
+        "capacity": _capacity(loaded),
+    }
+
+
+def _latest_rows(loaded: Loaded) -> list[int]:
+    """One row per place: its newest, should the feed hold a history."""
+    table = loaded.table
+    moments, keys = profile.times(table), profile.entity_keys(table)
+    names = table.cells(name_field(loaded))
+    chosen: dict = {}
+    for row in range(table.rows):
+        key = keys[row] or key_text(names[row]) or geo.location(loaded, row) or row
+        old = chosen.get(key)
+        if old is None or (moments[row] is not None and (moments[old] is None or moments[row] >= moments[old])):
+            chosen[key] = row
+    return list(chosen.values())
+
+
+def places(loaded: Loaded, columns: dict[str, str | None]) -> list[Place]:
+    name, entity = name_field(loaded), loaded.table.roles.entity
+    out = []
+    for row in _latest_rows(loaded):
+        label = key_text(cell(loaded, name, row)) or key_text(cell(loaded, entity, row)) or f"record {row + 1}"
+        values = {}
+        for role, column in columns.items():
+            value = number(loaded, column, row)
+            values[role] = None if value is None or value < 0 else int(value) if float(value).is_integer() else value
+        out.append(Place(label, geo.location(loaded, row), values))
+    return out
+
+
+def data_age(loaded: Loaded, session: Session) -> dict | None:
+    found = profile.freshness(loaded.table, session.now)
+    return found and {"newest": found["newest"], "age_seconds": found["age_seconds"], "text": found["text"]}
+
+
+# --- mobility_now ------------------------------------------------------------
+
+
+def _point(near) -> tuple[float, float] | None:
+    if near in (None, "", []):
+        return None
+    if isinstance(near, str):
+        match = geo.PAIR.match(near)
+        near = match.groups() if match else None
+    try:
+        lat, lon = float(near[0]), float(near[1])
+    except (TypeError, ValueError, IndexError, KeyError):
+        lat = lon = None
+    if not geo.valid(lat, lon):
+        raise ToolError("`near` must be 'latitude,longitude', for example 46.77,23.59.")
+    return lat, lon
+
+
+def _park(place: Place) -> dict:
+    free, occupied, capacity = (place.values.get(k) for k in ("free", "occupied", "capacity"))
+    if free is None and occupied is not None and capacity is not None:
+        free = capacity - occupied
+    note = ""
+    if free is not None and capacity is not None and not 0 <= free <= capacity:
+        free, note = None, "The reading is not possible (free spaces outside the capacity)."
+    elif free is None:
+        note = "The data does not say how many spaces are free."
+    share = round(100 * free / capacity) if free is not None and capacity else None
+    return {"name": place.name, "free": free, "capacity": capacity, "percent_free": share, "note": note}
+
+
+def _station(place: Place, point) -> dict:
+    distance = round(geo.haversine_m(point, place.position))
+    return {"name": place.name, "distance_m": distance, "bikes": place.values.get("bikes"),
+            "docks_free": place.values.get("docks_free")}
+
+
+def _nearest(point, stations: list[Place]) -> Place | None:
+    located = [s for s in stations if s.position]
+    return min(located, key=lambda s: geo.haversine_m(point, s.position), default=None) if point else None
+
+
+@tool
+def mobility_now(session: Session, near=None) -> dict:
+    """Car parks with their nearest bike station, bikes in total and empty stations."""
+    parking, bikes = session.load(PARKING), session.load(CLUJ_BIKES)
+    asked = _point(near)
+    configured = parking.dataset.roles.get("centre") if parking.dataset else None
+    centre = asked or (_point(configured) if configured else None)
+    notes = []
+
+    stations, bike_age = [], None
+    if bikes.ok:
+        columns = bike_columns(bikes)
+        stations, bike_age = places(bikes, columns), data_age(bikes, session)
+        if columns["bikes"] is None:
+            notes.append("The bike station data does not say how many bikes are available.")
+    else:
+        notes.append("The bike station data is not available.")
+    known = [s for s in stations if s.values.get("bikes") is not None]
+    empty = [s.name for s in known if s.values["bikes"] == 0]
+    docks = [s.values["docks_free"] for s in stations if s.values.get("docks_free") is not None]
+
+    car_parks, park_age = [], None
+    if parking.ok:
+        park_age = data_age(parking, session)
+        for place in places(parking, parking_columns(parking)):
+            item = _park(place)
+            item["distance_m"] = (
+                round(geo.haversine_m(centre, place.position)) if centre and place.position else None)
+            item["nearest_bike_station"] = item["nearest_station_with_bikes"] = None
+            station = _nearest(place.position, stations)
+            if station:
+                item["nearest_bike_station"] = _station(station, place.position)
+                if station.values.get("bikes") == 0:
+                    other = _nearest(place.position, [s for s in known if s.values["bikes"] > 0])
+                    item["nearest_station_with_bikes"] = other and _station(other, place.position)
+            car_parks.append(item)
+        car_parks.sort(key=lambda p: (p["distance_m"] is None, p["distance_m"] or 0, p["name"]))
+        if car_parks and all(p["distance_m"] is None for p in car_parks):
+            notes.append("No distances from the centre: a point or the car parks' positions are missing.")
+    else:
+        notes.append("The car park data is not available.")
+
+    free = [p["free"] for p in car_parks if p["free"] is not None]
+    return {
+        "near": centre and {
+            "latitude": centre[0], "longitude": centre[1],
+            "description": "the point asked for" if asked else "a set point in the centre of Cluj-Napoca",
+        },
+        "car_parks": car_parks[:LISTED],
+        "car_parks_total": len(car_parks),
+        "free_spaces_total": sum(free) if free else None,
+        "car_parks_with_free_figure": len(free),
+        "bike_stations_total": len(stations),
+        "bikes_available_total": sum(s.values["bikes"] for s in known) if known else None,
+        "docks_free_total": sum(docks) if docks else None,
+        "empty_stations": empty[:LISTED],
+        "empty_stations_total": len(empty) if known else None,
+        "data_age": {"car_parks": park_age, "bike_stations": bike_age},
+        "notes": notes,
+    }
