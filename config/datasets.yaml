@@ -1,0 +1,222 @@
+# Dataset registry and context pack (docs/PLAN.md section 7).
+#
+# id               stable name used by the code; do not change it
+# access.asset_id  the Connector's asset id; change this one if the real id differs
+# access           optional: path, query, filters, paging (style: page, offset or next)
+# timezone         used for timestamps without an offset and for local hours
+# roles, fields, relations, reference, conversions, codes, caveats: context pack.
+# Only facts from the brief, the data itself, DARC or the verified values in the plan.
+# Anything marked "to confirm" is an assumption to check on the day.
+
+datasets:
+  - id: moms-settlements
+    pilot: si
+    title: Settlements of the municipality of Murska Sobota
+    kind: geo
+    persona: City officers and residents, Murska Sobota
+    default_lang: sl
+    timezone: Europe/Ljubljana
+    access:
+      asset_id: moms-settlements
+    ttl_seconds: 3600
+
+  - id: moms-city-districts
+    pilot: si
+    title: City districts of Murska Sobota
+    kind: geo
+    persona: City officers and residents, Murska Sobota
+    default_lang: sl
+    timezone: Europe/Ljubljana
+    access:
+      asset_id: moms-city-districts
+    ttl_seconds: 3600
+
+  - id: moms-streets
+    pilot: si
+    title: Streets of the municipality of Murska Sobota
+    kind: geo
+    persona: City officers and residents, Murska Sobota
+    default_lang: sl
+    timezone: Europe/Ljubljana
+    access:
+      asset_id: moms-streets
+    ttl_seconds: 3600
+
+  - id: moms-air-quality-sensors
+    pilot: si
+    title: Air quality sensors in Murska Sobota
+    kind: metadata
+    persona: City officers and residents, Murska Sobota
+    default_lang: sl
+    timezone: Europe/Ljubljana
+    access:
+      asset_id: moms-air-quality-sensors
+    ttl_seconds: 3600
+
+  - id: moms-air-qualkity-measurements
+    pilot: si
+    title: Air quality measurements in Murska Sobota
+    kind: readings
+    persona: City officers and residents, Murska Sobota
+    default_lang: sl
+    timezone: Europe/Ljubljana
+    access:
+      # The typo "qualkity" is part of the real asset id. Keep it.
+      asset_id: moms-air-qualkity-measurements
+    ttl_seconds: 3600
+    relations:
+      - {field: sensor_id, to: moms-air-quality-sensors, to_field: id, status: to confirm}
+    reference:
+      pm10_eu_daily_limit_ug_m3: 50
+      pm10_eu_daily_exceedance_days_per_year: 35
+      pm10_eu_annual_limit_ug_m3: 40
+      pm10_who_24h_guideline_ug_m3: 45
+      pm25_who_24h_guideline_ug_m3: 15
+
+  - id: moms-traffic-counters
+    pilot: si
+    title: Traffic counters in Murska Sobota
+    kind: metadata
+    persona: City officers and residents, Murska Sobota
+    default_lang: sl
+    timezone: Europe/Ljubljana
+    access:
+      asset_id: moms-traffic-counters
+    ttl_seconds: 3600
+
+  - id: moms-traffic-count
+    pilot: si
+    title: Traffic counts in Murska Sobota
+    kind: readings
+    persona: City officers and residents, Murska Sobota
+    default_lang: sl
+    timezone: Europe/Ljubljana
+    access:
+      asset_id: moms-traffic-count
+    ttl_seconds: 3600
+    relations:
+      - {field: counter_id, to: moms-traffic-counters, to_field: id, status: to confirm}
+
+  - id: bike-hire-docking-stations
+    pilot: si
+    title: Bike-hire docking stations in Murska Sobota
+    kind: stations
+    persona: City officers and residents, Murska Sobota
+    default_lang: sl
+    timezone: Europe/Ljubljana
+    access:
+      asset_id: bike-hire-docking-stations
+    ttl_seconds: 3600
+    caveats:
+      - Described as station data; it may have no live availability.
+
+  - id: ctp-cluj-live-vehicle-positions
+    pilot: ro
+    title: Live positions of public transport vehicles in Cluj-Napoca
+    kind: live
+    persona: Commuters and city officers, Cluj-Napoca
+    default_lang: ro
+    timezone: Europe/Bucharest
+    access:
+      asset_id: ctp-cluj-live-vehicle-positions
+    ttl_seconds: 60
+    codes: {}  # vehicle type codes stay empty until confirmed; never guess
+
+  - id: cluj-parking
+    pilot: ro
+    title: Live occupancy of municipal car parks in Cluj-Napoca
+    kind: live
+    persona: Commuters and city officers, Cluj-Napoca
+    default_lang: ro
+    timezone: Europe/Bucharest
+    access:
+      asset_id: cluj-parking
+    ttl_seconds: 60
+
+  - id: clujbike-stations
+    pilot: ro
+    title: Live status of ClujBike stations
+    kind: live
+    persona: Commuters and city officers, Cluj-Napoca
+    default_lang: ro
+    timezone: Europe/Bucharest
+    access:
+      asset_id: clujbike-stations
+    ttl_seconds: 60
+
+  - id: cluj-airquality-history
+    pilot: ro
+    title: PM10 history for Cluj-Napoca (pulse.eco)
+    kind: readings
+    persona: Commuters and city officers, Cluj-Napoca
+    default_lang: ro
+    timezone: Europe/Bucharest
+    access:
+      asset_id: cluj-airquality-history
+    ttl_seconds: 3600
+    reference:
+      pm10_eu_daily_limit_ug_m3: 50
+      pm10_eu_daily_exceedance_days_per_year: 35
+      pm10_eu_annual_limit_ug_m3: 40
+      pm10_who_24h_guideline_ug_m3: 45
+      pm25_who_24h_guideline_ug_m3: 15
+
+  - id: gr-crop-yield
+    pilot: gr
+    title: Greek crop yield data, 2020 to 2025
+    kind: annual
+    persona: Farmers and agronomists
+    default_lang: el
+    timezone: Europe/Athens
+    access:
+      # TO CONFIRM at 10:15: the real asset id.
+      asset_id: gr-crop-yield
+      # TO CONFIRM: filter parameter names (the brief names these three filters).
+      filters: {start_year: startYear, end_year: endYear, project: db_project}
+      # TO CONFIRM: paging style and parameter names.
+      paging: {style: page, page_param: page, size_param: size, first_page: 1, size: 100, max_pages: 50}
+    ttl_seconds: 3600
+    conversions:
+      stremma_m2: 1000
+      stremma_ha: 0.1
+      kg_per_stremma_to_t_per_ha_divisor: 100
+
+  - id: gr-irrigation
+    pilot: gr
+    title: Greek irrigation data, 2020 to 2025
+    kind: annual
+    persona: Farmers and agronomists
+    default_lang: el
+    timezone: Europe/Athens
+    access:
+      # TO CONFIRM at 10:15: the real asset id.
+      asset_id: gr-irrigation
+      # TO CONFIRM: filter parameter names (the brief names these three filters).
+      filters: {start_year: startYear, end_year: endYear, project: db_project}
+      # TO CONFIRM: paging style and parameter names.
+      paging: {style: offset, offset_param: offset, limit_param: limit, size: 100, max_pages: 50}
+    ttl_seconds: 3600
+    relations:
+      - {field: field_id, to: gr-crop-yield, to_field: field_id, status: to confirm}
+    conversions:
+      stremma_m2: 1000
+      stremma_ha: 0.1
+      kg_per_stremma_to_t_per_ha_divisor: 100
+
+  - id: gr-soil-weather
+    pilot: gr
+    title: Greek soil and weather sensor data
+    kind: readings
+    persona: Farmers and agronomists
+    default_lang: el
+    timezone: Europe/Athens
+    access:
+      # TO CONFIRM at 10:15: the real asset id.
+      asset_id: gr-soil-weather
+      # TO CONFIRM: filter parameter names.
+      filters: {prefecture: prefecture, field: field_id, start_date: startDate, end_date: endDate, measurement_type: measurement_type}
+      # TO CONFIRM: paging style and field names.
+      paging: {style: next, next_field: next, max_pages: 200}
+    ttl_seconds: 3600
+    relations:
+      - {field: field_id, to: gr-crop-yield, to_field: field_id, status: to confirm}

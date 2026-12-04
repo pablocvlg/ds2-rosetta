@@ -122,6 +122,7 @@ One entry per dataset:
 
 - `id`, `pilot` (gr, si, ro), `title`, `kind` (readings, metadata, live, annual, geo, stations), `persona`, `default_lang` (el, sl, ro)
 - `access`: asset id or hint, optional data-plane path and query parameters, paging, filters
+- `timezone`: the pilot's time zone (Europe/Ljubljana, Europe/Bucharest, Europe/Athens)
 - `ttl_seconds`: about 60 for live feeds, 3600 for history
 - `roles`: which field is the time, the entity id, latitude/longitude or geometry, the measures. Inferred by the profiler; the YAML only overrides.
 - `fields`: meaning and unit per field, in plain words
@@ -137,7 +138,8 @@ Only put in facts from the brief, the data itself, DARC answers (DS2's metadata 
 
 ## 8. Mock Connector and synthetic datasets (mock/)
 
-- A FastAPI app on port 19193 implementing section 5's endpoints under /api/management, plus a data plane at /public that serves the dataset matching the token.
+- A FastAPI app on port 19193 implementing section 5's endpoints under /api/management, plus a data plane that serves the dataset matching the token: some datasets share /public, the others get /public/<asset id> and refuse other datasets' tokens.
+- Datasets are published under the registry's access.asset_id. Data plane responses carry X-Rosetta-Test-Data: true, so mock data is labelled TEST DATA even in live mode.
 - All 15 datasets, synthetic, every name prefixed SYN; one agreement and one token per dataset; deliberately different formats (nested JSON, GeoJSON, an NGSI-LD-like one, a semicolon CSV with decimal commas); Greek datasets paginated with the brief's filters.
 - Planted patterns for tests:
   - Cluj PM10 peaks at rush hours; Murska Sobota PM10 peaks in the evening; overlapping periods.
@@ -245,7 +247,7 @@ Times are Claude Code wall time including your reviews:
 - Done when: every tab works against the mock in live mode and in synthetic mode.
 
 ### Phase 6: packaging (45 min, can be done after the freeze)
-- Dockerfile: python:3.12-slim, non-root user, port 8080, health check on /healthz, copies rosetta/, web/ and config/.
+- Dockerfile: python:3.12-slim, non-root user, port 8080, health check on /healthz, copies rosetta/, web/, config/ and mock/ (synthetic mode uses mock/datasets.py).
 - docker-compose.yml: mock plus agent.
 - deploy/cont/: values on the ds2modulebase5 structure from github.com/ds2-eu/helmtemplates. Set `app.port: 8080` and `app.env: true`, with every setting under `config`: the chart's ConfigMap template writes `config` as environment variables, so quote every value. Set `image.privateRegistry.enabled: false` for a public image. Use a component name without "-". Wrap it in the example chart from the 10:15 walk-through.
 - README: run, configure datasets, deploy.
