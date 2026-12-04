@@ -8,11 +8,28 @@
 </head>
 <body>
   <header>
-    <h1>Rosetta</h1>
-    <span class="badge">TEST DATA</span>
+    <h1 id="app-name">Rosetta</h1>
+    <div id="badges" class="badges" aria-live="polite"></div>
+    <div id="languages" class="languages" role="group" aria-label="Language">
+      <button type="button" data-lang="en">EN</button>
+      <button type="button" data-lang="sl">SL</button>
+      <button type="button" data-lang="ro">RO</button>
+      <button type="button" data-lang="el">EL</button>
+    </div>
   </header>
-  <main>
-    <p>DS2 pilot data, explained. The interface is not built yet.</p>
-  </main>
+  <div class="layout">
+    <nav id="datasets" aria-label="Datasets"></nav>
+    <main>
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" id="tab-ask" data-tab="ask" aria-controls="panel-ask"></button>
+        <button type="button" role="tab" id="tab-card" data-tab="card" aria-controls="panel-card"></button>
+        <button type="button" role="tab" id="tab-connector" data-tab="connector" aria-controls="panel-connector"></button>
+      </div>
+      <section id="panel-ask" role="tabpanel" aria-labelledby="tab-ask" hidden></section>
+      <section id="panel-card" role="tabpanel" aria-labelledby="tab-card" hidden></section>
+      <section id="panel-connector" role="tabpanel" aria-labelledby="tab-connector" hidden></section>
+    </main>
+  </div>
+  <script src="app.js"></script>
 </body>
 </html>

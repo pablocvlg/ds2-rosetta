@@ -1,0 +1,474 @@
+"use strict";
+
+// Interface strings. The Slovenian, Romanian and Greek ones are DRAFTS that a
+// speaker of each language has not yet checked.
+const STRINGS = {
+  en: {
+    ask: "Ask", card: "Data card", connector: "DS2 Connector", datasets: "Datasets",
+    askSoon: "Asking questions is not built yet. Choose a dataset on the left to see its data card.",
+    choose: "Choose a dataset on the left.", loading: "Loading…", failed: "Could not reach the app.",
+    gr: "Greece · Precision Agriculture", si: "Slovenia · Green Deal, Murska Sobota", ro: "Romania · City Scape, Cluj-Napoca",
+    ok: "ok", stale: "stale", unavailable: "unavailable", not_loaded: "not loaded", warning: "warning", poor: "poor", unknown: "unknown",
+    rows: "Rows", period: "Period", interval: "Usual interval", entities: "Entities", freshness: "Newest record", newestYear: "Newest year",
+    quality: "Quality", noFlags: "No problems found by these checks.", inEnglish: "Details are in English.",
+    gap: "Gap", stuck: "Stuck values", impossible: "Impossible values", outlier: "Unusual values", duplicate: "Duplicates", missing: "Missing",
+    fields: "Fields", field: "Field", type: "Type", filled: "Filled", distinct: "Distinct", values: "Values", meaning: "Meaning and unit",
+    min: "min", median: "median", max: "max", unexplained: "codes not explained",
+    conversions: "Unit conversions", rule: "Rule", relations: "Relations", notInData: "field not in this data",
+    reference: "Reference values", caveats: "Caveats", source: "Where the data came from", fetched: "Fetched",
+    agreement: "Agreement", transfer: "Transfer", pages: "Pages", truncated: "Some pages may be missing", reason: "Reason",
+    synthetic: "Synthetic test data", connectorSource: "DS2 Connector", snapshot: "Saved snapshot",
+    time: "Time (UTC)", method: "Method", path: "Path", status: "Status", duration: "Duration", reload: "Reload the log",
+    noCalls: "No Connector calls yet.",
+    noConnectorSynthetic: "The app is using synthetic test data, so it makes no Connector calls.",
+    noConnectorReplay: "The app is showing saved snapshots, so it makes no Connector calls.",
+    newestFirst: "Newest first. Tokens and keys are never logged.",
+  },
+  sl: {
+    ask: "Vprašaj", card: "Podatkovna kartica", connector: "DS2 Connector", datasets: "Nabori podatkov",
+    askSoon: "Zastavljanje vprašanj še ni na voljo. Izberite nabor podatkov na levi in odprite njegovo kartico.",
+    choose: "Izberite nabor podatkov na levi.", loading: "Nalaganje…", failed: "Aplikacija ni dosegljiva.",
+    gr: "Grčija · Precizno kmetijstvo", si: "Slovenija · Zeleni dogovor, Murska Sobota", ro: "Romunija · City Scape, Cluj-Napoca",
+    ok: "v redu", stale: "zastarelo", unavailable: "ni na voljo", not_loaded: "ni naloženo", warning: "opozorilo", poor: "slabo", unknown: "neznano",
+    rows: "Vrstice", period: "Obdobje", interval: "Običajni razmik", entities: "Enote", freshness: "Najnovejši zapis", newestYear: "Najnovejše leto",
+    quality: "Kakovost", noFlags: "Ta preverjanja niso našla težav.", inEnglish: "Podrobnosti so v angleščini.",
+    gap: "Vrzel", stuck: "Zataknjene vrednosti", impossible: "Nemogoče vrednosti", outlier: "Neobičajne vrednosti", duplicate: "Podvojeni zapisi", missing: "Manjka",
+    fields: "Polja", field: "Polje", type: "Vrsta", filled: "Izpolnjeno", distinct: "Različne", values: "Vrednosti", meaning: "Pomen in enota",
+    min: "min.", median: "mediana", max: "maks.", unexplained: "nepojasnjene kode",
+    conversions: "Pretvorbe enot", rule: "Pravilo", relations: "Povezave", notInData: "polja ni v teh podatkih",
+    reference: "Referenčne vrednosti", caveats: "Omejitve", source: "Izvor podatkov", fetched: "Pridobljeno",
+    agreement: "Pogodba", transfer: "Prenos", pages: "Strani", truncated: "Nekatere strani morda manjkajo", reason: "Razlog",
+    synthetic: "Sintetični testni podatki", connectorSource: "DS2 Connector", snapshot: "Shranjeni posnetek",
+    time: "Čas (UTC)", method: "Metoda", path: "Pot", status: "Stanje", duration: "Trajanje", reload: "Osveži dnevnik",
+    noCalls: "Klicev konektorja še ni.",
+    noConnectorSynthetic: "Aplikacija uporablja sintetične testne podatke, zato konektorja ne kliče.",
+    noConnectorReplay: "Aplikacija prikazuje shranjene posnetke, zato konektorja ne kliče.",
+    newestFirst: "Najnovejši najprej. Žetoni in ključi se nikoli ne beležijo.",
+  },
+  ro: {
+    ask: "Întreabă", card: "Fișa datelor", connector: "DS2 Connector", datasets: "Seturi de date",
+    askSoon: "Întrebările nu sunt încă disponibile. Alegeți un set de date din stânga pentru a-i vedea fișa.",
+    choose: "Alegeți un set de date din stânga.", loading: "Se încarcă…", failed: "Aplicația nu răspunde.",
+    gr: "Grecia · Agricultură de precizie", si: "Slovenia · Pactul verde, Murska Sobota", ro: "România · City Scape, Cluj-Napoca",
+    ok: "în regulă", stale: "învechit", unavailable: "indisponibil", not_loaded: "neîncărcat", warning: "atenție", poor: "slab", unknown: "necunoscut",
+    rows: "Rânduri", period: "Perioada", interval: "Interval obișnuit", entities: "Entități", freshness: "Cea mai nouă înregistrare", newestYear: "Cel mai recent an",
+    quality: "Calitate", noFlags: "Aceste verificări nu au găsit probleme.", inEnglish: "Detaliile sunt în engleză.",
+    gap: "Întrerupere", stuck: "Valori blocate", impossible: "Valori imposibile", outlier: "Valori neobișnuite", duplicate: "Duplicate", missing: "Lipsă",
+    fields: "Câmpuri", field: "Câmp", type: "Tip", filled: "Completat", distinct: "Distincte", values: "Valori", meaning: "Semnificație și unitate",
+    min: "min.", median: "mediana", max: "max.", unexplained: "coduri neexplicate",
+    conversions: "Conversii de unități", rule: "Regula", relations: "Relații", notInData: "câmpul nu există în aceste date",
+    reference: "Valori de referință", caveats: "Rezerve", source: "De unde provin datele", fetched: "Preluat",
+    agreement: "Acord", transfer: "Transfer", pages: "Pagini", truncated: "Unele pagini pot lipsi", reason: "Motiv",
+    synthetic: "Date de test sintetice", connectorSource: "DS2 Connector", snapshot: "Instantaneu salvat",
+    time: "Ora (UTC)", method: "Metoda", path: "Cale", status: "Stare", duration: "Durată", reload: "Reîncarcă jurnalul",
+    noCalls: "Încă nu există apeluri către conector.",
+    noConnectorSynthetic: "Aplicația folosește date de test sintetice, deci nu apelează conectorul.",
+    noConnectorReplay: "Aplicația afișează instantanee salvate, deci nu apelează conectorul.",
+    newestFirst: "Cele mai noi primele. Tokenurile și cheile nu sunt înregistrate niciodată.",
+  },
+  el: {
+    ask: "Ρωτήστε", card: "Κάρτα δεδομένων", connector: "DS2 Connector", datasets: "Σύνολα δεδομένων",
+    askSoon: "Οι ερωτήσεις δεν είναι ακόμη διαθέσιμες. Επιλέξτε ένα σύνολο δεδομένων αριστερά για να δείτε την κάρτα του.",
+    choose: "Επιλέξτε ένα σύνολο δεδομένων αριστερά.", loading: "Φόρτωση…", failed: "Η εφαρμογή δεν ανταποκρίνεται.",
+    gr: "Ελλάδα · Γεωργία ακριβείας", si: "Σλοβενία · Πράσινη Συμφωνία, Murska Sobota", ro: "Ρουμανία · City Scape, Cluj-Napoca",
+    ok: "εντάξει", stale: "παλιό", unavailable: "μη διαθέσιμο", not_loaded: "δεν φορτώθηκε", warning: "προσοχή", poor: "κακή", unknown: "άγνωστη",
+    rows: "Γραμμές", period: "Περίοδος", interval: "Συνήθες διάστημα", entities: "Οντότητες", freshness: "Νεότερη εγγραφή", newestYear: "Νεότερο έτος",
+    quality: "Ποιότητα", noFlags: "Οι έλεγχοι αυτοί δεν βρήκαν προβλήματα.", inEnglish: "Οι λεπτομέρειες είναι στα αγγλικά.",
+    gap: "Κενό", stuck: "Κολλημένες τιμές", impossible: "Αδύνατες τιμές", outlier: "Ασυνήθιστες τιμές", duplicate: "Διπλότυπα", missing: "Λείπει",
+    fields: "Πεδία", field: "Πεδίο", type: "Τύπος", filled: "Συμπληρωμένο", distinct: "Διακριτές", values: "Τιμές", meaning: "Σημασία και μονάδα",
+    min: "ελάχ.", median: "διάμεσος", max: "μέγ.", unexplained: "κωδικοί χωρίς εξήγηση",
+    conversions: "Μετατροπές μονάδων", rule: "Κανόνας", relations: "Συσχετίσεις", notInData: "το πεδίο δεν υπάρχει στα δεδομένα",
+    reference: "Τιμές αναφοράς", caveats: "Επιφυλάξεις", source: "Από πού ήρθαν τα δεδομένα", fetched: "Λήφθηκαν",
+    agreement: "Συμφωνία", transfer: "Μεταφορά", pages: "Σελίδες", truncated: "Ίσως λείπουν σελίδες", reason: "Αιτία",
+    synthetic: "Συνθετικά δοκιμαστικά δεδομένα", connectorSource: "DS2 Connector", snapshot: "Αποθηκευμένο στιγμιότυπο",
+    time: "Ώρα (UTC)", method: "Μέθοδος", path: "Διαδρομή", status: "Κατάσταση", duration: "Διάρκεια", reload: "Ανανέωση καταγραφής",
+    noCalls: "Δεν υπάρχουν ακόμη κλήσεις προς τον συνδετήρα.",
+    noConnectorSynthetic: "Η εφαρμογή χρησιμοποιεί συνθετικά δοκιμαστικά δεδομένα, άρα δεν καλεί τον συνδετήρα.",
+    noConnectorReplay: "Η εφαρμογή δείχνει αποθηκευμένα στιγμιότυπα, άρα δεν καλεί τον συνδετήρα.",
+    newestFirst: "Οι νεότερες πρώτες. Διακριτικά και κλειδιά δεν καταγράφονται ποτέ.",
+  },
+};
+const LOCALES = { en: "en-GB", sl: "sl-SI", ro: "ro-RO", el: "el-GR" };
+const PILOTS = ["gr", "si", "ro"];
+const TABS = ["ask", "card", "connector"];
+
+const state = { lang: "en", tab: "card", selected: null, list: null, card: null, log: null, listFailed: false };
+
+const t = (key) => STRINGS[state.lang][key] ?? STRINGS.en[key] ?? key;
+const byId = (id) => document.getElementById(id);
+
+// Data goes into the page as text only, never as HTML.
+function el(tag, attributes = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [name, value] of Object.entries(attributes)) {
+    if (value !== null && value !== undefined && value !== false) node.setAttribute(name, value);
+  }
+  node.append(...children.filter((c) => c !== null && c !== undefined && c !== false));
+  return node;
+}
+
+// --- Formatting (the values themselves are computed by the server) ----------
+
+function number(value) {
+  if (typeof value !== "number") return String(value ?? "");
+  // No thousands separators below 10,000, so that years read as years.
+  return value.toLocaleString("en-GB", { maximumFractionDigits: 5, useGrouping: Math.abs(value) >= 10000 });
+}
+
+// "2026-11-06T11:00:00+01:00" -> "2026-11-06 11:00": the dataset's own local time.
+const when = (iso) => String(iso).slice(0, 16).replace("T", " ");
+const clock = (iso) => String(iso).slice(11, 16) + " UTC";
+
+function largestUnit(seconds) {
+  if (seconds >= 2 * 86400) return [Math.round(seconds / 86400), "day"];
+  if (seconds >= 3600) return [Math.round((seconds / 3600) * 10) / 10, "hour"];
+  if (seconds >= 60) return [Math.round(seconds / 60), "minute"];
+  return [Math.round(seconds), "second"];
+}
+
+function duration(seconds) {
+  const [value, unit] = largestUnit(seconds);
+  return new Intl.NumberFormat(LOCALES[state.lang], { style: "unit", unit, unitDisplay: "long" }).format(value);
+}
+
+function ago(seconds) {
+  const [value, unit] = largestUnit(seconds);
+  return new Intl.RelativeTimeFormat(LOCALES[state.lang]).format(-value, unit);
+}
+
+// --- Server -----------------------------------------------------------------
+
+async function getJson(url) {
+  const response = await fetch(url, { headers: { Accept: "application/json" } });
+  if (!response.ok) throw new Error("HTTP " + response.status);
+  return response.json();
+}
+
+async function loadList(load) {
+  try {
+    const list = await getJson("api/datasets?load=" + load);
+    // A quick answer that arrives late must not undo a fuller one.
+    const loaded = (l) => l.datasets.filter((d) => d.status !== "not_loaded").length;
+    if (!state.list || loaded(list) >= loaded(state.list)) state.list = list;
+    state.listFailed = false;
+  } catch {
+    state.listFailed = true;
+  }
+  renderHeader();
+  renderSidebar();
+}
+
+async function openDataset(id) {
+  state.selected = id;
+  state.card = null;
+  document.querySelector("main").scrollTop = 0;
+  showTab("card");
+  renderSidebar();
+  let card;
+  try {
+    card = await getJson("api/datasets/" + encodeURIComponent(id) + "/card");
+  } catch {
+    card = { failed: true };
+  }
+  if (state.selected !== id) return; // another dataset was chosen meanwhile
+  state.card = card;
+  renderCard();
+  loadList(false);
+}
+
+async function loadLog() {
+  try {
+    state.log = await getJson("api/connector/log");
+  } catch {
+    state.log = { failed: true };
+  }
+  renderLog();
+}
+
+// --- Header and sidebar -----------------------------------------------------
+
+function badge(text) {
+  return el("span", { class: text.startsWith("LIVE") ? "badge live" : "badge" }, text);
+}
+
+function renderHeader() {
+  const name = state.list?.app_name ?? "Rosetta";
+  byId("app-name").textContent = name;
+  document.title = name;
+  byId("badges").replaceChildren(...(state.list?.badges ?? []).map(badge));
+  for (const button of byId("languages").children) {
+    button.setAttribute("aria-pressed", String(button.dataset.lang === state.lang));
+  }
+  document.documentElement.lang = LOCALES[state.lang];
+  for (const tab of TABS) byId("tab-" + tab).textContent = t(tab);
+}
+
+function datasetButton(dataset) {
+  const meta = [];
+  if (dataset.status !== "ok") meta.push(t(dataset.status));
+  if (dataset.rows !== null) meta.push(`${t("rows")}: ${number(dataset.rows)}`);
+  if (dataset.fetched_at) meta.push(clock(dataset.fetched_at));
+  const button = el(
+    "button",
+    { type: "button", class: "dataset", "data-id": dataset.id, "aria-current": String(dataset.id === state.selected), title: dataset.id },
+    el("span", { class: "dot " + dataset.status, role: "img", "aria-label": t(dataset.status) }),
+    el("span", {}, dataset.title),
+    el("span", { class: "meta" }, meta.join(" · ")),
+  );
+  button.addEventListener("click", () => {
+    location.hash = "card=" + encodeURIComponent(dataset.id);
+    if (state.selected === dataset.id) openDataset(dataset.id);
+  });
+  return button;
+}
+
+function renderSidebar() {
+  const nav = byId("datasets");
+  nav.setAttribute("aria-label", t("datasets"));
+  const focused = document.activeElement?.dataset?.id;
+  if (!state.list) {
+    nav.replaceChildren(el("p", {}, t(state.listFailed ? "failed" : "loading")));
+    return;
+  }
+  const groups = PILOTS.flatMap((pilot) => {
+    const items = state.list.datasets.filter((d) => d.pilot === pilot);
+    if (!items.length) return [];
+    return [el("h2", {}, t(pilot)), el("ul", {}, ...items.map((d) => el("li", {}, datasetButton(d))))];
+  });
+  nav.replaceChildren(...groups);
+  if (focused) nav.querySelector(`[data-id="${CSS.escape(focused)}"]`)?.focus();
+}
+
+// --- Data card --------------------------------------------------------------
+
+const tile = (label, value, note) =>
+  el("div", { class: "tile" }, el("div", { class: "label" }, label), el("div", { class: "value" }, value), note && el("div", { class: "note" }, note));
+
+function table(headings, rows) {
+  return el(
+    "div",
+    { class: "scroll" },
+    el("table", {}, el("thead", {}, el("tr", {}, ...headings.map((h) => el("th", { scope: "col" }, h)))), el("tbody", {}, ...rows)),
+  );
+}
+
+const definitions = (pairs) => el("dl", {}, ...pairs.flatMap(([term, value]) => [el("dt", {}, term), el("dd", {}, value)]));
+
+function tiles(card) {
+  const out = [tile(t("rows"), number(card.rows))];
+  const period = card.period;
+  if (period) {
+    const yearly = typeof period.start === "number";
+    const text = yearly ? `${period.start} – ${period.end}` : `${when(period.start)} → ${when(period.end)}`;
+    out.push(tile(t("period"), text, yearly ? period.field : `${period.field}, ${card.timezone}`));
+  }
+  if (card.usual_interval) out.push(tile(t("interval"), duration(card.usual_interval.seconds)));
+  if (card.entities) out.push(tile(t("entities"), number(card.entities.count), card.entities.field));
+  const fresh = card.freshness;
+  if (fresh) {
+    if (fresh.age_seconds === null) out.push(tile(t("newestYear"), String(fresh.newest)));
+    else out.push(tile(t("freshness"), ago(fresh.age_seconds), when(fresh.newest)));
+  }
+  return el("div", { class: "tiles" }, ...out);
+}
+
+function qualitySection(card) {
+  const quality = card.quality;
+  const flags = quality.flags.map((flag) =>
+    el("li", { class: flag.severity }, el("strong", {}, t(flag.type)), el("span", { lang: "en-GB" }, flag.message)),
+  );
+  return [
+    el("h3", {}, t("quality") + ": ", el("span", { class: "rating " + quality.overall }, t(quality.overall))),
+    flags.length ? el("ul", { class: "flags answer" }, ...flags) : el("p", { class: "answer" }, t("noFlags")),
+    state.lang !== "en" && flags.length ? el("p", { class: "subtitle" }, t("inEnglish")) : null,
+  ];
+}
+
+function fieldRow(field, explained) {
+  let values = field.examples.join(", ");
+  if (field.min !== null && field.median !== null) {
+    values = `${t("min")} ${number(field.min)} · ${t("median")} ${number(field.median)} · ${t("max")} ${number(field.max)}`;
+  } else if (field.min !== null) {
+    values = `${when(field.min)} → ${when(field.max)}`;
+  }
+  const meaning = [field.meaning, field.unit && `[${field.unit}]`].filter(Boolean);
+  const codes = Object.entries(field.codes ?? {}).map(([code, label]) => `${code} = ${label}`);
+  if (codes.length) meaning.push(codes.join(", "));
+  if (field.unexplained_codes?.length) meaning.push(`${t("unexplained")}: ${field.unexplained_codes.join(", ")}`);
+  return el(
+    "tr",
+    {},
+    el("td", { class: "name" }, field.name),
+    el("td", {}, field.type),
+    el("td", {}, number(field.filled_percent) + "%"),
+    el("td", {}, number(field.distinct)),
+    el("td", { class: "values" }, values),
+    explained && el("td", {}, meaning.join(" ")),
+  );
+}
+
+// The meaning column appears only when some field has a meaning, a unit or codes.
+function fieldTable(fields) {
+  const explained = fields.some((f) => f.meaning || f.unit || f.unexplained_codes?.length || Object.keys(f.codes ?? {}).length);
+  const headings = ["field", "type", "filled", "distinct", "values", ...(explained ? ["meaning"] : [])].map(t);
+  return table(headings, fields.map((f) => fieldRow(f, explained)));
+}
+
+function sourceSection(card) {
+  const p = card.provenance;
+  if (!p) return [];
+  const names = { synthetic: t("synthetic"), connector: t("connectorSource"), snapshot: t("snapshot") };
+  const pairs = [
+    [t("source"), names[p.source] ?? p.source_text],
+    [t("fetched"), `${when(p.fetched_at)} UTC`],
+  ];
+  if (p.agreement_id) pairs.push([t("agreement"), p.agreement_id]);
+  if (p.transfer_id) pairs.push([t("transfer"), p.transfer_id]);
+  pairs.push([t("pages"), number(p.pages)]);
+  if (p.truncated) pairs.push([t("truncated"), p.notes.join("; ")]);
+  return [el("h3", {}, t("source")), definitions(pairs)];
+}
+
+function renderCard() {
+  const panel = byId("panel-card");
+  const card = state.card;
+  if (!state.selected) return panel.replaceChildren(el("p", { class: "answer" }, t("choose")));
+  if (!card) return panel.replaceChildren(el("p", { class: "answer" }, t("loading")));
+  if (card.failed) return panel.replaceChildren(el("p", { class: "answer" }, t("failed")));
+
+  const parts = [
+    el("h2", {}, card.title),
+    el("p", { class: "subtitle" }, [card.id, card.persona].filter(Boolean).join(" · ")),
+    el("div", { class: "chips" }, ...card.labels.map(badge)),
+  ];
+  if (card.status !== "ok") {
+    parts.push(el("p", { class: "answer" }, el("span", { class: "rating poor" }, t(card.status)), ` ${t("reason")}: ${card.error}`));
+  }
+  if (card.status !== "unavailable") {
+    parts.push(tiles(card), ...qualitySection(card));
+    if (card.fields.length) {
+      parts.push(el("h3", {}, t("fields")), fieldTable(card.fields));
+    }
+    if (card.conversions.length) {
+      const rows = card.conversions.map((c) =>
+        el(
+          "tr",
+          {},
+          el("td", { class: "name" }, c.field),
+          el("td", {}, `${t("min")} ${number(c.min)} · ${t("median")} ${number(c.median)} · ${t("max")} ${number(c.max)} ${c.to_unit}`),
+          el("td", {}, c.rule),
+        ),
+      );
+      parts.push(el("h3", {}, t("conversions")), table([t("field"), t("values"), t("rule")], rows));
+    }
+    if (card.relations.length) {
+      const lines = card.relations.map((r) => {
+        const notes = [r.status, r.field_found ? "" : t("notInData")].filter(Boolean).join(", ");
+        return el("li", {}, `${r.field} → ${r.to}.${r.to_field}` + (notes ? ` (${notes})` : ""));
+      });
+      parts.push(el("h3", {}, t("relations")), el("ul", {}, ...lines));
+    }
+    const reference = Object.entries(card.reference);
+    if (reference.length) {
+      parts.push(el("h3", {}, t("reference")), definitions(reference.map(([k, v]) => [k.replaceAll("_", " "), number(v)])));
+    }
+  }
+  if (card.caveats.length) {
+    parts.push(el("h3", {}, t("caveats")), el("ul", {}, ...card.caveats.map((c) => el("li", { lang: "en-GB" }, c))));
+  }
+  parts.push(...sourceSection(card));
+  panel.replaceChildren(...parts.filter(Boolean));
+}
+
+// --- Connector log ----------------------------------------------------------
+
+function renderLog() {
+  const panel = byId("panel-connector");
+  const log = state.log;
+  const reload = el("button", { type: "button", class: "reload" }, t("reload"));
+  reload.addEventListener("click", loadLog);
+  if (!log) return panel.replaceChildren(el("p", { class: "answer" }, t("loading")));
+  if (log.failed) return panel.replaceChildren(reload, el("p", { class: "answer" }, t("failed")));
+  if (log.mode !== "live") {
+    const key = log.mode === "replay" ? "noConnectorReplay" : "noConnectorSynthetic";
+    return panel.replaceChildren(el("p", { class: "answer" }, t(key)));
+  }
+  if (!log.calls.length) return panel.replaceChildren(reload, el("p", { class: "answer" }, t("noCalls")));
+  const rows = log.calls.toReversed().map((call) => {
+    const good = call.status >= 200 && call.status < 300;
+    return el(
+      "tr",
+      {},
+      el("td", {}, String(call.time).slice(11, 19)),
+      el("td", {}, call.method),
+      el("td", { class: "code" }, call.path),
+      el("td", { class: good ? null : "failed" }, call.status === null ? "—" : String(call.status)),
+      el("td", {}, `${number(call.duration_ms)} ms`),
+    );
+  });
+  const headings = ["time", "method", "path", "status", "duration"].map(t);
+  panel.replaceChildren(reload, el("p", { class: "subtitle" }, t("newestFirst")), table(headings, rows));
+}
+
+// --- Tabs, language and start -----------------------------------------------
+
+function showTab(tab) {
+  state.tab = tab;
+  for (const name of TABS) {
+    byId("tab-" + name).setAttribute("aria-selected", String(name === tab));
+    byId("panel-" + name).hidden = name !== tab;
+  }
+  byId("panel-ask").replaceChildren(el("p", { class: "answer" }, t("askSoon")));
+  if (tab === "card") renderCard();
+  if (tab === "connector") {
+    renderLog();
+    loadLog();
+  }
+}
+
+function setLanguage(lang) {
+  if (!STRINGS[lang]) return;
+  state.lang = lang;
+  renderHeader();
+  renderSidebar();
+  showTab(state.tab);
+}
+
+// The address can name what to show: #card=<id>, #connector or #ask; ?lang=el.
+function followAddress() {
+  const [tab, id] = location.hash.slice(1).split("=");
+  if (tab === "card" && id) {
+    const wanted = decodeURIComponent(id);
+    if (wanted !== state.selected || state.card?.failed) return openDataset(wanted);
+  }
+  showTab(TABS.includes(tab) ? tab : state.tab);
+}
+
+async function start() {
+  const asked = new URLSearchParams(location.search).get("lang");
+  let chosen = Boolean(STRINGS[asked]);
+  if (chosen) state.lang = asked;
+  for (const button of byId("languages").children) {
+    button.addEventListener("click", () => {
+      chosen = true;
+      setLanguage(button.dataset.lang);
+    });
+  }
+  for (const name of TABS) {
+    byId("tab-" + name).addEventListener("click", () => {
+      const target = name === "card" && state.selected ? "card=" + encodeURIComponent(state.selected) : name;
+      if (location.hash === "#" + target) showTab(name);
+      else location.hash = target; // followAddress shows the tab
+    });
+  }
+  window.addEventListener("hashchange", followAddress);
+  renderHeader();
+  renderSidebar();
+  followAddress();
+  await loadList(false); // names first: quick, nothing is pulled
+  if (!chosen && state.list) setLanguage(state.list.default_lang);
+  await loadList(true); // then every dataset's status, which pulls the data
+  if (state.tab === "connector") loadLog();
+}
+
+start();
