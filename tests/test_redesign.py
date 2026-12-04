@@ -119,3 +119,10 @@ def test_the_slow_tabs_are_prefetched_without_blocking():
     assert close.index("showTab(state.tab)") < close.index("prefetch()")
     assert SCRIPT.index("const loadMap = once(") < SCRIPT.index("\nstart();")
     assert 'if (state.tab === "map") renderMap();' in SCRIPT
+
+
+def test_side_by_side_values_never_break_inside_a_word():
+    styles = (WEB_DIR / "styles.css").read_text(encoding="utf-8")
+    assert "repeat(auto-fit, minmax(320px, 1fr))" in styles
+    assert ".cities .city dd { text-align: right; white-space: nowrap; overflow-wrap: normal; }" in styles
+    assert 'classList.toggle("long"' in SCRIPT

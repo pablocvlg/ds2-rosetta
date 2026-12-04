@@ -751,11 +751,15 @@ function sourceLines(sources) {
   return el("div", { class: "from" }, `${t("sources")}:`, el("ul", {}, ...items));
 }
 
+const LONG_VALUE = 18; // characters
+
 function cityColumn(city, pairs) {
   if (!city.available) return el("div", { class: "city" }, el("h4", {}, city.city), english("p", { class: "answer" }, city.note));
   const names = Array.isArray(city.stations) ? city.stations.map((s) => s.name).join(", ") : "";
-  return el("div", { class: "city" }, el("h4", {}, city.city), names && el("p", { class: "subtitle" }, names),
-    definitions(pairs(city)));
+  const rows = definitions(pairs(city));
+  // A value too long for one line beside its label gets the full width, where it may wrap between words.
+  for (const value of rows.querySelectorAll("dd")) value.classList.toggle("long", value.textContent.length > LONG_VALUE);
+  return el("div", { class: "city" }, el("h4", {}, city.city), names && el("p", { class: "subtitle" }, names), rows);
 }
 
 function airPairs(city) {

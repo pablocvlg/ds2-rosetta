@@ -189,9 +189,13 @@ summary { cursor: pointer; font-weight: 700; color: var(--accent); }
 .ask-form button { padding: 0.5rem 1.2rem; background: var(--accent); border: 0; border-radius: 10px; color: #fff; font-weight: 700; }
 button:disabled { opacity: 0.6; cursor: default; }
 
-.cities { display: grid; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); gap: 0.75rem; margin-bottom: 0.75rem; }
+.cities { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 0.75rem; margin-bottom: 0.75rem; }
 .city { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.6rem 1rem; font-size: 1.125rem; }
 .city h4 { margin: 0 0 0.4rem; font-size: 1.2rem; }
+/* Label on the left, value on the right and never broken inside a word. */
+.cities .city dl { grid-template-columns: minmax(0, 1fr) auto; }
+.cities .city dd { text-align: right; white-space: nowrap; overflow-wrap: normal; }
+.cities .city dd.long { grid-column: 1 / -1; white-space: normal; }
 .from ul { margin: 0; }
 .used { margin-bottom: 0.75rem; }
 .used ul { margin: 0; padding-left: 1.2rem; }
