@@ -66,7 +66,7 @@ def test_planted_causes():
     assert ms["facts"]["traffic"]["supports_traffic"] is False
     cluj = explain_air(library(), "cluj")["facts"]
     assert cluj["likely_cause"]["category"] == "traffic" and cluj["likely_cause"]["confidence"] == "medium"
-    assert cluj["likely_cause"]["text"].startswith("Most consistent with road traffic")
+    assert cluj["likely_cause"]["text"].startswith("Most consistent with traffic")
     assert "lower at weekends" in cluj["likely_cause"]["text"]
     assert cluj["traffic"] is None and cluj["worst_place"]["district"] is None
     assert any(e["indicator"] == "traffic counts" and "no traffic counts" in e["finding"]

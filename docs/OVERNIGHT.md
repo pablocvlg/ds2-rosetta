@@ -1,95 +1,116 @@
-# Overnight run, 4 December 2026
+# Overnight runs, 4 December 2026
 
-Part 1 (Phase 2) and Part 2 (first half of Phase 5) are done, committed and pushed. 215 tests pass.
+Done, committed and pushed: Phases 0, 1, 2, 3 and the first half of Phase 5. 269 tests pass.
 
-## Try it
+**Next: Phase 4 (the agent), which is a must.** The tools work, but nothing in the app calls them yet.
+
+## Try it (synthetic data)
 
 ```
 source .venv/bin/activate
-python -m rosetta.cards.show moms-air-qualkity-measurements
-uvicorn rosetta.main:app --port 8080 --env-file .env
+python -c "import json; from rosetta.library import Library; from rosetta.insights.air import explain_air; print(json.dumps(explain_air(Library(), 'ms', 'yesterday'), indent=1, ensure_ascii=False))"
 ```
 
-Both commands take the mode from your `.env`, which I never read.
+For live data, put `from dotenv import load_dotenv; load_dotenv('.env');` at the start of the Python line.
+I never read your `.env`.
 
-## What is done
+## Run 2: Connector log and Phase 3
 
-**Data cards and quality** (`rosetta/cards/`)
-- All 15 mock datasets have a card, in synthetic mode and in live mode against the mock.
-- All six flag types are planted in the mock, and only the planted ones are flagged:
+**Connector log.** Every line now names its dataset, and the UI has a Dataset column. The two agreement
+queries cover all assets; they are logged under the dataset whose pull needed them. Only
+`fetch --list` makes calls with no dataset. I did not look at the new column in a browser.
 
-| Flag | Dataset | Planted problem |
-|---|---|---|
-| gap | moms-air-qualkity-measurements | SYN-AQ-3 silent for 3 days (already there) |
-| impossible | moms-air-qualkity-measurements | one negative PM10 (already there) |
-| stuck | moms-air-qualkity-measurements | SYN-AQ-4 temperature, 8 hours (new) |
-| duplicate | moms-traffic-count | one repeated row for SYN-TC-2 (new) |
-| outlier | gr-soil-weather | one air temperature of 58 (new) |
-| missing | bike-hire-docking-stations | no availability field |
+**Tools** (`rosetta/insights/`). Each returns `tool`, `status`, `facts`, `sources`, `labels`.
 
-- Stremma to hectares and kg per stremma to t/ha are computed from the context pack.
-- API: `GET /api/datasets` and `GET /api/datasets/{id}/card`.
+| Tool | On the synthetic data |
+|---|---|
+| `air.compare_air(lib, period=None)` | shared period of 29 days; Murska Sobota evening peak, Cluj rush-hour peaks |
+| `agri.water_vs_yield(lib, crop=None, year=None)` | cotton strong, wheat too few fields, maize weak ("could easily be chance") |
+| `mobility.mobility_now(lib, near=None)` | nearest bike station per car park, two empty stations |
+| `air.explain_air(lib, city, period=None)` | Murska Sobota: heating, low confidence, no link with traffic counts; Cluj: traffic, medium |
+| `mobility.compare_bikes(lib)` | says Murska Sobota has no availability field |
+| `query.query_dataset(lib, id, measure, aggregate, group_by, where, period, top_n)` | unknown fields are rejected with the real names |
 
-**UI** (`web/`)
-- Header with name, data badge and EN · SL · RO · EL; datasets by pilot on the left.
-- Data card and DS2 Connector tabs, plus `GET /api/connector/log`. Ask is a placeholder.
+Tested with other field names and shapes, with datasets unavailable, and live through the mock
+Connector. District, street and nearest-station results are checked against separate calculations.
 
-I checked the page in headless Edge at 1920 × 960: screenshots, and a script that clicked through it
-against the live mock with no JavaScript errors. That used Windows Edge with a temporary profile,
-deleted afterwards. Still worth a look with your own eyes.
+## At 10:15: if a tool cannot find a field
 
-## Choices I made
+Set it under the dataset's `roles` in `config/datasets.yaml`. No code change is needed.
 
-**Quality checks**
-- **Outliers:** the robust scale is the larger of the MAD estimate and the 10th to 90th percentile
-  estimate. With MAD alone, the mock's ordinary evening PM peaks counted as hundreds of outliers.
-- **Duplicates:** same entity and time, and also the same categories, depth or channel, and (in
-  yearly data) event date. This avoids flagging one row per irrigation event or per soil depth.
-- **Occupancy:** a field called `occupancy` with values up to 100 may be a percentage, so it is only
-  compared with capacity above 100, or when the registry gives it a unit.
-- **Overall rating:** poor = no rows, over 5% of rows impossible or duplicated, or most measured
-  values empty. Warning = any flag. Otherwise ok.
-- **Missing:** a field is expected only if the registry says so (`expected: true`). I added
-  availability for the two bike datasets and the car parks. Partly empty fields are flagged too.
+| Data | Role keys the tools read (besides `time`, `entity`, `latitude`, `longitude`, `geometry`) |
+|---|---|
+| Air readings | `pm10`, `pm25`, `temperature` (a column, or a measurement type), `value`, `variable`, `position` |
+| Sensors, districts, streets, counters | `name`, `position` |
+| Traffic counts | `count` |
+| Yield | `field`, `crop`, `project`, `area`, `yield_per_area`, `yield_unit`, `total_yield` |
+| Irrigation | `field`, `project`, `water`, `water_unit`, `water_per_area` |
+| Car parks | `name`, `free`, `occupied`, `capacity`, `centre` |
+| Bike stations | `name`, `bikes`, `docks_free`, `capacity` |
 
-**Units and meanings**
-- A stremma conversion happens only when the field name states the unit (for example `area_stremma`,
-  `yield_per_stremma_kg`) or the registry gives it. `yield_per_stremma` alone is not converted.
-- I added no field meanings or units to `datasets.yaml`: the real field names are not known yet.
+**Check these by hand on the real data:**
+1. **Yield and water units.** I added `yield_unit: kg/stremma` and `water_unit: m³` from the brief. If the
+   real fields are in other units, set `fields.<name>.unit`.
+2. **ClujBike and parking field names.** A field counts as "available" or "free" only if its name says
+   so. Names such as "occupied spots" are not guessed to mean bikes: set `roles.bikes`.
+3. **Centre of Cluj.** `46.7700, 23.5900` is my choice; change `cluj-parking` → `roles.centre`.
+4. **PM unit.** If the data states none, the facts say µg/m³ is assumed.
+5. **Text positions** such as "46.7,23.5" are read as latitude, longitude.
 
-**Structure**
-- New module `rosetta/library.py` (not in the plan's layout): thread-safe access to the store, up to
-  4 pulls at once, and cards cached for 60 seconds.
-- `GET /api/datasets?load=false` lists datasets without pulling, so the page draws at once.
-- The badge says LIVE only when data arrives without the mock's test header.
-- The page opens on the Data card tab while Ask is empty. `#card=<id>`, `#connector` and `?lang=el`
-  in the address open a view directly, which may help when recording.
-- No new dependencies. **No Phase 1 code changed**: the only edits to earlier files are the planted
-  problems in `mock/datasets.py`, the context in `config/datasets.yaml` and the endpoints in
-  `rosetta/main.py`.
+## Choices I made in Phase 3
 
-## On the day, check each real card
+**Air**
+- **Shared period:** the calendar days on which both cities have PM10. With none, each city states its own.
+- **Daily mean:** only days with at least 75% of a typical day's hours count towards limits.
+- **Rush hours** are 07:00–10:00 and 16:00–19:00; **evening** is 19:00–23:00.
+- **Short periods:** for fewer than 7 days (such as "yesterday"), the worst place and levels use the
+  period asked, and the likely cause uses the 28 days ending there. The facts say which.
+- **Confidence** is only ever low or medium. Heating needs colder days as well as the evening peak to
+  reach medium.
 
-1. Are the period and entity fields right? If not, set `roles.time` or `roles.entity`.
-2. Greek yield: are there conversions? If not, set `fields.<name>.unit` to `stremma` or `kg/stremma`.
-3. A false "No field for availability"? Add the real word to `any_of` (it may be Slovenian or Romanian).
-4. Vehicle types show as "codes not explained" until you add confirmed `codes`.
+**Farming**
+- Each field counts once (its median over the matched years), so six years do not look like six fields.
+- A missing field area is derived from total kg divided by kg per stremma.
+- A weak correlation is worded as possibly chance.
 
-## Left to do
+**All tools**
+- Impossible values are left out of air and query figures, and repeated records count once.
+- **Query:** "latest" gives one row per entity; at most 20 rows, with the number of groups stated.
 
-- Phases 3, 4 and 6, and the rest of Phase 5: Ask, Side by side, For data owners, `/readyz`,
-  `/api/refresh`.
-- The Slovenian, Romanian and Greek interface strings are drafts.
-- Quality messages, dataset titles and caveats are in English in every language.
+**Changes to earlier code** (none was a bug fix)
+- `connector/edc.py`: the dataset id is passed down to the call log (your item 1).
+- `library.py`: added `now()` and a cached `table()` for the tools.
+- `config/datasets.yaml`: the two units and the centre above.
+- No new dependencies.
 
 ## Known limits
 
-- In the Connector log, datasets that share one data address all show as `/public`, so a line does
-  not say which dataset it was.
+- With several years of air data, the likely cause mixes seasons unless a period is asked for.
+- Field ids must match exactly between yield and irrigation ("F1" and "F01" do not join).
+- The synthetic data has no day over the EU PM10 limit, so those counts are all 0 in test mode.
+- Findings and notes from the tools are in English; Phase 4 words them in the other languages.
 - If a sandbox dataset hangs, the first status load can take a while; the names appear straight away.
 - A synthetic window that includes the autumn clock change shows extra duplicates in the traffic
   counts, because that CSV writes local times without an offset. It does not affect today's window.
 - From reading the code, not observed: `mock/connector.py` (its row cache) and the agreement cache in
-  `rosetta/connector/edc.py` have very narrow race windows under parallel requests. I left both, as
-  no test exposes them.
+  `rosetta/connector/edc.py` have very narrow race windows under parallel requests.
 - Replay mode with no snapshot gives the terse reason "FileNotFoundError".
+
+## Left to do
+
+- Phase 4 (agent, guard, templates, router, usage log) and Phase 6 (packaging).
+- Rest of Phase 5: Ask, Side by side, For data owners, `/readyz`, `/api/refresh`.
+- The Slovenian, Romanian and Greek interface strings are drafts.
+- Quality messages, dataset titles and caveats are in English in every language.
+
+## Run 1 (earlier): Phase 2 and the first half of Phase 5
+
+- Data cards and quality for all 15 datasets; all six flag types are planted in the mock and only
+  those are flagged. UI: header, dataset list, Data card and DS2 Connector tabs.
+- I checked that page in headless Edge at 1920 × 960 with no JavaScript errors.
+- **Quality choices:** the outlier scale is the larger of the MAD and the 10th to 90th percentile
+  estimates; duplicates also compare categories, depth and event date; a field called `occupancy` up to
+  100 is not compared with capacity; a stremma conversion happens only when the unit is stated.
+- `#card=<id>`, `#connector` and `?lang=el` in the address open a view directly.
+- **Check each real card:** the period and entity fields; Greek yield conversions; any false "No field
+  for availability" (add the real word to `any_of`); vehicle type codes (add only confirmed `codes`).

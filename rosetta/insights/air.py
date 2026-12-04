@@ -601,9 +601,9 @@ def likely_cause(points: list[Point], temperature: Series | None, link: dict | N
         category, medium = "unclear", False
 
     text = {
-        "heating": "Most consistent with home heating: PM10 is higher in the evening than at rush hours"
+        "heating": "Most consistent with heating: PM10 is higher in the evening than at rush hours"
                    + (", and higher on colder days." if "colder days" in supports["heating"] else "."),
-        "traffic": "Most consistent with road traffic: PM10 peaks at rush hours"
+        "traffic": "Most consistent with traffic: PM10 peaks at rush hours"
                    + (" and is lower at weekends." if "weekends" in supports["traffic"] else "."),
         "regional": "Most consistent with a wider source or the weather: the sensors rise and fall together.",
         "unclear": "The data does not point to one likely cause.",
