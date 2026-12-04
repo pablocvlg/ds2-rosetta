@@ -142,6 +142,14 @@ class Library:
             "datasets": items,
         }
 
+    def dataset_status(self, dataset_id: str) -> dict | None:
+        """Pulls one dataset (if due) and says how it went; None for an unknown id."""
+        dataset = self.store.registry.get(dataset_id)
+        if dataset is None:
+            return None
+        entry = self.entry(dataset_id)
+        return {**self._summary(dataset, entry), "badges": self._badges()}
+
     def _summary(self, dataset: Dataset, entry: Entry | None) -> dict:
         provenance = entry.provenance if entry else None
         return {

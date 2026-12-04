@@ -101,6 +101,13 @@ dd { margin: 0; overflow-wrap: anywhere; }
 [hidden] { display: none !important; }
 .layout nav[hidden] + main { grid-column: 1 / -1; }
 .primary { padding: 0.5rem 1.2rem; background: var(--accent); border: 0; border-radius: 999px; color: #fff; font-weight: 700; }
+.loader { position: fixed; inset: 0; z-index: 2000; overflow: auto; display: flex; background: var(--ground); }
+.loader-box { margin: auto; width: min(46rem, 100% - 2rem); padding: 1.5rem 2rem; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
+.loader progress { width: 100%; height: 0.9rem; accent-color: var(--accent); }
+.loader ul { margin: 1rem 0; padding: 0; list-style: none; }
+.loader li { display: grid; grid-template-columns: 0.75rem 1fr max-content; column-gap: 0.6rem; line-height: 1.7; }
+.loader .dot { margin-top: 0.45rem; }
+.loader .state { color: var(--muted); }
 .reload { margin: 0 0 0.75rem; padding: 0.35rem 0.9rem; background: var(--panel); border: 1px solid var(--accent); border-radius: 6px; color: var(--accent); }
 
 .suggestions { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0 0.75rem; }

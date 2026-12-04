@@ -46,6 +46,13 @@ def create_app(library: Library | None = None, agent: Agent | None = None) -> Fa
     def datasets(load: bool = True) -> dict:
         return library.datasets(load)
 
+    @app.get("/api/datasets/{dataset_id}/status")
+    def dataset_status(dataset_id: str) -> dict:
+        found = library.dataset_status(dataset_id)
+        if found is None:
+            raise HTTPException(404, "unknown dataset")
+        return found
+
     @app.get("/api/datasets/{dataset_id}/card")
     def card(dataset_id: str) -> dict:
         found = library.card(dataset_id)

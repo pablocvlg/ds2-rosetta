@@ -4,6 +4,7 @@
 // speaker of each language has not yet checked.
 const STRINGS = {
   en: {
+    loadingCount: "Loading datasets: {done} of {total}", skip: "Continue without waiting", waiting: "loading",
     askAbout: "Ask about this dataset", allData: "Answers use all the datasets, whatever is selected.", aboutQuestion: "What can I learn from the dataset “{title}”, and can I trust it?",
     ask: "Ask", card: "Data card", connector: "DS2 Connector", datasets: "Datasets",
     question: "Type a question about the pilot data", send: "Ask", writtenBy: "Written by", template: "template", sources: "Sources", noSources: "none", notes: "Notes", suggested: "Suggested questions", thinking: "Thinking…",
@@ -28,6 +29,7 @@ const STRINGS = {
     newestFirst: "Newest first. Tokens and keys are never logged.",
   },
   sl: {
+    loadingCount: "Nalaganje naborov podatkov: {done} od {total}", skip: "Nadaljuj brez čakanja", waiting: "se nalaga",
     askAbout: "Vprašaj o tem naboru", allData: "Odgovori uporabljajo vse nabore podatkov, ne glede na izbiro.", aboutQuestion: "Kaj lahko izvem iz nabora podatkov »{title}« in ali mu lahko zaupam?",
     ask: "Vprašaj", card: "Podatkovna kartica", connector: "DS2 Connector", datasets: "Nabori podatkov",
     question: "Vpišite vprašanje o podatkih pilotov", send: "Vprašaj", writtenBy: "Napisal", template: "predloga", sources: "Viri", noSources: "brez", notes: "Opombe", suggested: "Predlagana vprašanja", thinking: "Razmišljam…",
@@ -52,6 +54,7 @@ const STRINGS = {
     newestFirst: "Najnovejši najprej. Žetoni in ključi se nikoli ne beležijo.",
   },
   ro: {
+    loadingCount: "Se încarcă seturile de date: {done} din {total}", skip: "Continuă fără să aștepți", waiting: "se încarcă",
     askAbout: "Întreabă despre acest set", allData: "Răspunsurile folosesc toate seturile de date, indiferent de selecție.", aboutQuestion: "Ce pot afla din setul de date „{title}” și pot avea încredere în el?",
     ask: "Întreabă", card: "Fișa datelor", connector: "DS2 Connector", datasets: "Seturi de date",
     question: "Scrieți o întrebare despre datele piloților", send: "Întreabă", writtenBy: "Scris de", template: "șablon", sources: "Surse", noSources: "niciuna", notes: "Note", suggested: "Întrebări sugerate", thinking: "Se gândește…",
@@ -76,6 +79,7 @@ const STRINGS = {
     newestFirst: "Cele mai noi primele. Tokenurile și cheile nu sunt înregistrate niciodată.",
   },
   el: {
+    loadingCount: "Φόρτωση συνόλων δεδομένων: {done} από {total}", skip: "Συνέχεια χωρίς αναμονή", waiting: "φορτώνει",
     askAbout: "Ρωτήστε για αυτό το σύνολο", allData: "Οι απαντήσεις χρησιμοποιούν όλα τα σύνολα δεδομένων, ανεξάρτητα από την επιλογή.", aboutQuestion: "Τι μπορώ να μάθω από το σύνολο δεδομένων «{title}» και μπορώ να το εμπιστευτώ;",
     ask: "Ρωτήστε", card: "Κάρτα δεδομένων", connector: "DS2 Connector", datasets: "Σύνολα δεδομένων",
     question: "Γράψτε μια ερώτηση για τα δεδομένα των πιλότων", send: "Ρωτήστε", writtenBy: "Συντάκτης", template: "πρότυπο", sources: "Πηγές", noSources: "καμία", notes: "Σημειώσεις", suggested: "Προτεινόμενες ερωτήσεις", thinking: "Σκέφτεται…",
@@ -244,6 +248,63 @@ async function loadLog() {
     state.log = { failed: true };
   }
   renderLog();
+}
+
+// --- Loading on first visit -------------------------------------------------
+
+const LOADER_SECONDS = 20; // then the page opens, whatever is still on its way
+const loader = { open: false, timer: null };
+
+const answered = (dataset) => dataset.status !== "not_loaded";
+
+function renderLoader() {
+  const box = byId("loader");
+  box.hidden = !loader.open;
+  if (!loader.open || !state.list) return;
+  const all = state.list.datasets;
+  const done = all.filter((d) => answered(d)).length;
+  byId("loader-title").textContent = t("loadingCount").replace("{done}", number(done)).replace("{total}", number(all.length));
+  byId("loader-bar").max = all.length || 1;
+  byId("loader-bar").value = done;
+  byId("loader-list").replaceChildren(...all.map((d) => {
+    const status = d.no_access ? "no_access" : answered(d) || d.failed ? d.status : "waiting";
+    return el("li", {}, el("span", { class: "dot " + status }), el("span", {}, d.title),
+      el("span", { class: "state" }, t(d.failed ? "unavailable" : status)));
+  }));
+  byId("loader-skip").textContent = t("skip");
+}
+
+function closeLoader() {
+  if (!loader.open) return;
+  loader.open = false;
+  clearTimeout(loader.timer);
+  renderLoader();
+  showTab(state.tab);
+}
+
+// One request per dataset, so that a slow one holds up nothing but its own line.
+async function loadEach() {
+  if (!state.list) return loadList(true);
+  if (state.list.datasets.every(answered)) return loadList(true);
+  loader.open = true;
+  loader.timer = setTimeout(closeLoader, LOADER_SECONDS * 1000);
+  renderLoader();
+  await Promise.all(state.list.datasets.map(async ({ id }) => {
+    let found;
+    try {
+      found = await getJson("api/datasets/" + encodeURIComponent(id) + "/status");
+    } catch {
+      found = { failed: true, status: "unavailable" };
+    }
+    const { badges, ...summary } = found;
+    state.list.datasets = state.list.datasets.map((d) => (d.id === id ? { ...d, ...summary } : d));
+    if (badges) state.list.badges = badges;
+    renderHeader();
+    renderSidebar();
+    renderLoader();
+  }));
+  closeLoader();
+  await loadList(false);
 }
 
 // --- Header and sidebar -----------------------------------------------------
@@ -765,6 +826,7 @@ function showTab(tab) {
 function setLanguage(lang) {
   if (!STRINGS[lang]) return;
   state.lang = lang;
+  renderLoader();
   renderHeader();
   renderSidebar();
   showTab(state.tab);
@@ -805,13 +867,14 @@ async function start() {
     input.value = "";
     await ask(asked);
   });
+  byId("loader-skip").addEventListener("click", closeLoader);
   window.addEventListener("hashchange", followAddress);
   renderHeader();
   renderSidebar();
   followAddress();
   await loadList(false); // names first: quick, nothing is pulled
   if (!chosen && state.list) setLanguage(state.list.default_lang);
-  await loadList(true); // then every dataset's status, which pulls the data
+  await loadEach(); // then every dataset's status, which pulls the data
   if (state.tab === "connector") loadLog();
 }
 

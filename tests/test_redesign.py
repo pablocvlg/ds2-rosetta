@@ -32,3 +32,27 @@ def test_the_prefilled_question_is_routed_to_that_dataset():
             question = template.replace("{title}", f"{dataset.title} ({dataset.id})")
             tool, arguments = router.route(question, lang)
             assert (tool, arguments) == ("quality_check", {"dataset_id": dataset.id}), (lang, dataset.id, tool)
+
+
+def test_one_datasets_status_can_be_asked_for_alone():
+    from fastapi.testclient import TestClient
+
+    from rosetta.main import create_app
+    from tests.insights_helpers import library
+
+    client = TestClient(create_app(library(broken=["cluj-parking"])))
+    assert {d["status"] for d in client.get("/api/datasets?load=false").json()["datasets"]} == {"not_loaded"}
+    broken = client.get("/api/datasets/cluj-parking/status").json()
+    assert broken["status"] == "unavailable" and broken["rows"] is None
+    ok = client.get("/api/datasets/clujbike-stations/status").json()
+    assert ok["status"] == "ok" and ok["rows"] > 0 and ok["badges"] == ["TEST DATA"]
+    after = {d["id"]: d["status"] for d in client.get("/api/datasets?load=false").json()["datasets"]}
+    assert after.pop("cluj-parking") == "unavailable" and after.pop("clujbike-stations") == "ok"
+    assert set(after.values()) == {"not_loaded"}  # asking for one pulls only that one
+    assert client.get("/api/datasets/nope/status").status_code == 404
+
+
+def test_the_loader_counts_and_cannot_block_the_page():
+    assert "load=false" in SCRIPT or "loadList(false)" in SCRIPT
+    assert '"/status"' in SCRIPT and "setTimeout(closeLoader" in SCRIPT
+    assert 'id="loader"' in PAGE and 'id="loader-skip"' in PAGE and "<progress" in PAGE
