@@ -1,5 +1,17 @@
 # Overnight runs, 4 December 2026
 
+## Run 13: UI redesign for the video
+
+- New: `/api/datasets/{id}/status` (loader), `/api/charts`, `/api/map`; `web/charts.js`; Leaflet 1.9.4 in
+  `web/vendor/leaflet/` (from the npm registry, checksum matched, licence kept).
+- Hero tone: the `--hero-*` variables at the top of `web/styles.css`.
+- The photos are used as they are, about 4 MB each: no ImageMagick or ffmpeg found.
+- Map tiles come from openstreetmap.org, so the map's background needs internet access.
+- Air colours on the map use each sensor's latest single reading (grey after 24 hours).
+- Checked in headless Edge on synthetic data, and the new endpoints against the mock in live mode.
+  **Not checked on the real data.** Restart the app before recording.
+- New Slovenian, Romanian and Greek strings are drafts.
+
 ## Run 12: Greek air
 
 - Only `?page=N` works and there is no total: the last page is found by doubling and bisecting, kept for
