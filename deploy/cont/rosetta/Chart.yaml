@@ -25,4 +25,4 @@ appVersion: "1.0.0"
 
 annotations:
   category: "Hackathon"
-  frontendUrlPrefix: "rosettaui"
+  frontendUrlPrefix: "rosettacomponent1"
