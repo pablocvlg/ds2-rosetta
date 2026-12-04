@@ -440,9 +440,8 @@ def _window_points(found: Series | None, period: str | None, now: datetime, load
     return [p for p in found.points if window.holds(p.moment)]
 
 
-@tool
-def compare_air(session: Session, period: str | None = None) -> dict:
-    """Both cities side by side under the same limits, day by day over the days both cover."""
+def load_both(session: Session, period: str | None) -> tuple[Loaded, Loaded]:
+    """Murska Sobota's readings for the days Cluj-Napoca has, and Cluj-Napoca's."""
     cities = [CITIES["murska-sobota"], CITIES["cluj"]]
     other = session.load(cities[1]["readings"])
     theirs = series(other, "pm10")
@@ -460,6 +459,15 @@ def compare_air(session: Session, period: str | None = None) -> dict:
     if mine is None:
         session.used.pop(ours, None)
         mine = session.load(ours)
+    return mine, other
+
+
+@tool
+def compare_air(session: Session, period: str | None = None) -> dict:
+    """Both cities side by side under the same limits, day by day over the days both cover."""
+    cities = [CITIES["murska-sobota"], CITIES["cluj"]]
+    mine, other = load_both(session, period)
+    theirs = series(other, "pm10")
     loaded = [mine, other]
     session.used = {one.id: one for one in loaded}
     limits = limits_for(*loaded)

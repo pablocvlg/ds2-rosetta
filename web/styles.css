@@ -145,6 +145,21 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .loader li { display: grid; grid-template-columns: 0.75rem 1fr max-content; column-gap: 0.6rem; line-height: 1.7; }
 .loader .dot { margin-top: 0.45rem; }
 .loader .state { color: var(--muted); }
+#panel-compare { max-width: 76rem; margin: 0 auto; }
+#panel-compare > h2, #panel-compare > div > h2 { margin: 2.5rem 0 0.5rem; }
+.headline .value { font-size: 2.2rem; font-weight: 800; color: var(--accent); }
+.chart { margin: 1rem 0 1.5rem; padding: 1.25rem 1.5rem; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+.chart h3 { margin: 0; }
+.plot { display: block; width: 100%; height: auto; font-size: 15px; }
+.plot .grid { stroke: var(--line); stroke-width: 1; }
+.plot .limit { stroke: #6b7280; stroke-width: 1; stroke-dasharray: 7 5; }
+.plot .tick, .plot .limit-label { fill: var(--muted); font-size: 14px; }
+.plot .series { fill: none; stroke-width: 2; stroke-linejoin: round; }
+.plot .end { font-weight: 700; }
+.plot text.name { fill: var(--ink); }
+.plot text.end:not([fill]) { fill: var(--ink); }
+details { margin: 0.5rem 0 1rem; }
+summary { cursor: pointer; font-weight: 700; color: var(--accent); }
 .reload { margin: 0 0 0.75rem; padding: 0.35rem 0.9rem; background: var(--panel); border: 1px solid var(--accent); border-radius: 10px; color: var(--accent); }
 
 .suggestions { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0 0.75rem; }

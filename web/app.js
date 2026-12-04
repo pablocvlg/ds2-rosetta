@@ -4,6 +4,7 @@
 // speaker of each language has not yet checked.
 const STRINGS = {
   en: {
+    headline: "Headline figures", showMore: "Show more", freeSpaces: "Free car park spaces, Cluj-Napoca", meanIn: "Mean PM10, {city}", airTitle: "Daily PM10 in the two cities", airOver: "{city}: {eu} of {days} days above the EU limit, {who} above the WHO guideline.", euLine: "EU daily limit {value}", whoLine: "WHO 24-hour guideline {value}", hourTitle: "PM10 by hour of day, Murska Sobota", hourTake: "Highest around {peak} ({peakValue} µg/m³ on average), lowest around {low} ({lowValue}).", parkTitle: "Free spaces per car park, Cluj-Napoca", parkTake: "{free} free spaces in the {reporting} of {total} car parks that report; most at {name}.", notReporting: "Not reporting: {names}", noChart: "No data to draw this chart.", chartSource: "Source: {source}", hourAxis: "local time",
     heroTitle: "The pilot data, explained", heroLead: "Ask in your own language. Every answer shows its sources.", greecePlace: "Precision agriculture, Greece", allPilots: "All three pilots",
     loadingCount: "Loading datasets: {done} of {total}", skip: "Continue without waiting", waiting: "loading",
     askAbout: "Ask about this dataset", allData: "Answers use all the datasets, whatever is selected.", aboutQuestion: "What can I learn from the dataset “{title}”, and can I trust it?",
@@ -30,6 +31,7 @@ const STRINGS = {
     newestFirst: "Newest first. Tokens and keys are never logged.",
   },
   sl: {
+    headline: "Glavne številke", showMore: "Pokaži več", freeSpaces: "Prosta parkirna mesta, Cluj-Napoca", meanIn: "Povprečni PM10, {city}", airTitle: "Dnevni PM10 v obeh mestih", airOver: "{city}: {eu} od {days} dni nad mejo EU, {who} nad smernico SZO.", euLine: "Dnevna meja EU {value}", whoLine: "24-urna smernica SZO {value}", hourTitle: "PM10 po urah dneva, Murska Sobota", hourTake: "Najvišje okoli {peak} (povprečno {peakValue} µg/m³), najnižje okoli {low} ({lowValue}).", parkTitle: "Prosta mesta po parkiriščih, Cluj-Napoca", parkTake: "{free} prostih mest na {reporting} od {total} parkirišč, ki poročajo; največ na {name}.", notReporting: "Ne poročajo: {names}", noChart: "Ni podatkov za ta graf.", chartSource: "Vir: {source}", hourAxis: "lokalni čas",
     heroTitle: "Podatki pilotov, razloženi", heroLead: "Vprašajte v svojem jeziku. Vsak odgovor navede vire.", greecePlace: "Precizno kmetijstvo, Grčija", allPilots: "Vsi trije piloti",
     loadingCount: "Nalaganje naborov podatkov: {done} od {total}", skip: "Nadaljuj brez čakanja", waiting: "se nalaga",
     askAbout: "Vprašaj o tem naboru", allData: "Odgovori uporabljajo vse nabore podatkov, ne glede na izbiro.", aboutQuestion: "Kaj lahko izvem iz nabora podatkov »{title}« in ali mu lahko zaupam?",
@@ -56,6 +58,7 @@ const STRINGS = {
     newestFirst: "Najnovejši najprej. Žetoni in ključi se nikoli ne beležijo.",
   },
   ro: {
+    headline: "Cifre principale", showMore: "Arată mai mult", freeSpaces: "Locuri de parcare libere, Cluj-Napoca", meanIn: "PM10 mediu, {city}", airTitle: "PM10 zilnic în cele două orașe", airOver: "{city}: {eu} din {days} zile peste limita UE, {who} peste ghidul OMS.", euLine: "Limita zilnică UE {value}", whoLine: "Ghidul OMS pe 24 de ore {value}", hourTitle: "PM10 pe ore ale zilei, Murska Sobota", hourTake: "Maxim în jurul orei {peak} ({peakValue} µg/m³ în medie), minim în jurul orei {low} ({lowValue}).", parkTitle: "Locuri libere pe parcare, Cluj-Napoca", parkTake: "{free} locuri libere în {reporting} din {total} parcări care raportează; cele mai multe la {name}.", notReporting: "Nu raportează: {names}", noChart: "Nu există date pentru acest grafic.", chartSource: "Sursa: {source}", hourAxis: "ora locală",
     heroTitle: "Datele piloților, explicate", heroLead: "Întrebați în limba dumneavoastră. Fiecare răspuns își arată sursele.", greecePlace: "Agricultură de precizie, Grecia", allPilots: "Toți cei trei piloți",
     loadingCount: "Se încarcă seturile de date: {done} din {total}", skip: "Continuă fără să aștepți", waiting: "se încarcă",
     askAbout: "Întreabă despre acest set", allData: "Răspunsurile folosesc toate seturile de date, indiferent de selecție.", aboutQuestion: "Ce pot afla din setul de date „{title}” și pot avea încredere în el?",
@@ -82,6 +85,7 @@ const STRINGS = {
     newestFirst: "Cele mai noi primele. Tokenurile și cheile nu sunt înregistrate niciodată.",
   },
   el: {
+    headline: "Βασικοί αριθμοί", showMore: "Περισσότερα", freeSpaces: "Ελεύθερες θέσεις στάθμευσης, Cluj-Napoca", meanIn: "Μέσο PM10, {city}", airTitle: "Ημερήσιο PM10 στις δύο πόλεις", airOver: "{city}: {eu} από {days} ημέρες πάνω από το όριο της ΕΕ, {who} πάνω από την οδηγία του ΠΟΥ.", euLine: "Ημερήσιο όριο ΕΕ {value}", whoLine: "24ωρη οδηγία ΠΟΥ {value}", hourTitle: "PM10 ανά ώρα της ημέρας, Murska Sobota", hourTake: "Υψηλότερο γύρω στις {peak} ({peakValue} µg/m³ κατά μέσο όρο), χαμηλότερο γύρω στις {low} ({lowValue}).", parkTitle: "Ελεύθερες θέσεις ανά πάρκινγκ, Cluj-Napoca", parkTake: "{free} ελεύθερες θέσεις σε {reporting} από {total} πάρκινγκ που αναφέρουν· οι περισσότερες στο {name}.", notReporting: "Δεν αναφέρουν: {names}", noChart: "Δεν υπάρχουν δεδομένα για αυτό το γράφημα.", chartSource: "Πηγή: {source}", hourAxis: "τοπική ώρα",
     heroTitle: "Τα δεδομένα των πιλότων, με εξηγήσεις", heroLead: "Ρωτήστε στη γλώσσα σας. Κάθε απάντηση δείχνει τις πηγές της.", greecePlace: "Γεωργία ακριβείας, Ελλάδα", allPilots: "Και οι τρεις πιλότοι",
     loadingCount: "Φόρτωση συνόλων δεδομένων: {done} από {total}", skip: "Συνέχεια χωρίς αναμονή", waiting: "φορτώνει",
     askAbout: "Ρωτήστε για αυτό το σύνολο", allData: "Οι απαντήσεις χρησιμοποιούν όλα τα σύνολα δεδομένων, ανεξάρτητα από την επιλογή.", aboutQuestion: "Τι μπορώ να μάθω από το σύνολο δεδομένων «{title}» και μπορώ να το εμπιστευτώ;",
@@ -685,8 +689,9 @@ async function loadCompare() {
       return { failed: true };
     }
   };
-  const [air, bikes] = await Promise.all([fetched("api/compare/air"), fetched("api/compare/bikes")]);
-  state.compare = { air, bikes };
+  const [air, bikes, charts] = await Promise.all(
+    [fetched("api/compare/air"), fetched("api/compare/bikes"), fetched("api/charts")]);
+  state.compare = { air, bikes, charts };
   renderCompare();
   loadList(false);
 }
@@ -756,6 +761,7 @@ function comparison(heading, result, pairs) {
   const out = [el("h3", {}, heading)];
   if (result.failed) return [...out, el("p", { class: "answer" }, t("failed"))];
   const facts = result.facts;
+  out.shift(); // the section above has the heading
   out.push(el("div", { class: "chips" }, ...result.labels.map(badge)));
   if (!facts.cities) out.push(english("p", { class: "answer" }, facts.error));
   else {
@@ -773,11 +779,107 @@ function renderCompare() {
   const panel = byId("panel-compare");
   const data = state.compare;
   if (!data) return panel.replaceChildren(el("p", { class: "answer" }, t("loading")));
-  panel.replaceChildren(
-    ...(state.lang !== "en" ? [el("p", { class: "subtitle" }, t("inEnglish"))] : []),
-    ...comparison(t("air"), data.air, airPairs),
-    ...comparison(t("bikes"), data.bikes, bikePairs),
-  );
+  const open = new Set([...panel.querySelectorAll("details[open]")].map((d) => d.dataset.name));
+  const more = (name, content) => el("details", { "data-name": name, open: open.has(name) },
+    el("summary", {}, t("showMore")), ...content);
+  const charts = data.charts;
+  panel.replaceChildren(...[
+    state.lang !== "en" && el("p", { class: "subtitle" }, t("inEnglish")),
+    ...(charts.failed ? [el("p", { class: "answer" }, t("failed"))] : [headline(charts)]),
+    el("h2", {}, t("air")),
+    ...(charts.failed ? [] : [...dailyCharts(charts.daily_air), hourChart(charts.hourly_air)]),
+    more("air", comparison(t("air"), data.air, airPairs)),
+    ...(charts.failed ? [] : [el("h2", {}, t("freeSpaces")), parkingChart(charts.parking)]),
+    el("h2", {}, t("bikes")),
+    more("bikes", comparison(t("bikes"), data.bikes, bikePairs)),
+  ].filter(Boolean));
+}
+
+// --- Charts -----------------------------------------------------------------
+
+const fill = (key, values) => t(key).replace(/\{(\w+)\}/g, (_, name) =>
+  (typeof values[name] === "number" ? number(values[name]) : String(values[name] ?? "—")));
+// A calendar day is formatted at noon, so that no time zone can move it to another day.
+const shortDay = (iso) => new Intl.DateTimeFormat(LOCALES[state.lang], { day: "numeric", month: "short" })
+  .format(new Date(iso + "T12:00:00"));
+const isoDay = (days) => new Date(days * 86400000).toISOString().slice(0, 10);
+const hourName = (hour) => String(hour).padStart(2, "0") + ":00";
+
+// Every chart names its datasets, when they were fetched and what kind of data they are.
+function chartSource(result) {
+  const named = result.sources.map((s) => [s.dataset_id, s.status !== "ok" && t(s.status),
+    s.fetched_at && `${t("fetched")} ${when(s.fetched_at)}`, ...s.labels].filter(Boolean).join(", "));
+  return el("p", { class: "from" }, fill("chartSource", { source: named.join("; ") }));
+}
+
+function figure(title, takeaway, drawing, result) {
+  return el("figure", { class: "chart" }, el("h3", {}, title),
+    el("div", { class: "chips" }, ...result.labels.map(badge)),
+    takeaway && el("p", { class: "answer" }, takeaway),
+    drawing ?? el("p", { class: "answer" }, t("noChart")), chartSource(result));
+}
+
+function headline(charts) {
+  const cities = charts.daily_air.facts.cities ?? [];
+  const shown = (value, unit = "") => (typeof value === "number" ? `${number(value)} ${unit}`.trim() : t("noValue"));
+  const period = (city) => city.points.length
+    && `${shortDay(city.points[0].date)} – ${shortDay(city.points[city.points.length - 1].date)}`;
+  return el("div", {}, el("h2", {}, t("headline")),
+    el("div", { class: "chips" }, ...(state.list?.badges ?? []).map(badge)),
+    el("div", { class: "tiles headline" },
+      ...cities.map((c) => tile(fill("meanIn", { city: c.city }), shown(c.mean, "µg/m³"), period(c))),
+      tile(t("freeSpaces"), shown(charts.parking.facts.free_total)),
+      tile(`${t("bikesNow")}, Cluj-Napoca`, shown(charts.bikes.facts.bikes))));
+}
+
+// Two cities with no day in common get a chart each, not one stretched axis.
+function dailyCharts(result) {
+  const facts = result.facts;
+  const cities = (facts.cities ?? []).filter((c) => c.points.length);
+  const draw = (group) => {
+    const series = group.map((c) => ({ name: c.city, points: c.points.map((p) => [Date.parse(p.date) / 86400000, p.value]) }));
+    const days = [...new Set(series.flatMap((s) => s.points.map((p) => p[0])))].sort((a, b) => a - b);
+    const every = Math.max(1, Math.ceil(days.length / 8));
+    const ticks = days.filter((_, i) => i % every === 0).map((d) => [d, shortDay(isoDay(d))]);
+    const limits = group.every((c) => c.over_eu !== null) ? [
+      facts.eu && { value: facts.eu, label: fill("euLine", { value: facts.eu }) },
+      facts.who && { value: facts.who, label: fill("whoLine", { value: facts.who }), below: true },
+    ].filter(Boolean) : [];
+    const takeaway = group.filter((c) => c.over_eu !== null)
+      .map((c) => fill("airOver", { city: c.city, eu: c.over_eu, who: c.over_who, days: c.days })).join(" ");
+    return figure(t("airTitle"), takeaway, lineChart({ series, limits, ticks, unit: "µg/m³", label: t("airTitle") }), result);
+  };
+  if (!cities.length) return [figure(t("airTitle"), "", null, result)];
+  return facts.shared ? [draw(cities)] : cities.map((c) => draw([c]));
+}
+
+function hourChart(result) {
+  const facts = result.facts;
+  if (!facts.hours?.length) return figure(t("hourTitle"), "", null, result);
+  const takeaway = fill("hourTake", { peak: hourName(facts.peak.hour), peakValue: facts.peak.value,
+    low: hourName(facts.low.hour), lowValue: facts.low.value });
+  return figure(`${t("hourTitle")} (${shortDay(facts.from)} – ${shortDay(facts.to)})`, takeaway, lineChart({
+    series: [{ name: "PM10", points: facts.hours.map((h) => [h.hour, h.value]) }],
+    ticks: facts.hours.filter((h) => h.hour % 3 === 0).map((h) => [h.hour, hourName(h.hour)]),
+    unit: `µg/m³ · ${t("hourAxis")}`, label: t("hourTitle"),
+  }), result);
+}
+
+function parkingChart(result) {
+  const facts = result.facts;
+  if (!facts.parks?.length) return figure(t("parkTitle"), "", null, result);
+  const bars = (parks) => barChart(parks.map((p) => ({
+    name: p.name, value: p.free, text: p.capacity === null ? number(p.free) : `${number(p.free)} / ${number(p.capacity)}`,
+  })), t("parkTitle"));
+  const takeaway = fill("parkTake", { free: facts.free_total, reporting: facts.reporting, total: facts.total,
+    name: facts.parks[0].name });
+  const out = figure(t("parkTitle"), takeaway, bars(facts.parks.slice(0, 10)), result);
+  if (facts.parks.length > 10 || facts.not_reporting.length) {
+    out.append(el("details", {}, el("summary", {}, t("showMore")),
+      facts.parks.length > 10 && bars(facts.parks.slice(10)),
+      facts.not_reporting.length && el("p", {}, fill("notReporting", { names: facts.not_reporting.join(", ") }))));
+  }
+  return out;
 }
 
 // --- For data owners --------------------------------------------------------
