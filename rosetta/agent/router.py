@@ -42,6 +42,7 @@ BIKE = _words("bike", "bicycl", "cycl", "kolo$", "koles", "biciclet", "ποδή�
 PARKING = _words("park$", "parking", "car park", "parkir", "parca", "parchez", "parcare", "parcări",
                  "παρκ", "στάθμευσ", "σταθμεύ")
 VEHICLES = _words("bus$", "buses", "tram", "vehicle", "public transport", "avtobus", "vozil", "autobuz",
+                  "trolley", "trolej", "troleibuz", "τρόλε",
                   "tramvai", "vehicul", "λεωφορεί", "όχημα", "οχήματ")
 TRAFFIC = _words("traffic", "promet", "trafic", "κίνηση", "κυκλοφορ")
 
@@ -128,6 +129,37 @@ def _period(folded: str) -> str | None:
     return year.group(1) if year else None
 
 
+VEHICLE_TYPES = (  # GTFS route_type, TO CONFIRM
+    ("11", _words("trolley", "trolej", "troleibuz", "τρόλε")),
+    ("3", _words("bus$", "buses", "avtobus", "autobuz", "λεωφορεί")),
+    ("0", _words("tram", "τραμ")),
+)
+WHEELCHAIR = _words("wheelchair", "invalidsk", "scaun rulant", "fotoliu rulant", "αμαξίδι", "αναπηρικ")
+ROUTE_NUMBER = re.compile(r"\b(?:route|line|linij\w*|linia|traseul|γραμμη)\s*(\d+)")
+POINT = re.compile(r"-?\d{1,2}\.\d+\s*,\s*-?\d{1,3}\.\d+")
+
+
+def _vehicle_query(folded: str) -> dict:
+    where = []
+    code = next((c for c, pattern in VEHICLE_TYPES if pattern.search(folded)), None)
+    if code:
+        where.append({"field": "vehicle_type", "op": "=", "value": code})
+    if WHEELCHAIR.search(folded):
+        where.append({"field": "wheelchair_accessible", "op": "=", "value": "WHEELCHAIR_ACCESSIBLE"})
+    elif BIKE.search(folded):
+        where.append({"field": "bike_accessible", "op": "=", "value": "BIKE_ACCESSIBLE"})
+    number = ROUTE_NUMBER.search(folded)
+    if number:
+        where.append({"field": "route_id", "op": "=", "value": number[1]})
+    arguments = {"dataset_id": "ctp-cluj-live-vehicle-positions", "aggregate": "count"}
+    if where:
+        arguments["where"] = where
+    point = POINT.search(folded)
+    if point:
+        arguments["near"] = point[0]
+    return arguments
+
+
 def route(question: str, lang: str = "en") -> tuple[str | None, dict]:
     """(tool name, arguments), or (None, {}) when no keyword fits."""
     folded = fold(question)
@@ -146,6 +178,8 @@ def route(question: str, lang: str = "en") -> tuple[str | None, dict]:
         return ("data_card", about) if named else ("list_datasets", {})
     if TRUST.search(folded):
         return ("quality_check", about) if named else ("list_datasets", {})
+    if VEHICLES.search(folded) and not AIR.search(folded):
+        return "query_dataset", _vehicle_query(folded)
     if BIKE.search(folded) and (both or COMPARE.search(folded)):
         return "compare_bikes", {}
     if AIR.search(folded):
@@ -167,8 +201,6 @@ def route(question: str, lang: str = "en") -> tuple[str | None, dict]:
     if SOIL.search(folded):
         kind = next((name for name, pattern in SOIL_TYPES if pattern.search(folded)), "soil_moisture")
         return "query_dataset", {"dataset_id": "gr-soil-weather", "measure": kind, "aggregate": "mean", **with_period}
-    if VEHICLES.search(folded):
-        return "query_dataset", {"dataset_id": "ctp-cluj-live-vehicle-positions", "aggregate": "count"}
     if TRAFFIC.search(folded):
         return "query_dataset", {"dataset_id": "moms-traffic-count", "measure": "count", "aggregate": "mean",
                                  **with_period}

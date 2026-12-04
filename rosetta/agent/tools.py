@@ -124,6 +124,8 @@ SPECS = [
             "required": ["field", "op", "value"]}},
         "period": PERIOD,
         "top_n": {"type": "integer", "description": "At most 20."},
+        "near": _text("'latitude,longitude': only records near this point (straight-line distance)."),
+        "within_m": {"type": "integer", "description": "How near, in metres. 500 if omitted."},
     }, ("dataset_id",)),
     _spec("explain_air", "Where one city's air was worst, when it peaks, whether traffic is linked, and the likely cause.",
           {"city": _text("The city, or the Greek stations. If the question names none, use the pilot of the answer's language "

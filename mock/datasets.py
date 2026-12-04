@@ -178,15 +178,19 @@ def _si_bikes(rng, now):
 
 
 def _vehicles(rng, now):
+    """As the Portal serves it; every 10th vehicle is not on a route."""
     rows = []
     for i in range(1, VEHICLES + 1):
         lat, lon = _point(rng, CLUJ_CENTRE, 0.05)
         seen = now.astimezone(UTC) - timedelta(seconds=rng.randint(0, 90))
-        route = rng.randint(1, 40)
+        route = None if i % 10 == 0 else rng.randint(1, 40)
         rows.append({
-            "id": 1000 + i, "label": f"SYN-{i:03d}", "latitude": lat, "longitude": lon,
-            "speed": rng.randint(0, 50), "timestamp": seen.strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "route_id": route, "trip_id": f"SYN-{route}_{rng.randint(0, 1)}_{i}", "vehicle_type": rng.choice([0, 3, 11]),
+            "id": 1000 + i, "label": str(500 + i), "latitude": lat, "longitude": lon,
+            "timestamp": seen.strftime("%Y-%m-%dT%H:%M:%SZ"), "speed": rng.randint(0, 50), "route_id": route,
+            "trip_id": None if route is None else f"{route}_{rng.randint(0, 1)}",
+            "vehicle_type": rng.choice([0, 3, 11]),
+            "bike_accessible": rng.choice(["BIKE_ACCESSIBLE", "BIKE_INACCESSIBLE"]),
+            "wheelchair_accessible": rng.choice(["WHEELCHAIR_ACCESSIBLE", "WHEELCHAIR_INACCESSIBLE"]),
         })
     return rows
 

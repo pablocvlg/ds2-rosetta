@@ -201,8 +201,25 @@ datasets:
     timezone: Europe/Bucharest
     access:
       asset_id: ctp-cluj-live-vehicle-positions
+    direct:
+      paging: null  # a plain list
     ttl_seconds: 60
-    codes: {}  # vehicle type codes stay empty until confirmed; never guess
+    # gtfs_route_type is the public standard's meaning, not confirmed by the data owner.
+    roles: {time: timestamp, entity: id, name: label, latitude: latitude, longitude: longitude,
+            vehicle_type: vehicle_type, route: route_id, speed: speed, wheelchair: wheelchair_accessible,
+            bike: bike_accessible, gtfs_route_type: {0: tram, 3: bus, 11: trolleybus}}
+    fields:
+      label: {meaning: Fleet number}
+      speed: {meaning: Speed, unit: "km/h (TO CONFIRM)"}
+      route_id: {meaning: "Route; empty when the vehicle is not on a route", optional: true}
+      trip_id: {meaning: "Trip; empty when the vehicle is not on one", optional: true}
+      vehicle_type: {meaning: "GTFS route_type, GTFS standard, TO CONFIRM: 0 tram, 3 bus, 11 trolleybus"}
+      wheelchair_accessible: {meaning: "WHEELCHAIR_ACCESSIBLE when a wheelchair can board"}
+      bike_accessible: {meaning: "BIKE_ACCESSIBLE when a bike can be taken on board"}
+    caveats:
+      - "vehicle_type meanings are the GTFS standard, TO CONFIRM: 0 tram, 3 bus, 11 trolleybus."
+      - A vehicle with no route_id is not on a route.
+    codes: {}  # vehicle type codes stay empty until confirmed
 
   - id: cluj-parking
     pilot: ro

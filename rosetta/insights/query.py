@@ -9,7 +9,7 @@ import operator
 from datetime import datetime
 
 from rosetta.cards import profile, quality
-from rosetta.insights import agri
+from rosetta.insights import agri, geo
 from rosetta.ingest import parse
 from rosetta.insights.common import Loaded, Session, ToolError, key_text, name_field, parse_period, tool
 
@@ -24,6 +24,7 @@ TIME_PARTS = {  # group_by values taken from the time field, unless a real field
 }
 MAX_ROWS = 20
 LISTED_NAMES = 40
+NEAR_METRES = 500
 
 
 def _names(names) -> str:
@@ -171,6 +172,7 @@ def _convert(loaded: Loaded, column: str | None, aggregate: str, figures: list[d
 def query_dataset(
     session: Session, dataset_id: str, measure: str | None = None, aggregate: str = "mean",
     group_by: str | None = None, where=None, period: str | None = None, top_n: int | None = None,
+    near: str | None = None, within_m: int | None = None,
 ) -> dict:
     registry = session.library.store.registry
     if registry.get(dataset_id) is None:
@@ -228,6 +230,24 @@ def query_dataset(
                 window.end.month == 1 and window.end.day == 1))
         return moments[row] is not None and window.holds(moments[row])
 
+    point = radius = None
+    if near not in (None, ""):
+        match = geo.PAIR.match(str(near))
+        if not match or not geo.valid(*(point := (float(match[1]), float(match[2])))):
+            raise ToolError("`near` must be 'latitude,longitude', for example 46.77,23.59.")
+        try:
+            radius = int(within_m) if within_m not in (None, "") else NEAR_METRES
+        except (TypeError, ValueError):
+            raise ToolError("within_m must be a whole number of metres.") from None
+        if not any(geo.location(loaded, row) for row in range(table.rows)):
+            raise ToolError("This dataset has no positions, so it cannot be searched near a point.")
+
+    def close(row: int) -> bool:
+        if point is None:
+            return True
+        found = geo.location(loaded, row)
+        return found is not None and geo.haversine_m(point, found) <= radius
+
     cells = {name: table.cells(name) for name in {c[0] for c in conditions}}
     low = high = None
     if column and table.columns[column].type in ("number", "integer"):
@@ -241,7 +261,7 @@ def query_dataset(
     for row in range(table.rows):
         if kind is not None and str(table.cells(table.roles.variable)[row]) != kind:
             continue
-        if not in_window(row) or not all(_meets(cells[name][row], op, wanted) for name, op, wanted in conditions):
+        if not in_window(row) or not close(row) or not all(_meets(cells[name][row], op, wanted) for name, op, wanted in conditions):
             continue
         record = repr(sorted(table.records[row].items()))
         if record in seen:
@@ -332,6 +352,7 @@ def query_dataset(
         "group_by": part or group_column,
         "where": [{"field": f, "op": op, "value": _plain(v)} for f, op, v in conditions],
         "period_asked": period or None,
+        "near": point and {"latitude": point[0], "longitude": point[1], "within_m": radius},
         "records_matched": matched,
         "values_used": len(everything),
         "total": total,

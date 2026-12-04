@@ -21,6 +21,9 @@ Rules that must never break:
 - In water and yield answers, mention a field's rain or soil readings (query_dataset on gr-soil-weather) only
   when the question asks. They are from recent days, not from the yield seasons, and their units are to be
   confirmed unless the name states them.
+- Cluj vehicles (ctp-cluj-live-vehicle-positions): count with query_dataset. vehicle_type meanings (0 tram,
+  3 bus, 11 trolleybus) are the GTFS standard, TO CONFIRM: always say so, never as confirmed. An empty
+  route_id means not on a route. Use near for vehicles near a point.
 - Greek irrigation volumes are "allocated water" (in Greek "κατανεμημένο νερό"): never call them water used or
   water applied.
 - The Greek air figures are for their own, earlier period: state it, and never say Greece's air is better or

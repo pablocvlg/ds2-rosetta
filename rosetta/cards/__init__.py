@@ -4,6 +4,7 @@ A card describes whatever records the store holds: nothing here depends on the
 mock's field names. Every number in a card is computed by this package.
 """
 
+from collections import Counter
 from datetime import UTC, datetime
 from statistics import median
 
@@ -103,6 +104,29 @@ def _shared_once(dataset: Dataset, entry: Entry, table, fields: list[dict]) -> N
             item["median"] = profile.rounded(median(v for *_, v in seen))
 
 
+def vehicle_notes(dataset: Dataset, entry: Entry) -> list[str]:
+    """For live vehicle positions: how many, on a route or not, by type, accessible, stopped."""
+    roles = dataset.roles
+    kinds, route = roles.get("gtfs_route_type"), roles.get("route")
+    if not kinds or not entry.records:
+        return []
+    entity = roles.get("entity")
+    vehicles = list({r.get(entity): r for r in entry.records}.values())
+    total = len(vehicles)
+    routes = [r.get(route) for r in vehicles if r.get(route) is not None]
+    out = [f"Vehicles: {total}; in service (on a route): {len(routes)}; not on a route: {total - len(routes)}; "
+           f"routes running: {len(set(routes))}."]
+    names = {str(k): v for k, v in kinds.items()}
+    counts = Counter(str(r.get(roles.get("vehicle_type"))) for r in vehicles)
+    out.append("By vehicle_type (GTFS standard, TO CONFIRM): " + ", ".join(
+        f"{code} ({names.get(code, 'meaning not known')}) {n}" for code, n in sorted(counts.items())) + ".")
+    for role, wanted, what in (("wheelchair", "WHEELCHAIR_ACCESSIBLE", "Wheelchair"), ("bike", "BIKE_ACCESSIBLE", "Bike")):
+        count = sum(r.get(roles.get(role)) == wanted for r in vehicles)
+        out.append(f"{what} accessible: {round(100 * count / total, 1)}% ({count} of {total}).")
+    out.append(f"Stopped (speed 0): {sum(r.get(roles.get('speed')) == 0 for r in vehicles)}.")
+    return out
+
+
 def data_notes(dataset: Dataset, entry: Entry) -> list[str]:
     """Counts a reader of this dataset needs, for the roles the registry names."""
     roles, records, out = dataset.roles, entry.records, []
@@ -129,6 +153,7 @@ def data_notes(dataset: Dataset, entry: Entry) -> list[str]:
         if docks:
             out.append(f"Docks in total: {int(sum(docks))}.")
     out += source_notes(dataset, entry)
+    out += vehicle_notes(dataset, entry)
     share = (entry.provenance.meta or {}).get("no_reading_percent") if entry.provenance else None
     if share is not None:
         out.append(f"Readings with no value (-9999): {share}%.")

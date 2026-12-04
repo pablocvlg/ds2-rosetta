@@ -382,7 +382,8 @@ class _Check:
                 ))
         for name, column in columns.items():
             empty = self.table.rows - column.filled
-            if not empty:
+            # "optional: true" in the registry: an empty value has a meaning of its own.
+            if not empty or profile.field_context(self.dataset, name).get("optional"):
                 continue
             share = round(100 * empty / self.table.rows, 1)
             if column.filled == 0 and not column.unreadable:

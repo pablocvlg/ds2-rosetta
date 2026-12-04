@@ -120,8 +120,8 @@ def test_max_names_the_records_and_top_n():
 def test_count_with_conditions_and_time_groups():
     vehicles = datasets.rows("ctp-cluj-live-vehicle-positions", NOW)
     facts = facts_of("ctp-cluj-live-vehicle-positions", aggregate="count",
-                     where=[{"field": "speed", "op": ">", "value": "30"}, {"field": "label", "op": "contains", "value": "syn"}])
-    assert facts["total"]["value"] == sum(v["speed"] > 30 for v in vehicles) == facts["records_matched"]
+                     where=[{"field": "speed", "op": ">", "value": "30"}, {"field": "label", "op": "contains", "value": "5"}])
+    assert facts["total"]["value"] == sum(v["speed"] > 30 and "5" in v["label"] for v in vehicles) == facts["records_matched"]
     by_day = facts_of(AIR, "pm10", "mean", group_by="day", top_n=3)
     assert len(by_day["rows"]) == 3 and by_day["groups_total"] == 29
     assert by_day["rows"][0]["value"] >= by_day["rows"][2]["value"]
