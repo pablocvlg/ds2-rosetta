@@ -337,7 +337,7 @@ def create_app(
         return enveloped(dataset, dataset.direct_paging, dataset.direct_filters, request)
 
     def numbered_pages(dataset: Dataset, request: Request) -> Response:
-        """Only ?page=N; each later page repeats the row before it; past the end, an errors object."""
+        """Only ?page=N; each later page repeats the row before it; past the end, HTTP 500."""
         try:
             page = max(1, int(request.query_params.get("page", 1)))
         except ValueError:
@@ -345,8 +345,11 @@ def create_app(
         rows, size = all_rows(dataset.id), dataset.paging["size"]
         step = size - 1
         start = (page - 1) * step
-        document = rows[start : start + size] if start + 1 < len(rows) else {"errors": ["page out of range"]}
-        return Response(json.dumps(document), headers={"content-type": "application/json", TEST_DATA_HEADER: "true"})
+        past_end = start + 1 >= len(rows)  # as the real data plane answers it: HTTP 500
+        document = {"errors": ["Received code transferring HTTP data: 400 - Bad Request."]} if past_end \
+            else rows[start : start + size]
+        return Response(json.dumps(document), 500 if past_end else 200,
+                        headers={"content-type": "application/json", TEST_DATA_HEADER: "true"})
 
     def looked_up(dataset: Dataset, request: Request) -> Response:
         """A GeoJSON geometry [lon, lat], or null for an unknown id."""

@@ -297,6 +297,19 @@ def test_the_last_page_is_found_remembered_and_only_the_newest_are_read():
     assert len(rig.mock.requests) == 4 < first  # the three pages and one past the end
 
 
+def test_past_the_end_is_http_500_and_only_page_1_failing_is_a_failure():
+    rig = Rig()
+    token = hand(rig, GREEK)
+    asset = rig.registry.get(GREEK).asset_id
+    past = rig.http.get(f"/direct/{asset}?page=100000", headers={"Authorization": token})
+    assert past.status_code == 500
+    assert past.json() == {"errors": ["Received code transferring HTTP data: 400 - Bad Request."]}
+    assert rig.pull(GREEK).records
+    rig.mock.broken_data.add(GREEK)
+    with pytest.raises(ConnectorError, match="HTTP 500"):
+        rig.pull(GREEK)  # with the last page remembered, too
+
+
 def test_the_greek_card_and_its_column():
     card = library().card(GREEK)
     assert "Stations: Kozani, Patras, Volos." in card["caveats"]

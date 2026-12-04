@@ -398,7 +398,9 @@ class Connector:
     def _pull_newest(self, dataset: Dataset, by_hand: Edr | None, path: str, params: dict) -> Pull:
         """The newest days of an endpoint with only ?page=N, no total, oldest rows first.
 
-        A page past the end answers {"errors": [...]}. The last page is found by doubling,
+        A page past the end answers a 4xx or 5xx status or a body that is not a list (the
+        real data plane sends 500 with {"errors": [...]}). Only page 1 failing is a failure.
+        The last page is found by doubling,
         then bisecting, and remembered for the day.
         """
         paging = (dataset.direct_paging if by_hand else dataset.paging) or {}
@@ -406,22 +408,31 @@ class Connector:
         provenance = Provenance(dataset.id, dataset.asset_id, None, None, self._today())
         pages: dict[int, list | None] = {}
 
-        def page(number: int) -> list | None:
+        def page(number: int, probing: bool = True) -> list | None:
+            """None means past the end; when not probing, a failure is raised."""
             if number in pages:
                 return pages[number]
+            held = self._edrs.get(dataset.asset_id)
             try:
                 response, url, edr = self._fetch(
                     dataset, by_hand, path, {**params, paging.get("page_param", "page"): str(number)})
             except ConnectorError as error:
-                if number == first or error.status not in (400, 404, 416, 422):
+                # No status is a network failure; 401 and 403 are the token, not the end.
+                past_end = (error.status or 0) >= 400 and error.status not in (401, 403)
+                if number == first or not probing or not past_end:
                     raise
+                if held and not by_hand:  # the transfer is fine: do not start another
+                    self._edrs[dataset.asset_id] = held
                 pages[number] = None
                 return None
-            kind, document = parse.load_document(response.content, response.headers.get("content-type", ""))
-            if isinstance(document, dict) and "errors" in document and number != first:
-                pages[number] = None
-                return None
+            try:
+                kind, document = parse.load_document(response.content, response.headers.get("content-type", ""))
+            except ValueError:
+                kind, document = None, None
             if not isinstance(document, list):
+                if probing and number != first:
+                    pages[number] = None
+                    return None
                 raise ConnectorError(f"GET {urlsplit(url).path}: expected a list of rows")
             provenance.agreement_id, provenance.transfer_id = edr.agreement_id or None, edr.transfer_id or None
             if response.headers.get(TEST_DATA_HEADER, "").lower() == "true":
@@ -473,7 +484,7 @@ class Connector:
         records: list[dict] = []
         number = last
         while number >= first:
-            rows = page(number) or []
+            rows = page(number, probing=False) or []
             records = rows + records
             provenance.pages += 1
             if min(days(rows), default=since) < since:
