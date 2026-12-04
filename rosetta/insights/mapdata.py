@@ -49,6 +49,27 @@ def air_sensors(session: Session) -> dict:
             "who": limits.get("pm10_who_24h"), "eu": limits.get("pm10_eu_daily_mean")}
 
 
+@tool
+def district_outlines(session: Session) -> dict:
+    """The outer ring of each city district moms-get-geo has a shape for, as [latitude, longitude]."""
+    districts, places = session.load("moms-city-districts"), session.load("moms-get-geo")
+    if not (districts.ok and places.ok):
+        return {"rings": []}
+    shapes = {key_text(cell(places, places.table.roles.entity, row)): cell(places, places.table.roles.geometry, row)
+              for row in range(places.table.rows)}
+    rings = []
+    for row in range(districts.table.rows):
+        key = key_text(cell(districts, districts.table.roles.entity, row))
+        shape = shapes.get(link_key(key, shapes))
+        if not isinstance(shape, dict):
+            continue
+        for polygon in geo._polygons(shape):
+            ring = [(v[1], v[0]) for v in polygon[0]] if polygon else []
+            if len(ring) >= 3 and all(geo.valid(*v) for v in ring):
+                rings.append(ring)
+    return {"rings": rings}
+
+
 def _lookup_positions(session: Session) -> dict:
     places = session.load("moms-get-geo")
     if not places.ok:
@@ -145,7 +166,8 @@ def buses(session: Session) -> dict:
     return {"items": items, "without_position": without}
 
 
-LAYERS = {"air": air_sensors, "ms_bikes": ms_bikes, "parking": car_parks, "cluj_bikes": cluj_bikes, "buses": buses}
+LAYERS = {"air": air_sensors, "ms_bikes": ms_bikes, "parking": car_parks, "cluj_bikes": cluj_bikes, "buses": buses,
+          "areas": district_outlines}
 
 
 def map_layers(library) -> dict:

@@ -18,6 +18,9 @@ def layers(**kwargs):
 
 def test_every_layer_has_items_with_coordinates_age_and_label():
     found = layers()
+    areas = found.pop("areas")
+    assert areas["labels"] == ["TEST DATA"] and areas["facts"]["rings"]
+    assert all(40 < lat < 50 and 10 < lon < 30 for ring in areas["facts"]["rings"] for lat, lon in ring)
     assert set(found) == {"air", "ms_bikes", "parking", "cluj_bikes", "buses"}
     for name, layer in found.items():
         items = layer["facts"]["items"]
@@ -64,3 +67,10 @@ def test_two_base_maps_with_their_attributions_and_the_street_map_by_default():
     assert "server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}" in script
     assert "Tiles © Esri — Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community" in script
     assert 'base: "map", tiles: {}' in script and "showBase(chart.base)" in script
+
+
+def test_nearest_sensor_areas_are_off_by_default_and_need_the_districts():
+    assert layers(broken=["moms-city-districts"])["areas"]["facts"]["rings"] == []
+    script = (WEB_DIR / "app.js").read_text(encoding="utf-8")
+    assert 'off: new Set(["areas"])' in script
+    assert "Area nearest each sensor (not a measurement)" in script
