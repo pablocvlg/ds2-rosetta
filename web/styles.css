@@ -111,7 +111,9 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .asked { margin: 1rem 0 0.4rem auto; width: fit-content; max-width: 80%; padding: 0.4rem 0.9rem; background: #e3eefb; border-radius: 8px; font-size: 1.125rem; }
 .reply { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 0.2rem 1rem; }
 .reply .chips:empty { display: none; }
-.text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.text { overflow-wrap: anywhere; }
+.text p, .text ul { margin: 0.8rem 0; }
+.text ul { padding-left: 1.4rem; }
 .from { margin: 0.4rem 0; color: var(--muted); overflow-wrap: anywhere; }
 .ask-form { display: flex; gap: 0.5rem; }
 .ask-form input { flex: 1; min-width: 0; font: inherit; font-size: 1.125rem; padding: 0.5rem 0.8rem; border: 1px solid var(--line); border-radius: 6px; }

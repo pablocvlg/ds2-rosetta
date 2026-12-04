@@ -462,6 +462,32 @@ async function ask(question) {
   return true;
 }
 
+// Simple markdown: **bold**, "- " lists and line breaks, nothing else. It builds
+// elements and text nodes and never parses HTML, so any markup in an answer shows as typed.
+const inline = (line) =>
+  line.split(/\*\*(?=\S)(.+?)(?<=\S)\*\*/).map((piece, i) => (i % 2 ? el("strong", {}, piece) : piece));
+
+function markdown(text) {
+  const blocks = [];
+  let list = null;
+  let paragraph = null;
+  for (const line of String(text).split(/\r?\n/)) {
+    if (line.startsWith("- ")) {
+      if (!list) blocks.push((list = el("ul", {})));
+      list.append(el("li", {}, ...inline(line.slice(2))));
+      paragraph = null;
+    } else if (!line.trim()) {
+      list = paragraph = null;
+    } else {
+      if (paragraph) paragraph.append(el("br"));
+      else blocks.push((paragraph = el("p", {})));
+      paragraph.append(...inline(line));
+      list = null;
+    }
+  }
+  return blocks;
+}
+
 // Every answer says who wrote it and what it rests on.
 function answerBlock(result) {
   if (!result) return el("p", { class: "answer" }, t("thinking"));
@@ -471,7 +497,7 @@ function answerBlock(result) {
     "div",
     { class: "reply" },
     el("div", { class: "chips" }, ...result.labels.map(badge)),
-    el("p", { class: "answer text", lang: LOCALES[result.lang] }, result.text),
+    el("div", { class: "answer text", lang: LOCALES[result.lang] }, ...markdown(result.text)),
     el("p", { class: "from" }, result.sources_line || `${t("sources")}: ${t("noSources")}`),
     el("p", { class: "from" }, `${t("writtenBy")}: ${writer}`),
     result.notes.length ? el("p", { class: "from" }, `${t("notes")}: `, el("span", { lang: "en-GB" }, result.notes.join(" "))) : null,

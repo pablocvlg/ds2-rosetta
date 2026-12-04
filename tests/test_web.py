@@ -63,3 +63,13 @@ def test_three_suggestions_per_pilot_come_from_the_question_bank():
         lang = ("en", "sl", "ro", "el")[number // 3]
         questions = json.loads(listed)
         assert len(questions) == 3 and set(questions) <= {item["text"][lang] for item in bank}
+
+
+def test_answers_are_simple_markdown_built_without_parsing_html():
+    # No JavaScript engine here: this checks the source. test_data_is_never_written_as_html covers the rest.
+    body = SCRIPT[SCRIPT.index("const inline ="):SCRIPT.index("// Every answer says who wrote it")]
+    for tag in ("strong", "ul", "li", "br", "p"):
+        assert f'el("{tag}"' in body
+    assert 'startsWith("- ")' in body and "...markdown(result.text)" in SCRIPT
+    for parser in ("DOMParser", "createContextualFragment", "setHTML", "srcdoc"):
+        assert parser not in SCRIPT
